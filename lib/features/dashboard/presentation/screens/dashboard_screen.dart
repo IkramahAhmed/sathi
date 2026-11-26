@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -11,6 +12,7 @@ import '../../../../core/storage/app_database.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../khata/background/budget_check.dart';
 import '../../../khata/domain/quick_add.dart';
+import '../quick_add_focus.dart';
 import '../../../khata/presentation/providers/khata_providers.dart';
 import '../../../prayer/domain/entities/prayer_name.dart';
 import '../../../prayer/presentation/l10n_helpers.dart';
@@ -23,22 +25,35 @@ import '../../../udhaar/domain/dues.dart';
 
 // ── Data ──────────────────────────────────────────────────────────────────────
 
-final _todayKeyProvider = Provider<String>((ref) => dateKey(ref.watch(todayDateProvider)));
+final _todayKeyProvider = Provider<String>(
+  (ref) => dateKey(ref.watch(todayDateProvider)),
+);
 
-final _overdueTasksProvider = StreamProvider<List<Task>>((ref) =>
-    ref.watch(appDatabaseProvider).tasksDao.watchOverdue(ref.watch(_todayKeyProvider), null));
+final _overdueTasksProvider = StreamProvider<List<Task>>(
+  (ref) => ref
+      .watch(appDatabaseProvider)
+      .tasksDao
+      .watchOverdue(ref.watch(_todayKeyProvider), null),
+);
 
-final _todayTasksProvider = StreamProvider<List<Task>>((ref) =>
-    ref.watch(appDatabaseProvider).tasksDao.watchToday(ref.watch(_todayKeyProvider), null));
+final _todayTasksProvider = StreamProvider<List<Task>>(
+  (ref) => ref
+      .watch(appDatabaseProvider)
+      .tasksDao
+      .watchToday(ref.watch(_todayKeyProvider), null),
+);
 
 final _contactsProvider = StreamProvider<List<UdhaarContact>>(
-    (ref) => ref.watch(appDatabaseProvider).udhaarDao.watchContacts());
+  (ref) => ref.watch(appDatabaseProvider).udhaarDao.watchContacts(),
+);
 
 final _udhaarEntriesProvider = StreamProvider<List<UdhaarEntry>>(
-    (ref) => ref.watch(appDatabaseProvider).udhaarDao.watchAllEntries());
+  (ref) => ref.watch(appDatabaseProvider).udhaarDao.watchAllEntries(),
+);
 
 final _recurringProvider = StreamProvider<List<RecurringExpense>>(
-    (ref) => ref.watch(appDatabaseProvider).recurringExpensesDao.watchAll());
+  (ref) => ref.watch(appDatabaseProvider).recurringExpensesDao.watchAll(),
+);
 
 // ── Screen ────────────────────────────────────────────────────────────────────
 
@@ -84,9 +99,9 @@ class DashboardScreen extends ConsumerWidget {
             child: Text(
               l10n.dashTools,
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           GridView.count(
@@ -151,12 +166,49 @@ class _QuickAddCard extends ConsumerStatefulWidget {
 
 class _QuickAddCardState extends ConsumerState<_QuickAddCard> {
   final _controller = TextEditingController();
+  final _focus = FocusNode();
   final _fmt = NumberFormat('#,##0.##', 'en');
+
+  @override
+  void initState() {
+    super.initState();
+    // The home-screen button may have asked for focus before this card existed.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && ref.read(quickAddFocusProvider)) _takeFocus();
+    });
+  }
 
   @override
   void dispose() {
     _controller.dispose();
+    _focus.dispose();
     super.dispose();
+  }
+
+  bool _taking = false;
+
+  /// Puts the cursor in the box and opens the keyboard. Android can ignore this
+  /// while the app is still coming to the front, so it tries again for a moment.
+  Future<void> _takeFocus() async {
+    if (_taking) return;
+    _taking = true;
+    for (var i = 0; i < 12 && mounted; i++) {
+      _focus.requestFocus();
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      if (!mounted) break;
+      if (_focus.hasFocus) {
+        // A cold start can still be settling, so the keyboard is asked for a few
+        // times. Asking when it is already open does nothing.
+        for (final wait in [0, 500, 1200]) {
+          await Future<void>.delayed(Duration(milliseconds: wait));
+          if (!mounted || !_focus.hasFocus) break;
+          await SystemChannels.textInput.invokeMethod<void>('TextInput.show');
+        }
+        break;
+      }
+    }
+    _taking = false;
+    if (mounted) ref.read(quickAddFocusProvider.notifier).clear();
   }
 
   String _categoryLabel(QuickEntry e, AppLocalizations l10n) => e.isIncome
@@ -164,30 +216,35 @@ class _QuickAddCardState extends ConsumerState<_QuickAddCard> {
       : ref.read(categoryCatalogProvider).resolve(e.categoryKey).label(l10n);
 
   QuickEntry? _parse(String text) => parseQuickAdd(
-        text,
-        custom: [
-          for (final c in ref.read(categoryCatalogProvider).custom) (key: c.key, name: c.customName ?? ''),
-        ],
-      );
+    text,
+    custom: [
+      for (final c in ref.read(categoryCatalogProvider).custom)
+        (key: c.key, name: c.customName ?? ''),
+    ],
+  );
 
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final entry = _parse(_controller.text);
     if (entry == null) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.todayQuickAddNeedAmount)));
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.todayQuickAddNeedAmount)),
+      );
       return;
     }
     final db = ref.read(appDatabaseProvider);
     final now = DateTime.now();
-    final id = await db.expensesDao.add(ExpensesCompanion.insert(
-      amount: entry.amount,
-      category: entry.categoryKey,
-      type: Value(entry.isIncome ? 'income' : 'expense'),
-      note: Value(entry.note),
-      date: dateKey(now),
-      createdAt: now.toUtc(),
-    ));
+    final id = await db.expensesDao.add(
+      ExpensesCompanion.insert(
+        amount: entry.amount,
+        category: entry.categoryKey,
+        type: Value(entry.isIncome ? 'income' : 'expense'),
+        note: Value(entry.note),
+        date: dateKey(now),
+        createdAt: now.toUtc(),
+      ),
+    );
     if (!entry.isIncome) {
       checkBudgetAndNotify(
         db: db,
@@ -203,12 +260,19 @@ class _QuickAddCardState extends ConsumerState<_QuickAddCard> {
     final category = _categoryLabel(entry, l10n);
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(entry.isIncome
-            ? l10n.todayQuickAddedIncome(amount, category)
-            : l10n.todayQuickAdded(amount, category)),
-        action: SnackBarAction(label: l10n.undo, onPressed: () => db.expensesDao.remove(id)),
-      ));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            entry.isIncome
+                ? l10n.todayQuickAddedIncome(amount, category)
+                : l10n.todayQuickAdded(amount, category),
+          ),
+          action: SnackBarAction(
+            label: l10n.undo,
+            onPressed: () => db.expensesDao.remove(id),
+          ),
+        ),
+      );
   }
 
   @override
@@ -216,6 +280,12 @@ class _QuickAddCardState extends ConsumerState<_QuickAddCard> {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final entry = _parse(_controller.text);
+    ref.listen<bool>(quickAddFocusProvider, (_, wanted) {
+      if (wanted)
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => mounted ? _takeFocus() : null,
+        );
+    });
 
     return Card(
       margin: EdgeInsets.zero,
@@ -229,6 +299,7 @@ class _QuickAddCardState extends ConsumerState<_QuickAddCard> {
                 Expanded(
                   child: TextField(
                     controller: _controller,
+                    focusNode: _focus,
                     textInputAction: TextInputAction.done,
                     onChanged: (_) => setState(() {}),
                     onSubmitted: (_) => _submit(),
@@ -249,10 +320,11 @@ class _QuickAddCardState extends ConsumerState<_QuickAddCard> {
               Padding(
                 padding: const EdgeInsets.only(left: 48, bottom: 4),
                 child: Text(
-                  l10n.todayQuickAddPreview(_fmt.format(entry.amount), _categoryLabel(entry, l10n)),
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall
+                  l10n.todayQuickAddPreview(
+                    _fmt.format(entry.amount),
+                    _categoryLabel(entry, l10n),
+                  ),
+                  style: Theme.of(context).textTheme.bodySmall
                       ?.copyWith(color: scheme.onSurfaceVariant),
                 ),
               ),
@@ -268,11 +340,20 @@ class _QuickAddCardState extends ConsumerState<_QuickAddCard> {
 class _PrayerCard extends ConsumerWidget {
   const _PrayerCard();
 
-  Future<void> _toggle(BuildContext context, WidgetRef ref, PrayerName prayer, bool done) async {
+  Future<void> _toggle(
+    BuildContext context,
+    WidgetRef ref,
+    PrayerName prayer,
+    bool done,
+  ) async {
     final date = ref.read(todayDateProvider);
-    final result = await ref.read(prayerActionsProvider).setDone(date, prayer, done: !done);
+    final result = await ref
+        .read(prayerActionsProvider)
+        .setDone(date, prayer, done: !done);
     if (result == TickResult.needsProof && context.mounted) {
-      context.push('${Routes.verify}?prayer=${prayer.name}&date=${dateKey(date)}');
+      context.push(
+        '${Routes.verify}?prayer=${prayer.name}&date=${dateKey(date)}',
+      );
     }
   }
 
@@ -300,7 +381,10 @@ class _PrayerCard extends ConsumerWidget {
                   CircleAvatar(
                     radius: 22,
                     backgroundColor: scheme.primaryContainer,
-                    child: Icon(Icons.mosque_outlined, color: scheme.onPrimaryContainer),
+                    child: Icon(
+                      Icons.mosque_outlined,
+                      color: scheme.onPrimaryContainer,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -311,11 +395,19 @@ class _PrayerCard extends ConsumerWidget {
                             children: [
                               Text(
                                 prayerLabel(l10n, next.prayer),
-                                style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                                style: text.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                               Text(
-                                formatClock(next.at, settings.timezoneId, locale),
-                                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                                formatClock(
+                                  next.at,
+                                  settings.timezoneId,
+                                  locale,
+                                ),
+                                style: text.bodySmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
                               ),
                             ],
                           ),
@@ -337,23 +429,37 @@ class _PrayerCard extends ConsumerWidget {
                         child: Column(
                           children: [
                             Text(
-                              prayerLabel(l10n, p, jumma: p == PrayerName.dhuhr && times.isFriday),
+                              prayerLabel(
+                                l10n,
+                                p,
+                                jumma: p == PrayerName.dhuhr && times.isFriday,
+                              ),
                               style: text.labelSmall,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(height: 2),
                             Icon(
-                              prayed.contains(p) ? Icons.check_circle : Icons.radio_button_unchecked,
+                              prayed.contains(p)
+                                  ? Icons.check_circle
+                                  : Icons.radio_button_unchecked,
                               size: 26,
-                              color: prayed.contains(p) ? scheme.primary : scheme.outline,
+                              color: prayed.contains(p)
+                                  ? scheme.primary
+                                  : scheme.outline,
                             ),
                             const SizedBox(height: 2),
                             Text(
                               times[p] == null
                                   ? ''
-                                  : formatClock(times[p]!, settings.timezoneId, locale),
-                              style: text.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
+                                  : formatClock(
+                                      times[p]!,
+                                      settings.timezoneId,
+                                      locale,
+                                    ),
+                              style: text.labelSmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
                             ),
                           ],
                         ),
@@ -396,8 +502,12 @@ class _TasksCard extends ConsumerWidget {
                 Icon(Icons.checklist, color: scheme.primary),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(l10n.navTasks,
-                      style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                  child: Text(
+                    l10n.navTasks,
+                    style: text.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
                 TextButton(
                   onPressed: () => context.go(Routes.tasks),
@@ -408,8 +518,12 @@ class _TasksCard extends ConsumerWidget {
             if (items.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(left: 4, bottom: 8),
-                child: Text(l10n.todayNothingDue,
-                    style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+                child: Text(
+                  l10n.todayNothingDue,
+                  style: text.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
               )
             else
               for (final task in items)
@@ -421,9 +535,13 @@ class _TasksCard extends ConsumerWidget {
                         shape: const CircleBorder(),
                         value: false,
                         onChanged: (_) async {
-                          await completeTask(ref.read(appDatabaseProvider), task,
-                              prayerTime: ref.read(prayerTimeResolverProvider));
-                          if (context.mounted) await offerBillToKhata(context, ref, task);
+                          await completeTask(
+                            ref.read(appDatabaseProvider),
+                            task,
+                            prayerTime: ref.read(prayerTimeResolverProvider),
+                          );
+                          if (context.mounted)
+                            await offerBillToKhata(context, ref, task);
                         },
                       ),
                       Expanded(
@@ -432,13 +550,19 @@ class _TasksCard extends ConsumerWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: text.bodyLarge?.copyWith(
-                            color: (task.dueDate ?? today).compareTo(today) < 0 ? scheme.error : null,
+                            color: (task.dueDate ?? today).compareTo(today) < 0
+                                ? scheme.error
+                                : null,
                           ),
                         ),
                       ),
                       if (task.dueTime != null)
-                        Text(task.dueTime!,
-                            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+                        Text(
+                          task.dueTime!,
+                          style: text.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
                       const SizedBox(width: 8),
                     ],
                   ),
@@ -463,15 +587,22 @@ class _MoneyCard extends ConsumerWidget {
     final fmt = NumberFormat('#,##0', 'en');
     final now = DateTime.now();
     final todayStr = dateKey(now);
-    final entries = ref.watch(monthSpendingProvider((now.year, now.month))).value ?? const <Expense>[];
+    final entries =
+        ref.watch(monthSpendingProvider((now.year, now.month))).value ??
+        const <Expense>[];
     final budgets = ref.watch(budgetNotifierProvider);
 
     final spent = entries.where((e) => e.type != 'income').toList();
     final month = spent.fold(0.0, (s, e) => s + e.amount);
-    final today = spent.where((e) => e.date == todayStr).fold(0.0, (s, e) => s + e.amount);
+    final today = spent
+        .where((e) => e.date == todayStr)
+        .fold(0.0, (s, e) => s + e.amount);
 
     final catalog = ref.watch(categoryCatalogProvider);
-    final budgeted = catalog.all.where((c) => (budgets[c.key] ?? 0) > 0).map((c) => c.key).toSet();
+    final budgeted = catalog.all
+        .where((c) => (budgets[c.key] ?? 0) > 0)
+        .map((c) => c.key)
+        .toSet();
     final totalBudget = budgeted.fold(0.0, (s, key) => s + budgets[key]!);
     final budgetedSpend = spent
         .where((e) => budgeted.contains(catalog.resolve(e.category).key))
@@ -479,14 +610,23 @@ class _MoneyCard extends ConsumerWidget {
     final left = totalBudget - budgetedSpend;
 
     Widget cell(String label, String value, {Color? color}) => Expanded(
-          child: Column(
-            children: [
-              Text(label, style: text.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
-              const SizedBox(height: 2),
-              Text(value, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: color)),
-            ],
+      child: Column(
+        children: [
+          Text(
+            label,
+            style: text.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
           ),
-        );
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: text.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
 
     return Card(
       margin: EdgeInsets.zero,
@@ -500,11 +640,18 @@ class _MoneyCard extends ConsumerWidget {
             children: [
               Row(
                 children: [
-                  Icon(Icons.account_balance_wallet_outlined, color: scheme.primary),
+                  Icon(
+                    Icons.account_balance_wallet_outlined,
+                    color: scheme.primary,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(l10n.todayMoney,
-                        style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                    child: Text(
+                      l10n.todayMoney,
+                      style: text.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                   Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
                 ],
@@ -557,9 +704,14 @@ class _ComingUpCard extends ConsumerWidget {
       today: today,
     );
     final weekAway = dateKey(DateTime(today.year, today.month, today.day + 7));
-    final recurring = (ref.watch(_recurringProvider).value ?? const <RecurringExpense>[])
-        .where((r) => r.nextDue.compareTo(todayKey) >= 0 && r.nextDue.compareTo(weekAway) <= 0)
-        .toList();
+    final recurring =
+        (ref.watch(_recurringProvider).value ?? const <RecurringExpense>[])
+            .where(
+              (r) =>
+                  r.nextDue.compareTo(todayKey) >= 0 &&
+                  r.nextDue.compareTo(weekAway) <= 0,
+            )
+            .toList();
 
     final rows = <Widget>[
       for (final d in dues)
@@ -571,11 +723,15 @@ class _ComingUpCard extends ConsumerWidget {
             d.theyOweMe ? Icons.call_received : Icons.call_made,
             color: d.daysLeft < 0 ? scheme.error : scheme.primary,
           ),
-          title: Text(d.theyOweMe
-              ? l10n.todayDueTheyOwe(d.contact.name, fmt.format(d.amount))
-              : l10n.todayDueYouOwe(d.contact.name, fmt.format(d.amount))),
-          subtitle: Text(_when(l10n, d.daysLeft),
-              style: TextStyle(color: d.daysLeft < 0 ? scheme.error : null)),
+          title: Text(
+            d.theyOweMe
+                ? l10n.todayDueTheyOwe(d.contact.name, fmt.format(d.amount))
+                : l10n.todayDueYouOwe(d.contact.name, fmt.format(d.amount)),
+          ),
+          subtitle: Text(
+            _when(l10n, d.daysLeft),
+            style: TextStyle(color: d.daysLeft < 0 ? scheme.error : null),
+          ),
         ),
       for (final r in recurring)
         ListTile(
@@ -583,11 +739,18 @@ class _ComingUpCard extends ConsumerWidget {
           contentPadding: EdgeInsets.zero,
           onTap: () => context.go(Routes.khata),
           leading: Icon(Icons.repeat, color: scheme.primary),
-          title: Text(l10n.todayRecurring(
-            r.note.isNotEmpty ? r.note : ref.watch(categoryCatalogProvider).resolve(r.category).label(l10n),
-            fmt.format(r.amount),
-            DateFormat.MMMd().format(DateTime.parse(r.nextDue)),
-          )),
+          title: Text(
+            l10n.todayRecurring(
+              r.note.isNotEmpty
+                  ? r.note
+                  : ref
+                        .watch(categoryCatalogProvider)
+                        .resolve(r.category)
+                        .label(l10n),
+              fmt.format(r.amount),
+              DateFormat.MMMd().format(DateTime.parse(r.nextDue)),
+            ),
+          ),
         ),
     ];
 
@@ -602,16 +765,24 @@ class _ComingUpCard extends ConsumerWidget {
               children: [
                 Icon(Icons.event_outlined, color: scheme.primary),
                 const SizedBox(width: 8),
-                Text(l10n.todayComingUp,
-                    style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                Text(
+                  l10n.todayComingUp,
+                  style: text.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 4),
             if (rows.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(left: 4, top: 4),
-                child: Text(l10n.todayNothingComing,
-                    style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+                child: Text(
+                  l10n.todayNothingComing,
+                  style: text.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
               )
             else
               ...rows,
@@ -651,7 +822,8 @@ class _BackupNudgeState extends ConsumerState<_BackupNudge> {
     final prefs = ref.read(sharedPreferencesProvider);
     final now = DateTime.now().millisecondsSinceEpoch;
     if (now < (prefs.getInt(_snoozeKey) ?? 0)) return false;
-    final since = prefs.getInt(_lastExportKey) ?? prefs.getInt(_firstSeenKey) ?? now;
+    final since =
+        prefs.getInt(_lastExportKey) ?? prefs.getInt(_firstSeenKey) ?? now;
     return now - since > _interval.inMilliseconds;
   }
 
@@ -672,21 +844,33 @@ class _BackupNudgeState extends ConsumerState<_BackupNudge> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(l10n.todayBackupTitle,
-                  style: text.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700, color: scheme.onTertiaryContainer)),
+              Text(
+                l10n.todayBackupTitle,
+                style: text.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: scheme.onTertiaryContainer,
+                ),
+              ),
               const SizedBox(height: 4),
-              Text(l10n.todayBackupBody,
-                  style: text.bodySmall?.copyWith(color: scheme.onTertiaryContainer)),
+              Text(
+                l10n.todayBackupBody,
+                style: text.bodySmall?.copyWith(
+                  color: scheme.onTertiaryContainer,
+                ),
+              ),
               const SizedBox(height: 8),
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   TextButton(
                     onPressed: () {
-                      ref.read(sharedPreferencesProvider).setInt(
+                      ref
+                          .read(sharedPreferencesProvider)
+                          .setInt(
                             _snoozeKey,
-                            DateTime.now().add(const Duration(days: 7)).millisecondsSinceEpoch,
+                            DateTime.now()
+                                .add(const Duration(days: 7))
+                                .millisecondsSinceEpoch,
                           );
                       setState(() => _hidden = true);
                     },
@@ -716,7 +900,11 @@ class _BackupNudgeState extends ConsumerState<_BackupNudge> {
 // ── Tools ─────────────────────────────────────────────────────────────────────
 
 class _ToolTile extends StatelessWidget {
-  const _ToolTile({required this.icon, required this.label, required this.onTap});
+  const _ToolTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
   final IconData icon;
   final String label;

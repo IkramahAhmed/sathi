@@ -5,4 +5,7 @@
     <string name="saathi_widget_empty">Open Saathi to set up</string>
     <string name="saathi_times_widget_label">Saathi all prayers</string>
     <string name="saathi_times_widget_description">The next five prayer times at a glance.</string>
+    <string name="saathi_quickadd_label">Saathi add expense</string>
+    <string name="saathi_quickadd_description">One tap to add an expense.</string>
+    <string name="saathi_quickadd_text">Add expense</string>
 </resources>
