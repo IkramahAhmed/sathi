@@ -936,6 +936,7 @@ class _ExpenseList extends StatelessWidget {
             _DayHeader(label: dayLabel, entries: dayExpenses),
             for (var n = 0; n < dayExpenses.length; n++)
               CardSlice(
+                key: ValueKey(dayExpenses[n].id),
                 index: n,
                 count: dayExpenses.length,
                 dividerIndent: 72,
@@ -1431,6 +1432,7 @@ class _BankFeedState extends ConsumerState<_BankFeed> {
                             : scheme.error;
                         final sign = isCredit ? '+' : '-';
                         return CardSlice(
+                          key: ValueKey(e.id),
                           index: i,
                           count: filtered.length,
                           dividerIndent: 72,

@@ -18,28 +18,51 @@ class TransactionNotificationService : NotificationListenerService() {
 
     override fun onListenerConnected() {
         CaptureQueue.setConnected(this, true)
-        // Catch up on anything that arrived while we were unbound (reboot, kill, app update).
+        // Catch up only on alerts that arrived while we were not listening (reboot, kill,
+        // app update). Anything older is already history, and the first time ever we
+        // import nothing at all, so opening the app never floods the Bank tab.
+        val since = CaptureQueue.catchUpSince(this)
         val added = try {
-            activeNotifications?.count { capture(it) } ?: 0
+            activeNotifications?.count { capture(it, since) } ?: 0
         } catch (e: Exception) {
             Log.w(TAG, "Catch-up failed", e)
             0
         }
+        CaptureQueue.touchAlive(this, force = true)
         Log.d(TAG, "Listener connected, caught up $added")
         if (added > 0) pingFlutter()
     }
 
     override fun onListenerDisconnected() {
+        CaptureQueue.touchAlive(this, force = true)
         CaptureQueue.setConnected(this, false)
         requestRebind(ComponentName(this, TransactionNotificationService::class.java))
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
-        if (capture(sbn)) pingFlutter()
+        CaptureQueue.touchAlive(this)
+        if (capture(sbn, 0L)) pingFlutter()
     }
 
+    override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        CaptureQueue.touchAlive(this)
+    }
+
+    /**
+     * When the alert really happened: the time the sender stamped on it, which stays
+     * the same if an app posts the same alert again. Falls back to the post time.
+     */
+    private fun eventTimeOf(sbn: StatusBarNotification, now: Long): Long {
+        val stamped = sbn.notification?.`when` ?: 0L
+        return if (stamped > 0L && stamped <= now + FUTURE_SLACK_MS) stamped else sbn.postTime
+    }
+
+    /** New enough to be a fresh transaction: not before [since] and not months old. */
+    private fun isFresh(time: Long, since: Long, now: Long): Boolean =
+        time >= since && now - time <= MAX_AGE_MS
+
     /** Returns true when at least one new item was queued. */
-    private fun capture(sbn: StatusBarNotification): Boolean {
+    private fun capture(sbn: StatusBarNotification, since: Long): Boolean {
         val pkg = sbn.packageName ?: return false
         // Saathi's own "transaction saved" / budget / udhaar alerts contain amounts too.
         if (pkg == packageName || pkg in IGNORED_PACKAGES) return false
@@ -47,6 +70,7 @@ class TransactionNotificationService : NotificationListenerService() {
         // Grouped notifications repeat the child's text in a summary; capture the child only.
         if (notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return false
         val extras: Bundle = notification.extras ?: return false
+        val now = System.currentTimeMillis()
 
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
 
@@ -55,7 +79,10 @@ class TransactionNotificationService : NotificationListenerService() {
         val messages = messagesOf(extras)
         if (messages.isNotEmpty()) {
             var added = false
-            for ((text, time) in messages) {
+            for ((text, stamped) in messages) {
+                // A message without its own time takes the alert's time.
+                val time = if (stamped > 0L) stamped else eventTimeOf(sbn, now)
+                if (!isFresh(time, since, now)) continue
                 if (!isBankNotification(pkg, title, text)) continue
                 val id = "${pkg}_${time}_${text.hashCode()}"
                 if (CaptureQueue.add(this, id, pkg, title, text, time)) added = true
@@ -64,6 +91,9 @@ class TransactionNotificationService : NotificationListenerService() {
             return added
         }
 
+        val eventTime = eventTimeOf(sbn, now)
+        if (!isFresh(eventTime, since, now)) return false
+
         val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: ""
         val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString() ?: ""
         val body = if (bigText.isNotEmpty()) bigText else text
@@ -71,7 +101,7 @@ class TransactionNotificationService : NotificationListenerService() {
 
         // Never log notification text: it contains private messages, OTPs and balances.
         Log.d(TAG, "Transaction candidate from $pkg")
-        return CaptureQueue.add(this, "${pkg}_${sbn.postTime}", pkg, title, body, sbn.postTime)
+        return CaptureQueue.add(this, "${pkg}_${eventTime}_${body.hashCode()}", pkg, title, body, eventTime)
     }
 
     @Suppress("DEPRECATION")
@@ -98,6 +128,15 @@ class TransactionNotificationService : NotificationListenerService() {
     companion object {
         const val ACTION_TRANSACTION_NOTIFICATION = "com.ikramah.saathi.TRANSACTION_NOTIFICATION"
         private const val TAG = "SaathiTxCapture"
+
+        /**
+         * An alert older than this is never a new transaction. It is generous on purpose:
+         * a real transaction must not be lost, and repeated alerts are dropped by their id.
+         */
+        private const val MAX_AGE_MS = 30L * 24 * 60 * 60 * 1000
+
+        /** Clock differences between the sender and this phone. */
+        private const val FUTURE_SLACK_MS = 5L * 60 * 1000
 
         private val BANK_PACKAGES = setOf(
             "com.hbl.android",

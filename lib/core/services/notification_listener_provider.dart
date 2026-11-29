@@ -37,8 +37,9 @@ Future<void> drainCaptureQueue(AppDatabase db) {
 Future<void> _drainOnce(AppDatabase db) async {
   final items = await NotificationCaptureService.peekQueue();
   if (items.isEmpty) return;
+  final saved = <NotificationTransaction>[];
   final handled = await processQueued(items, db.expensesDao, onSaved: (tx, category) {
-    unawaited(_announce(tx));
+    saved.add(tx);
     if (!tx.isCredit) {
       final ym = DateFormat('yyyy-MM').format(tx.timestamp);
       unawaited(checkBudgetAndNotify(
@@ -50,7 +51,31 @@ Future<void> _drainOnce(AppDatabase db) async {
     }
   });
   await NotificationCaptureService.ackQueue(handled);
+  await _announceSaved(saved);
 }
+
+/// Tells the user what was just saved. One transaction gets its own note; several
+/// that were waiting (the app was closed) get a single summary, so opening the app
+/// never fires a note per transaction.
+Future<void> _announceSaved(List<NotificationTransaction> saved) async {
+  if (saved.isEmpty) return;
+  if (saved.length == 1) return _announce(saved.first);
+  try {
+    final plugin = FlutterLocalNotificationsPlugin();
+    await LocalNotificationScheduler.initialize(plugin);
+    await LocalNotificationScheduler(plugin).showNow(
+      id: _kCaptureSummaryId,
+      title: 'Bank transactions saved',
+      body: '${saved.length} transactions added to your Bank tab',
+      channelId: NotificationChannels.khataAlert,
+    );
+  } catch (e) {
+    debugPrint('Capture summary failed: $e');
+  }
+}
+
+/// One slot for the summary note, so a new one replaces the last.
+const int _kCaptureSummaryId = 160001;
 
 /// On resume: drain, and if Android dropped the listener, ask it to reconnect.
 Future<void> refreshCapture(AppDatabase db) async {

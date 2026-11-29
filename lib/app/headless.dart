@@ -9,6 +9,7 @@ import '../core/sync/sync_config.dart';
 import '../core/utils/clock.dart';
 import '../core/utils/logger.dart';
 import '../core/utils/result.dart';
+import '../core/services/notification_listener_provider.dart' show drainCaptureQueue;
 import '../core/utils/timezone_setup.dart';
 import '../features/prayer/data/datasources/adhan_calculator.dart';
 import '../features/tasks/data/task_reminders.dart';
@@ -100,6 +101,23 @@ Future<void> notificationBackgroundHandler(NotificationResponse response) async 
     appLog.info('Background reminder action ${response.actionId}: $outcome');
   } catch (error, stackTrace) {
     appLog.severe('Background reminder action failed', error, stackTrace);
+  } finally {
+    await db.close();
+  }
+}
+
+
+/// Saves the bank transactions waiting in the native capture queue, with no UI.
+/// WorkManager runs this regularly so transactions reach the Bank tab even when
+/// the app is closed.
+Future<void> runHeadlessCaptureDrain() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  setupLogging();
+  // The app may have saved things since this isolate last read its settings.
+  await (await SharedPreferences.getInstance()).reload();
+  final db = AppDatabase();
+  try {
+    await drainCaptureQueue(db);
   } finally {
     await db.close();
   }

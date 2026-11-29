@@ -372,6 +372,7 @@ class _EntryList extends StatelessWidget {
         final dateLabel = DateFormat('d MMM yyyy').format(DateTime.parse(e.date));
 
         return CardSlice(
+          key: ValueKey(e.id),
           index: i,
           count: entries.length,
           child: Dismissible(

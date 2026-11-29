@@ -8,6 +8,8 @@ import '../utils/logger.dart';
 
 const String kRescheduleTaskName = 'saathi.rescheduleAzans';
 const String kRescheduleUniqueName = 'saathi.dailyReschedule';
+const String kCaptureDrainTaskName = 'saathi.captureDrain';
+const String kCaptureDrainUniqueName = 'saathi.captureDrain.periodic';
 
 /// Entry point run by WorkManager in a background isolate. Best-effort: if the
 /// OS never runs it, the app still re-schedules on every start and resume.
@@ -15,6 +17,10 @@ const String kRescheduleUniqueName = 'saathi.dailyReschedule';
 void callbackDispatcher() {
   Workmanager().executeTask((task, inputData) async {
     try {
+      if (task == kCaptureDrainTaskName) {
+        await runHeadlessCaptureDrain();
+        return true;
+      }
       final result = await runHeadlessReschedule();
       await runHeadlessUdhaarCheck();
       await runHeadlessRecurringCheck();
@@ -45,6 +51,14 @@ abstract final class WorkmanagerBootstrap {
           networkType: NetworkType.notRequired,
           requiresBatteryNotLow: false,
         ),
+      );
+      // Saves queued bank transactions even when the app has not been opened.
+      await Workmanager().registerPeriodicTask(
+        kCaptureDrainUniqueName,
+        kCaptureDrainTaskName,
+        frequency: const Duration(minutes: 15),
+        existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
+        constraints: Constraints(networkType: NetworkType.notRequired, requiresBatteryNotLow: false),
       );
     } catch (error, stackTrace) {
       appLog.warning('Could not register the daily background task', error, stackTrace);

@@ -513,6 +513,7 @@ class _TaskList extends ConsumerWidget {
           padding: EdgeInsets.fromLTRB(0, 8, 0, Space.xxl + TabBarInset.of(context)),
           itemCount: tasks.length,
           itemBuilder: (ctx, i) => CardSlice(
+            key: ValueKey(tasks[i].id),
             index: i,
             count: tasks.length,
             child: _TaskTile(

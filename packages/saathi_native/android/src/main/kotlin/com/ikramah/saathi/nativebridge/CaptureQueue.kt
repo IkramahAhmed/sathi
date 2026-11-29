@@ -17,8 +17,10 @@ object CaptureQueue {
     private const val KEY_CONNECTED = "connected"
     private const val KEY_LAST_CONNECTED = "last_connected_at"
     private const val KEY_LAST_CANDIDATE = "last_candidate_at"
+    private const val KEY_ALIVE = "last_alive_at"
     private const val MAX_ITEMS = 300
     private val lock = Any()
+    private var lastAliveWrite = 0L
 
     private fun prefs(ctx: Context): SharedPreferences =
         ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -76,6 +78,24 @@ object CaptureQueue {
             if (o.optString("id") !in ids) remaining.put(o)
         }
         p.edit().putString(KEY_QUEUE, remaining.toString()).commit()
+    }
+
+    /**
+     * Where a catch-up scan of the notification shade should start: the last time
+     * the listener was known to be running. Nothing older is a new transaction.
+     * The very first time (nothing saved yet) it is "now", so no history is imported.
+     */
+    fun catchUpSince(ctx: Context): Long {
+        val alive = prefs(ctx).getLong(KEY_ALIVE, 0L)
+        return if (alive == 0L) System.currentTimeMillis() else alive
+    }
+
+    /** Notes that the listener is running right now. Written at most every 30 seconds. */
+    fun touchAlive(ctx: Context, force: Boolean = false) {
+        val now = System.currentTimeMillis()
+        if (!force && now - lastAliveWrite < 30_000L) return
+        lastAliveWrite = now
+        prefs(ctx).edit().putLong(KEY_ALIVE, now).apply()
     }
 
     fun setConnected(ctx: Context, connected: Boolean) {
