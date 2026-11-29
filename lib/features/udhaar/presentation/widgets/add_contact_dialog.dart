@@ -34,7 +34,6 @@ class _AddContactDialogState extends State<AddContactDialog> {
   Timer? _debounce;
   List<PhoneContact> _suggestions = const [];
   bool _denied = false;
-  bool _picked = false;
   int _request = 0;
 
   @override
@@ -46,10 +45,6 @@ class _AddContactDialogState extends State<AddContactDialog> {
   }
 
   void _onNameChanged(String text) {
-    if (_picked) {
-      _picked = false;
-      return;
-    }
     _debounce?.cancel();
     if (text.trim().length < 2) {
       setState(() => _suggestions = const []);
@@ -79,7 +74,7 @@ class _AddContactDialogState extends State<AddContactDialog> {
   }
 
   void _pick(PhoneContact c) {
-    _picked = true;
+    // Setting the text in code does not fire onChanged, so no search starts here.
     _name.text = c.name;
     _phone.text = c.phone;
     setState(() => _suggestions = const []);
