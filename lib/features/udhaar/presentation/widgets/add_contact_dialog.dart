@@ -34,6 +34,10 @@ class _AddContactDialogState extends State<AddContactDialog> {
   Timer? _debounce;
   List<PhoneContact> _suggestions = const [];
   bool _denied = false;
+
+  /// The name and number that came from the phone's contacts. While the name is
+  /// still that name, the number belongs to it; change the name and it is cleared.
+  String? _pickedName;
   int _request = 0;
 
   @override
@@ -45,6 +49,12 @@ class _AddContactDialogState extends State<AddContactDialog> {
   }
 
   void _onNameChanged(String text) {
+    // The number came with the picked contact. A different name is a different
+    // person, so the number must not stay behind.
+    if (_pickedName != null && text != _pickedName) {
+      _pickedName = null;
+      _phone.clear();
+    }
     _debounce?.cancel();
     if (text.trim().length < 2) {
       setState(() => _suggestions = const []);
@@ -55,16 +65,21 @@ class _AddContactDialogState extends State<AddContactDialog> {
 
   Future<void> _load(String query) async {
     final request = ++_request;
-    if (await widget.access() != ContactsAccess.granted) {
-      if (mounted) setState(() => _denied = true);
-      return;
+    try {
+      if (await widget.access() != ContactsAccess.granted) {
+        if (mounted) setState(() => _denied = true);
+        return;
+      }
+      final found = await widget.search(query);
+      if (!mounted || request != _request) return;
+      setState(() {
+        _denied = false;
+        _suggestions = found;
+      });
+    } catch (_) {
+      // Suggestions are a help only: if reading contacts fails, typing still works.
+      if (mounted && request == _request) setState(() => _suggestions = const []);
     }
-    final found = await widget.search(query);
-    if (!mounted || request != _request) return;
-    setState(() {
-      _denied = false;
-      _suggestions = found;
-    });
   }
 
   /// The contacts button: shows the first contacts even before typing.
@@ -75,11 +90,22 @@ class _AddContactDialogState extends State<AddContactDialog> {
 
   void _pick(PhoneContact c) {
     // Setting the text in code does not fire onChanged, so no search starts here.
+    _pickedName = c.name;
     _name.text = c.name;
     _phone.text = c.phone;
     setState(() => _suggestions = const []);
     FocusScope.of(context).unfocus();
   }
+
+  Widget _suggestionTile(PhoneContact c, int i) => ListTile(
+    // By position: two rows can share a name and number.
+    key: ValueKey('suggest-$i'),
+    dense: true,
+    visualDensity: VisualDensity.compact,
+    title: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+    subtitle: Text(c.phone),
+    onTap: () => _pick(c),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +132,10 @@ class _AddContactDialogState extends State<AddContactDialog> {
                 suffixIcon: IconButton(
                   key: const ValueKey('contact-browse'),
                   tooltip: l10n.udhaarPickContact,
-                  icon: Icon(CupertinoIcons.person_crop_circle, color: t.accent),
+                  icon: Icon(
+                    CupertinoIcons.person_crop_circle,
+                    color: t.accent,
+                  ),
                   onPressed: _browse,
                 ),
               ),
@@ -125,15 +154,8 @@ class _AddContactDialogState extends State<AddContactDialog> {
                   clipBehavior: Clip.antiAlias,
                   child: Column(
                     children: [
-                      for (final c in _suggestions)
-                        ListTile(
-                          key: ValueKey('suggest-${c.name}-${c.phone}'),
-                          dense: true,
-                          visualDensity: VisualDensity.compact,
-                          title: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                          subtitle: Text(c.phone),
-                          onTap: () => _pick(c),
-                        ),
+                      for (var i = 0; i < _suggestions.length; i++)
+                        _suggestionTile(_suggestions[i], i),
                     ],
                   ),
                 ),
@@ -144,19 +166,24 @@ class _AddContactDialogState extends State<AddContactDialog> {
               controller: _phone,
               keyboardType: TextInputType.phone,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              onChanged: (_) => _pickedName = null,
               decoration: InputDecoration(
                 labelText: l10n.udhaarPhone,
                 hintText: '03001234567',
                 prefixText: '+92 ',
                 border: const OutlineInputBorder(),
               ),
-              onSubmitted: (_) => Navigator.pop(context, (_name.text, _phone.text)),
+              onSubmitted: (_) =>
+                  Navigator.pop(context, (_name.text, _phone.text)),
             ),
           ],
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
         FilledButton(
           onPressed: () => Navigator.pop(context, (_name.text, _phone.text)),
           child: Text(l10n.udhaarSave),
