@@ -966,5 +966,7 @@
       "amount": { "type": "String" }
     }
   },
-  "udhaarSettleNote": "حساب برابر"
+  "udhaarSettleNote": "حساب برابر",
+  "udhaarPickContact": "اپنے رابطوں میں سے چنیں",
+  "udhaarContactsOff": "رابطے بند ہیں۔ نام اور نمبر خود لکھیں، یا فون کی سیٹنگز میں رابطوں کی اجازت دیں۔"
 }

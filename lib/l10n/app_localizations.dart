@@ -3986,6 +3986,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settled'**
   String get udhaarSettleNote;
+
+  /// No description provided for @udhaarPickContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick from your contacts'**
+  String get udhaarPickContact;
+
+  /// No description provided for @udhaarContactsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts are off. Type the name and number yourself, or allow contacts in your phone settings.'**
+  String get udhaarContactsOff;
 }
 
 class _AppLocalizationsDelegate

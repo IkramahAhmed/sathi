@@ -14,6 +14,7 @@ import '../../../../core/widgets/blurred_bar.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/card_slice.dart';
 import '../../../../core/widgets/large_title_page.dart';
+import '../widgets/add_contact_dialog.dart';
 
 enum _UdhaarFilter { all, lena, dena, late }
 
@@ -52,54 +53,8 @@ class _UdhaarListScreenState extends ConsumerState<UdhaarListScreen> {
   }
 
   /// Returns (name, phone) or null if cancelled.
-  Future<(String, String)?> _contactDialog(BuildContext context,
-      {String initialName = '', String initialPhone = ''}) {
-    final nameCtrl = TextEditingController(text: initialName);
-    final phoneCtrl = TextEditingController(text: initialPhone);
-    final l10n = AppLocalizations.of(context);
-    return showDialog<(String, String)>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.udhaarAddContact),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameCtrl,
-              autofocus: true,
-              textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(
-                labelText: l10n.udhaarContactName,
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: phoneCtrl,
-              keyboardType: TextInputType.phone,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: InputDecoration(
-                labelText: l10n.udhaarPhone,
-                hintText: '03001234567',
-                prefixText: '+92 ',
-                border: const OutlineInputBorder(),
-              ),
-              onSubmitted: (_) =>
-                  Navigator.pop(ctx, (nameCtrl.text, phoneCtrl.text)),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: Text(l10n.cancel)),
-          FilledButton(
-              onPressed: () =>
-                  Navigator.pop(ctx, (nameCtrl.text, phoneCtrl.text)),
-              child: Text(l10n.udhaarSave)),
-        ],
-      ),
-    );
-  }
+  Future<(String, String)?> _contactDialog(BuildContext context) =>
+      showDialog<(String, String)>(context: context, builder: (_) => const AddContactDialog());
 
   @override
   Widget build(BuildContext context) {

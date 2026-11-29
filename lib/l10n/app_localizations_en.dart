@@ -2201,6 +2201,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get udhaarSettleNote => 'Settled';
+
+  @override
+  String get udhaarPickContact => 'Pick from your contacts';
+
+  @override
+  String get udhaarContactsOff =>
+      'Contacts are off. Type the name and number yourself, or allow contacts in your phone settings.';
 }
 
 /// The translations for English, as used in Pakistan (`en_PK`).
@@ -4369,4 +4376,11 @@ class AppLocalizationsEnPk extends AppLocalizationsEn {
 
   @override
   String get udhaarSettleNote => 'Hisaab barabar';
+
+  @override
+  String get udhaarPickContact => 'Apne contacts mein se chunein';
+
+  @override
+  String get udhaarContactsOff =>
+      'Contacts band hain. Naam aur number khud likhein, ya phone settings mein contacts ki ijazat dein.';
 }

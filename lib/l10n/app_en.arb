@@ -1249,5 +1249,7 @@
       "amount": { "type": "String" }
     }
   },
-  "udhaarSettleNote": "Settled"
+  "udhaarSettleNote": "Settled",
+  "udhaarPickContact": "Pick from your contacts",
+  "udhaarContactsOff": "Contacts are off. Type the name and number yourself, or allow contacts in your phone settings."
 }

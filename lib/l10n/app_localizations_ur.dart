@@ -2200,4 +2200,11 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get udhaarSettleNote => 'حساب برابر';
+
+  @override
+  String get udhaarPickContact => 'اپنے رابطوں میں سے چنیں';
+
+  @override
+  String get udhaarContactsOff =>
+      'رابطے بند ہیں۔ نام اور نمبر خود لکھیں، یا فون کی سیٹنگز میں رابطوں کی اجازت دیں۔';
 }

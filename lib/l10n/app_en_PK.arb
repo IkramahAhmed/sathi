@@ -949,5 +949,7 @@
       "amount": { "type": "String" }
     }
   },
-  "udhaarSettleNote": "Hisaab barabar"
+  "udhaarSettleNote": "Hisaab barabar",
+  "udhaarPickContact": "Apne contacts mein se chunein",
+  "udhaarContactsOff": "Contacts band hain. Naam aur number khud likhein, ya phone settings mein contacts ki ijazat dein."
 }

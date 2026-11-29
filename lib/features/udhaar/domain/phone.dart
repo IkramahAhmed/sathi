@@ -13,3 +13,18 @@ String? whatsAppNumber(String raw) {
   }
   return digits.length >= 10 && digits.length <= 15 ? digits : null;
 }
+
+/// A contact's number in the form the Udhaar phone box takes: digits only, with the
+/// leading 0 ("+92 300 1234567" and "0300-1234567" both become "03001234567").
+/// Returns an empty string when there is no number.
+String localPhone(String raw) {
+  var digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+  if (digits.startsWith('0092')) {
+    digits = '0${digits.substring(4)}';
+  } else if (digits.startsWith('92') && digits.length == 12) {
+    digits = '0${digits.substring(2)}';
+  } else if (digits.length == 10 && digits.startsWith('3')) {
+    digits = '0$digits';
+  }
+  return digits;
+}
