@@ -8,6 +8,8 @@ import '../../domain/entities/prayer_name.dart';
 import '../l10n_helpers.dart';
 import '../providers/prayer_providers.dart';
 import '../providers/settings_controller.dart';
+import '../../../../core/widgets/grouped_list.dart';
+import '../../../../core/theme/app_tokens.dart';
 
 const List<int> _leadChoices = [kLeadAtPrayerTime, 15, 30, 45, 60];
 const List<int> _repeatChoices = [5, 10, 15];
@@ -21,18 +23,20 @@ class EndReminderSection extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final end = ref.watch(currentSettingsProvider).endReminder;
     final controller = ref.read(settingsControllerProvider.notifier);
-    final scheme = Theme.of(context).colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 24, 16, 4),
+          padding: const EdgeInsetsDirectional.fromSTEB(Space.xxl + Space.s, Space.xxl, Space.l, Space.s),
           child: Text(
             l10n.endSection,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(color: scheme.primary, fontWeight: FontWeight.w700),
+            style: Theme.of(context).textTheme.labelMedium,
           ),
         ),
+        GroupedSection(
+          inset: Space.l,
+          children: [
         SwitchListTile(
           key: const ValueKey('end-enable'),
           secondary: const Icon(Icons.hourglass_bottom),
@@ -105,6 +109,8 @@ class EndReminderSection extends ConsumerWidget {
           ),
           const _TestReminderTile(),
         ],
+      ],
+        ),
       ],
     );
   }

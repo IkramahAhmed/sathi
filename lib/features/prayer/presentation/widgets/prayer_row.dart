@@ -1,10 +1,13 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-import '../../../../app/theme.dart';
+import '../../../../core/theme/app_tokens.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/prayer_name.dart';
 
-/// One of the five prayer rows on the Home screen.
+/// One of the five prayer rows on the Home screen, drawn as a row of an iOS
+/// grouped list (the list supplies the card and the hairlines).
 ///
 /// Stateless and driven entirely by its arguments so it is easy to test.
 class PrayerRow extends StatelessWidget {
@@ -38,46 +41,46 @@ class PrayerRow extends StatelessWidget {
   final ValueChanged<bool> onTogglePrayed;
 
   static IconData iconFor(PrayerName prayer) => switch (prayer) {
-        PrayerName.fajr => Icons.nights_stay_outlined,
-        PrayerName.sunrise => Icons.wb_twilight,
-        PrayerName.dhuhr => Icons.wb_sunny_outlined,
-        PrayerName.asr => Icons.wb_cloudy_outlined,
-        PrayerName.maghrib => Icons.wb_twilight,
-        PrayerName.isha => Icons.dark_mode_outlined,
+        PrayerName.fajr => CupertinoIcons.moon_stars,
+        PrayerName.sunrise => CupertinoIcons.sunrise,
+        PrayerName.dhuhr => CupertinoIcons.sun_max,
+        PrayerName.asr => CupertinoIcons.cloud_sun,
+        PrayerName.maghrib => CupertinoIcons.sunset,
+        PrayerName.isha => CupertinoIcons.moon,
       };
-
-  Border? _border(ColorScheme scheme) {
-    if (isHighlighted) return Border.all(color: scheme.primary, width: 2);
-    if (isNext) return Border(left: BorderSide(color: AppTheme.gold, width: 3));
-    return null;
-  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
+    final t = AppTokens.of(context);
     final text = Theme.of(context).textTheme;
     final emphasised = isNext || isHighlighted;
     final fade = isPast && !emphasised ? 0.55 : 1.0;
+    // A soft wash of the accent marks the next prayer; a stronger one marks the
+    // prayer a notification just pointed to.
+    final wash = isHighlighted ? 0.18 : (isNext ? 0.09 : 0.0);
 
     return Semantics(
       container: true,
       label: '$name $time',
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
-        decoration: BoxDecoration(
-          color: emphasised ? scheme.primaryContainer : scheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(20),
-          border: _border(scheme),
-        ),
-        padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 4, 4),
-        constraints: const BoxConstraints(minHeight: 64),
-        child: Opacity(
+        color: t.accent.withValues(alpha: wash),
+        padding: const EdgeInsetsDirectional.fromSTEB(Space.l, 4, 4, 4),
+        constraints: const BoxConstraints(minHeight: 56),
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 250),
           opacity: fade,
           child: Row(
             children: [
-              Icon(iconFor(prayer), color: emphasised ? scheme.onPrimaryContainer : scheme.primary),
-              const SizedBox(width: 12),
+              DecoratedBox(
+                decoration: ShapeDecoration(color: t.prayerTint, shape: AppShape.rounded(7)),
+                child: SizedBox.square(
+                  dimension: 30,
+                  child: Icon(iconFor(prayer), size: 18, color: Colors.white),
+                ),
+              ),
+              const SizedBox(width: Space.m),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -86,16 +89,13 @@ class PrayerRow extends StatelessWidget {
                       name,
                       style: text.titleMedium?.copyWith(
                         fontWeight: emphasised ? FontWeight.w700 : FontWeight.w600,
-                        color: emphasised ? scheme.onPrimaryContainer : null,
                       ),
                     ),
                     if (jamaatText != null)
                       Text(
                         jamaatText!,
                         key: ValueKey('jamaat-text-${prayer.name}'),
-                        style: text.bodySmall?.copyWith(
-                          color: emphasised ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
-                        ),
+                        style: text.bodySmall,
                       ),
                   ],
                 ),
@@ -106,7 +106,7 @@ class PrayerRow extends StatelessWidget {
                 style: text.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                   fontFeatures: const [FontFeature.tabularFigures()],
-                  color: isNext ? AppTheme.gold : (emphasised ? scheme.onPrimaryContainer : null),
+                  color: isNext ? t.accent : null,
                 ),
               ),
               IconButton(
@@ -114,9 +114,13 @@ class PrayerRow extends StatelessWidget {
                 tooltip: l10n.azanToggle(name),
                 constraints: const BoxConstraints.tightFor(width: 48, height: 48),
                 isSelected: azanEnabled,
-                icon: const Icon(Icons.notifications_off_outlined),
-                selectedIcon: const Icon(Icons.notifications_active),
-                onPressed: () => onToggleAzan(!azanEnabled),
+                color: t.tertiaryLabel,
+                icon: const Icon(CupertinoIcons.bell_slash, size: 22),
+                selectedIcon: Icon(CupertinoIcons.bell_fill, size: 22, color: t.accent),
+                onPressed: () {
+                  HapticFeedback.selectionClick();
+                  onToggleAzan(!azanEnabled);
+                },
               ),
               SizedBox(
                 width: 48,
@@ -125,7 +129,10 @@ class PrayerRow extends StatelessWidget {
                   key: ValueKey('prayed-${prayer.name}'),
                   value: prayed,
                   semanticLabel: l10n.markPrayed(name),
-                  onChanged: (v) => onTogglePrayed(v ?? false),
+                  onChanged: (v) {
+                    HapticFeedback.lightImpact();
+                    onTogglePrayed(v ?? false);
+                  },
                 ),
               ),
             ],

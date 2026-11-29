@@ -101,7 +101,7 @@ class AccountsScreen extends ConsumerWidget {
 
   Future<void> _actions(BuildContext context, WidgetRef ref, Account account) {
     final l10n = AppLocalizations.of(context);
-    return showModalBottomSheet<void>(
+    return showModalBottomSheet<void>(useRootNavigator: true, 
       context: context,
       builder: (sheet) => SafeArea(
         child: Column(

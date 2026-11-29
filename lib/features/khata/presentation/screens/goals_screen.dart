@@ -105,7 +105,7 @@ class GoalsScreen extends ConsumerWidget {
   Future<void> _actions(BuildContext context, WidgetRef ref, SavingsGoal goal) {
     final l10n = AppLocalizations.of(context);
     final dao = ref.read(appDatabaseProvider).savingsGoalsDao;
-    return showModalBottomSheet<void>(
+    return showModalBottomSheet<void>(useRootNavigator: true, 
       context: context,
       builder: (sheet) => SafeArea(
         child: Column(

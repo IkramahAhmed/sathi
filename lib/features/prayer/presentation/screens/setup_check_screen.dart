@@ -7,6 +7,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../providers/permissions_controller.dart';
 import '../providers/prayer_providers.dart';
 import '../providers/reschedule_controller.dart';
+import '../../../../core/widgets/large_title_page.dart';
 
 /// One line of the checklist. [ok] is null while it cannot be known.
 class _Check {
@@ -119,10 +120,10 @@ class _SetupCheckScreenState extends ConsumerState<SetupCheckScreen> with Widget
       ),
     ];
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.checkSetupTitle)),
-      body: ListView(
-        children: [
+    return LargeTitlePage(
+      title: l10n.checkSetupTitle,
+      showBack: true,
+      children: [
           Padding(padding: const EdgeInsets.all(16), child: Text(l10n.checkSetupIntro)),
           for (final c in checks)
             ListTile(
@@ -182,7 +183,6 @@ class _SetupCheckScreenState extends ConsumerState<SetupCheckScreen> with Widget
             },
           ),
         ],
-      ),
     );
   }
 }

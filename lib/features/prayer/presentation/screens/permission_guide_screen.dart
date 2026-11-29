@@ -7,6 +7,7 @@ import '../../../../app/router.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../providers/oem_provider.dart';
 import '../providers/permissions_controller.dart';
+import '../../../../core/widgets/large_title_page.dart';
 
 /// Steps for phones (Xiaomi, Infinix, Tecno, Oppo, Vivo...) that kill
 /// background apps. Shown once; never blocks the UI.
@@ -28,11 +29,10 @@ class PermissionGuideScreen extends ConsumerWidget {
     final brand = (oem == null || oem.brand.isEmpty) ? 'Android' : oem.brand;
     final steps = [l10n.oemStep1, l10n.oemStep2, l10n.oemStep3, l10n.oemStep4];
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.oemTitle)),
-      body: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
+    return LargeTitlePage(
+      title: l10n.oemTitle,
+      showBack: true,
+      children: [
           Text(l10n.oemIntro(brand), style: Theme.of(context).textTheme.bodyLarge),
           const SizedBox(height: 16),
           for (var i = 0; i < steps.length; i++)
@@ -64,7 +64,6 @@ class PermissionGuideScreen extends ConsumerWidget {
           ),
           TextButton(onPressed: () => _leave(context), child: Text(l10n.oemGotIt)),
         ],
-      ),
     );
   }
 }

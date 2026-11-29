@@ -13,6 +13,7 @@ import '../../../../core/utils/logger.dart';
 import '../../domain/entities/prayer_name.dart';
 import '../l10n_helpers.dart';
 import '../providers/prayer_providers.dart';
+import '../../../../core/widgets/large_title_page.dart';
 
 /// 30-day Sehri / Iftar timetable for the current Ramadan.
 class RamadanImsakiyaScreen extends ConsumerStatefulWidget {
@@ -124,20 +125,17 @@ class _RamadanImsakiyaScreenState
     DataColumn col(String label, {bool numeric = false}) =>
         DataColumn(label: Text(label, style: text.labelLarge), numeric: numeric);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(AppLocalizations.of(context).imsakiyaTitle),
-        actions: [
+    return LargeTitlePage(
+      title: AppLocalizations.of(context).imsakiyaTitle,
+      showBack: true,
+      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
           IconButton(
             tooltip: AppLocalizations.of(context).imsakiyaShare,
             icon: const Icon(Icons.ios_share),
             onPressed: () => _share(cityName, hijriYear),
           ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
+        ]),
+      children: [
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: RepaintBoundary(
@@ -224,7 +222,6 @@ class _RamadanImsakiyaScreenState
             textAlign: TextAlign.center,
           ),
         ],
-      ),
     );
   }
 }

@@ -17,6 +17,7 @@ import '../l10n_helpers.dart';
 import '../providers/prayer_providers.dart';
 import '../providers/reschedule_controller.dart';
 import '../providers/tracker_providers.dart';
+import '../../../../core/widgets/large_title_page.dart';
 
 /// The prayer tracker: streaks, any past day, pauses and a link to qaza.
 class TrackerScreen extends ConsumerWidget {
@@ -25,11 +26,10 @@ class TrackerScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.trackerTitle)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: const [
+    return LargeTitlePage(
+      title: l10n.trackerTitle,
+      showBack: true,
+      children: const [
           _StreakCard(),
           SizedBox(height: 12),
           _WeekStrip(),
@@ -42,7 +42,6 @@ class TrackerScreen extends ConsumerWidget {
           SizedBox(height: 12),
           _PauseCard(),
         ],
-      ),
     );
   }
 }

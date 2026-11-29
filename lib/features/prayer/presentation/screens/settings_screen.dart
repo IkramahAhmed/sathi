@@ -7,7 +7,6 @@ import 'package:intl/intl.dart' show DateFormat;
 
 import '../../../../core/backup/backup_restore_service.dart';
 import '../../../review/data/weekly_review_scheduler.dart';
-import '../../../khata/presentation/providers/khata_providers.dart';
 
 import '../../../../app/providers.dart';
 import '../../../../app/router.dart';
@@ -25,6 +24,10 @@ import '../widgets/city_picker.dart';
 import '../widgets/cloud_sync_section.dart';
 import '../widgets/end_reminder_section.dart';
 import '../widgets/jamaat_section.dart';
+import 'package:flutter/cupertino.dart' show CupertinoSlidingSegmentedControl;
+import '../../../../core/widgets/large_title_page.dart';
+import '../../../../core/widgets/grouped_list.dart';
+import '../../../../core/theme/app_tokens.dart';
 
 const List<int> _reminderChoices = [0, 5, 10, 15, 20, 30];
 
@@ -39,12 +42,13 @@ class SettingsScreen extends ConsumerWidget {
     final pending = ref.watch(rescheduleControllerProvider).report?.scheduledCount;
     final scheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.settingsTitle)),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
-        children: [
+    return LargeTitlePage(
+      title: l10n.settingsTitle,
+      showBack: true,
+      horizontalPadding: 0,
+      children: [
           _Section(l10n.secLocation),
+          GroupedSection(inset: Space.l, children: [
           ListTile(
             leading: const Icon(Icons.location_on_outlined),
             title: Text(l10n.currentLocation(settings.cityName, settings.countryCode)),
@@ -74,7 +78,9 @@ class SettingsScreen extends ConsumerWidget {
             value: settings.followMeLocation,
             onChanged: (v) => controller.setFollowMe(follow: v),
           ),
+          ]),
           _Section(l10n.secCalculation),
+          GroupedSection(inset: Space.l, children: [
           ListTile(
             key: const ValueKey('method-tile'),
             leading: const Icon(Icons.calculate_outlined),
@@ -133,12 +139,14 @@ class SettingsScreen extends ConsumerWidget {
               title: Text(l10n.useCountryDefaults),
               onTap: controller.resetToCountryDefaults,
             ),
+          ]),
           _Section(l10n.secPrayers),
           for (final prayer in PrayerName.values)
             _PrayerSettingsCard(prayer: prayer, key: ValueKey('prayer-settings-${prayer.name}')),
           const JamaatSection(),
           const EndReminderSection(),
           _Section(l10n.azanSound),
+          GroupedSection(inset: Space.l, children: [
           for (final sound in AzanSound.values)
             ListTile(
               key: ValueKey('sound-${sound.name}'),
@@ -164,42 +172,62 @@ class SettingsScreen extends ConsumerWidget {
             value: settings.azanOnAlarm,
             onChanged: (v) => controller.setAzanOnAlarm(alarm: v),
           ),
+          ]),
           _Section(l10n.secHijri),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.hijriAdjust, style: Theme.of(context).textTheme.bodyLarge),
-                const SizedBox(height: 8),
-                SegmentedButton<int>(
-                  segments: [
-                    ButtonSegment(value: -1, label: Text(l10n.hijriMinusOne)),
-                    ButtonSegment(value: 0, label: Text(l10n.hijriNoChange)),
-                    ButtonSegment(value: 1, label: Text(l10n.hijriPlusOne)),
+            padding: const EdgeInsets.symmetric(horizontal: Space.l),
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(Space.l),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.hijriAdjust, style: Theme.of(context).textTheme.bodyLarge),
+                    const SizedBox(height: Space.s),
+                    SizedBox(
+                      width: double.infinity,
+                      child: CupertinoSlidingSegmentedControl<int>(
+                        groupValue: settings.hijriAdjustDays,
+                        backgroundColor: AppTokens.of(context).fill,
+                        thumbColor: AppTokens.of(context).card,
+                        children: {
+                          -1: _SegLabel(l10n.hijriMinusOne),
+                          0: _SegLabel(l10n.hijriNoChange),
+                          1: _SegLabel(l10n.hijriPlusOne),
+                        },
+                        onValueChanged: (v) {
+                          if (v != null) controller.setHijriAdjust(v);
+                        },
+                      ),
+                    ),
                   ],
-                  selected: {settings.hijriAdjustDays},
-                  onSelectionChanged: (s) => controller.setHijriAdjust(s.first),
                 ),
-              ],
+              ),
             ),
           ),
           const CloudSyncSection(),
           _Section(l10n.secLanguage),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: SegmentedButton<String>(
-              segments: [
-                ButtonSegment(value: 'en', label: Text(l10n.langEnglish)),
-                ButtonSegment(value: 'ur', label: Text(l10n.langUrdu)),
-                ButtonSegment(value: 'en_PK', label: Text(l10n.langRomanUrdu)),
-              ],
-              selected: {settings.localeTag},
-              onSelectionChanged: (s) => controller.setLocale(s.first),
+            padding: const EdgeInsets.symmetric(horizontal: Space.l),
+            child: SizedBox(
+              width: double.infinity,
+              child: CupertinoSlidingSegmentedControl<String>(
+                groupValue: settings.localeTag,
+                backgroundColor: AppTokens.of(context).fill,
+                thumbColor: AppTokens.of(context).card,
+                children: {
+                  'en': _SegLabel(l10n.langEnglish),
+                  'ur': _SegLabel(l10n.langUrdu),
+                  'en_PK': _SegLabel(l10n.langRomanUrdu),
+                },
+                onValueChanged: (v) {
+                  if (v != null) controller.setLocale(v);
+                },
+              ),
             ),
           ),
-          const SizedBox(height: 16),
-          const Divider(),
+          const SizedBox(height: Space.xxl),
+          GroupedSection(inset: Space.l, children: [
           ListTile(
             key: const ValueKey('test-notification'),
             leading: const Icon(Icons.notifications_active_outlined),
@@ -220,9 +248,6 @@ class SettingsScreen extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push(Routes.oemGuide),
           ),
-          const _BankSyncSection(),
-          const _WeeklyReviewSection(),
-          const _DataBackupSection(),
           ListTile(
             key: const ValueKey('audio-credits'),
             leading: const Icon(Icons.copyright_outlined),
@@ -236,8 +261,11 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
           ),
-        ],
-      ),
+          ]),
+          const _BankSyncSection(),
+          const _WeeklyReviewSection(),
+          const _DataBackupSection(),
+      ],
     );
   }
 
@@ -309,14 +337,20 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(16, 24, 16, 8),
-        child: Text(
-          title,
-          style: Theme.of(context)
-              .textTheme
-              .titleSmall
-              ?.copyWith(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700),
-        ),
+        padding: const EdgeInsetsDirectional.fromSTEB(Space.xxl + Space.s, Space.xxl, Space.l, Space.s),
+        child: Text(title, style: Theme.of(context).textTheme.labelMedium),
+      );
+}
+
+/// A short label for a segmented control.
+class _SegLabel extends StatelessWidget {
+  const _SegLabel(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+        child: Text(text, style: Theme.of(context).textTheme.labelLarge),
       );
 }
 
@@ -407,6 +441,9 @@ class _BankSyncSectionState extends ConsumerState<_BankSyncSection> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _Section(l10n.bankSyncTitle),
+        GroupedSection(
+          inset: Space.l,
+          children: [
         ListTile(
           key: const ValueKey('notif-capture'),
           leading: Icon(Icons.notifications_active_outlined, color: color),
@@ -414,6 +451,8 @@ class _BankSyncSectionState extends ConsumerState<_BankSyncSection> {
           subtitle: Text(subtitle),
           trailing: trailing,
           onTap: onTap,
+        ),
+      ],
         ),
       ],
     );
@@ -519,7 +558,7 @@ class _DataBackupSection extends ConsumerWidget {
     final files = await BackupRestoreService.autoBackups();
     if (!context.mounted || files.isEmpty) return;
     final l10n = AppLocalizations.of(context);
-    final chosen = await showModalBottomSheet<File>(
+    final chosen = await showModalBottomSheet<File>(useRootNavigator: true, 
       context: context,
       builder: (sheet) => SafeArea(
         child: Column(
@@ -559,21 +598,14 @@ class _DataBackupSection extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final prefs = ref.watch(sharedPreferencesProvider);
     final lastAuto = prefs.getInt('auto_backup_at');
-    final countBank = ref.watch(countBankProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Divider(),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: Text(
-            l10n.settingsDataBackup,
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-          ),
-        ),
+        _Section(l10n.settingsDataBackup),
+        GroupedSection(
+          inset: Space.l,
+          children: [
         ListTile(
           leading: const Icon(Icons.backup_outlined),
           title: Text(l10n.backupExport),
@@ -602,12 +634,7 @@ class _DataBackupSection extends ConsumerWidget {
               : l10n.backupAutoSub(DateFormat('d MMM yyyy').format(DateTime.fromMillisecondsSinceEpoch(lastAuto)))),
           onTap: () => _pickAutoBackup(context, ref),
         ),
-        SwitchListTile(
-          secondary: const Icon(Icons.account_balance_outlined),
-          title: Text(l10n.settingsCountBank),
-          subtitle: Text(l10n.settingsCountBankSub),
-          value: countBank,
-          onChanged: (v) => ref.read(countBankProvider.notifier).set(v),
+      ],
         ),
       ],
     );
@@ -647,7 +674,10 @@ class _WeeklyReviewSectionState extends ConsumerState<_WeeklyReviewSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Divider(),
+        _Section(l10n.reviewTitle),
+        GroupedSection(
+          inset: Space.l,
+          children: [
         SwitchListTile(
           secondary: const Icon(Icons.insights_outlined),
           title: Text(l10n.reviewTitle),
@@ -682,6 +712,8 @@ class _WeeklyReviewSectionState extends ConsumerState<_WeeklyReviewSection> {
             },
           ),
         ],
+      ],
+        ),
       ],
     );
   }

@@ -8,6 +8,8 @@ import '../../domain/entities/prayer_name.dart';
 import '../l10n_helpers.dart';
 import '../providers/prayer_providers.dart';
 import '../providers/settings_controller.dart';
+import '../../../../core/widgets/grouped_list.dart';
+import '../../../../core/theme/app_tokens.dart';
 
 const List<int> _leaveChoices = [0, 5, 10, 15, 20, 30];
 const List<int> _silentChoices = [10, 15, 20, 30, 45];
@@ -42,14 +44,17 @@ class JamaatSection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 24, 16, 4),
+          padding: const EdgeInsetsDirectional.fromSTEB(Space.xxl + Space.s, Space.xxl, Space.l, Space.s),
           child: Text(
             l10n.jamaatSection,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(color: scheme.primary, fontWeight: FontWeight.w700),
+            style: Theme.of(context).textTheme.labelMedium,
           ),
         ),
+        GroupedSection(
+          inset: Space.l,
+          children: [
         Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 8),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 12),
           child: Text(
             l10n.jamaatHelp,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
@@ -131,6 +136,8 @@ class JamaatSection extends ConsumerWidget {
             const _SilentAccessTile(),
           ],
         ],
+      ],
+        ),
       ],
     );
   }

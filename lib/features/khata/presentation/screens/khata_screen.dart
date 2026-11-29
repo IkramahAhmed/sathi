@@ -1,7 +1,16 @@
 import 'dart:io';
 import 'dart:math' show max;
 
+import 'package:flutter/cupertino.dart'
+    show
+        CupertinoAlertDialog,
+        CupertinoDialogAction,
+        CupertinoIcons,
+        CupertinoSearchTextField,
+        CupertinoSlidingSegmentedControl,
+        showCupertinoDialog;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -21,6 +30,10 @@ import '../../background/recurring_check.dart';
 import 'add_expense_screen.dart';
 import 'budget_screen.dart';
 import 'recurring_screen.dart';
+import '../../../../core/widgets/blurred_bar.dart';
+import '../../../../core/widgets/card_slice.dart';
+import '../../../../core/widgets/large_title_page.dart';
+import '../../../../core/theme/app_tokens.dart';
 
 class KhataScreen extends ConsumerStatefulWidget {
   const KhataScreen({super.key});
@@ -32,6 +45,18 @@ class KhataScreen extends ConsumerStatefulWidget {
 enum _TxFilter { all, incoming, outgoing }
 
 enum _KhataTab { khata, bank }
+
+/// A short label for a segmented control.
+class _SegLabel extends StatelessWidget {
+  const _SegLabel(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+    child: Text(text, style: Theme.of(context).textTheme.labelLarge),
+  );
+}
 
 class _KhataScreenState extends ConsumerState<KhataScreen> {
   DateTime? _month;
@@ -70,24 +95,26 @@ class _KhataScreenState extends ConsumerState<KhataScreen> {
   }
 
   String _filterLabel(_TxFilter f, AppLocalizations l10n) => switch (f) {
-        _TxFilter.all => l10n.filterAll,
-        _TxFilter.incoming => l10n.khataIncoming,
-        _TxFilter.outgoing => l10n.khataOutgoing,
-      };
+    _TxFilter.all => l10n.filterAll,
+    _TxFilter.incoming => l10n.khataIncoming,
+    _TxFilter.outgoing => l10n.khataOutgoing,
+  };
 
   List<Expense> _applyFilter(List<Expense> all) => switch (_filter) {
-        _TxFilter.all => all,
-        _TxFilter.incoming => all.where((e) => e.type == 'income').toList(),
-        _TxFilter.outgoing => all.where((e) => e.type != 'income').toList(),
-      };
+    _TxFilter.all => all,
+    _TxFilter.incoming => all.where((e) => e.type == 'income').toList(),
+    _TxFilter.outgoing => all.where((e) => e.type != 'income').toList(),
+  };
 
   List<Expense> _applySearch(List<Expense> all) {
     if (_khataQuery.isEmpty) return all;
     final q = _khataQuery.toLowerCase();
     return all
-        .where((e) =>
-            e.note.toLowerCase().contains(q) ||
-            e.amount.toString().contains(q))
+        .where(
+          (e) =>
+              e.note.toLowerCase().contains(q) ||
+              e.amount.toString().contains(q),
+        )
         .toList();
   }
 
@@ -97,42 +124,59 @@ class _KhataScreenState extends ConsumerState<KhataScreen> {
     final csv = StringBuffer('Date,Type,Category,Amount (Rs.),Note\n');
     for (final e in expenses) {
       final note = e.note.replaceAll('"', '""');
-      final category = e.type == 'income' ? e.category : catalog.resolve(e.category).plainName;
+      final category = e.type == 'income'
+          ? e.category
+          : catalog.resolve(e.category).plainName;
       csv.write('${e.date},${e.type},$category,${e.amount},"$note"\n');
     }
     final dir = await getTemporaryDirectory();
     final file = File('${dir.path}/khata_$monthLabel.csv');
     await file.writeAsString(csv.toString());
-    await Share.shareXFiles(
-      [XFile(file.path, mimeType: 'text/csv')],
-      subject: 'Khata – ${DateFormat.yMMMM().format(month)}',
-    );
+    await Share.shareXFiles([
+      XFile(file.path, mimeType: 'text/csv'),
+    ], subject: 'Khata – ${DateFormat.yMMMM().format(month)}');
   }
 
   Future<void> _exportPdf(DateTime month) async {
-    final entries = await ref.read(appDatabaseProvider).expensesDao.getMonth(
-          DateFormat('yyyy-MM').format(month),
-        );
+    final entries = await ref
+        .read(appDatabaseProvider)
+        .expensesDao
+        .getMonth(DateFormat('yyyy-MM').format(month));
     final catalog = ref.read(categoryCatalogProvider);
-    await shareKhataPdf(entries, month, categoryName: (key) => catalog.resolve(key).plainName);
+    await shareKhataPdf(
+      entries,
+      month,
+      categoryName: (key) => catalog.resolve(key).plainName,
+    );
   }
 
-  void _showExportMenu(BuildContext context, List<Expense> expenses, DateTime month) {
+  void _showExportMenu(
+    BuildContext context,
+    List<Expense> expenses,
+    DateTime month,
+  ) {
     showModalBottomSheet<void>(
+      useRootNavigator: true,
       context: context,
-      builder: (_) => SafeArea(
+      builder: (sheet) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
               leading: const Icon(Icons.picture_as_pdf_outlined),
               title: Text(AppLocalizations.of(context).khataExportPdf),
-              onTap: () { Navigator.pop(context); _exportPdf(month); },
+              onTap: () {
+                Navigator.pop(sheet);
+                _exportPdf(month);
+              },
             ),
             ListTile(
               leading: const Icon(Icons.table_chart_outlined),
               title: Text(AppLocalizations.of(context).khataExportCsv),
-              onTap: () { Navigator.pop(context); _exportCsv(expenses, month); },
+              onTap: () {
+                Navigator.pop(sheet);
+                _exportCsv(expenses, month);
+              },
             ),
           ],
         ),
@@ -146,196 +190,209 @@ class _KhataScreenState extends ConsumerState<KhataScreen> {
     final now = DateTime.now();
     final month = _month ?? DateTime(now.year, now.month);
     final monthLabel = DateFormat.yMMMM().format(month);
-    final expensesAsync = ref.watch(monthExpensesProvider((month.year, month.month)));
-    final spendingAsync = ref.watch(monthSpendingProvider((month.year, month.month)));
+    final expensesAsync = ref.watch(
+      monthExpensesProvider((month.year, month.month)),
+    );
+    final spendingAsync = ref.watch(
+      monthSpendingProvider((month.year, month.month)),
+    );
     final budgets = ref.watch(budgetNotifierProvider);
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
     final segmented = Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-      child: SegmentedButton<_KhataTab>(
-        segments: [
-          ButtonSegment(
-            value: _KhataTab.khata,
-            label: Text(l10n.khataTabExpenses),
-            icon: const Icon(Icons.receipt_long_outlined),
-          ),
-          ButtonSegment(
-            value: _KhataTab.bank,
-            label: Text(l10n.khataBank),
-            icon: Icon(Icons.account_balance_outlined),
-          ),
-        ],
-        selected: {_tab},
-        onSelectionChanged: (s) => setState(() => _tab = s.first),
+      child: SizedBox(
+        width: double.infinity,
+        child: CupertinoSlidingSegmentedControl<_KhataTab>(
+          groupValue: _tab,
+          backgroundColor: AppTokens.of(context).fill,
+          thumbColor: AppTokens.of(context).card,
+          children: {
+            _KhataTab.khata: _SegLabel(l10n.khataTabExpenses),
+            _KhataTab.bank: _SegLabel(l10n.khataBank),
+          },
+          onValueChanged: (v) {
+            if (v == null) return;
+            HapticFeedback.selectionClick();
+            setState(() => _tab = v);
+          },
+        ),
       ),
     );
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.khataTitle),
-        actions: [
+    final headerChildren = <Widget>[
+      // Month navigator
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: l10n.previousMonth,
+              onPressed: () => _shift(-1),
+              icon: const Icon(Icons.chevron_left),
+            ),
+            Expanded(
+              child: Text(
+                monthLabel,
+                textAlign: TextAlign.center,
+                style: text.titleMedium,
+              ),
+            ),
+            IconButton(
+              tooltip: l10n.nextMonth,
+              onPressed: _isCurrentMonth() ? null : () => _shift(1),
+              icon: const Icon(Icons.chevron_right),
+            ),
+          ],
+        ),
+      ),
+
+      // Filter chips
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: Row(
+          children: [
+            for (final f in _TxFilter.values)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: FilterChip(
+                  selected: _filter == f,
+                  label: Text(_filterLabel(f, l10n)),
+                  onSelected: (_) => setState(() => _filter = f),
+                ),
+              ),
+          ],
+        ),
+      ),
+      ),
+
+      // Search bar
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: CupertinoSearchTextField(
+          controller: _khataSearchCtrl,
+          placeholder: l10n.khataSearchEntries,
+          backgroundColor: AppTokens.of(context).fill,
+          onChanged: (v) => setState(() => _khataQuery = v.trim()),
+          onSuffixTap: () {
+            _khataSearchCtrl.clear();
+            setState(() => _khataQuery = '');
+          },
+        ),
+      ),
+
+      // Summary card — always based on full month, not filtered
+      spendingAsync.when(
+        loading: () => const LinearProgressIndicator(),
+        error: (_, __) => const SizedBox.shrink(),
+        data: (entries) {
+          final income = entries
+              .where((e) => e.type == 'income')
+              .fold(0.0, (s, e) => s + e.amount);
+          final expense = entries
+              .where((e) => e.type != 'income')
+              .fold(0.0, (s, e) => s + e.amount);
+          final card = _SummaryCard(
+            income: income,
+            expense: expense,
+            scheme: scheme,
+            text: text,
+            l10n: l10n,
+          );
+          return card;
+        },
+      ),
+
+      // Category chart (shown only for All / Outgoing filter)
+      if (_filter == _TxFilter.all || _filter == _TxFilter.outgoing)
+        spendingAsync.when(
+          loading: () => const SizedBox.shrink(),
+          error: (_, __) => const SizedBox.shrink(),
+          data: (entries) {
+            final catTotals = _categoryTotals(
+              entries.where((e) => e.type != 'income').toList(),
+              ref.watch(categoryCatalogProvider),
+            );
+            if (catTotals.isEmpty) return const SizedBox.shrink();
+            return _CategoryChartCard(totals: catTotals, l10n: l10n);
+          },
+        ),
+
+      // Budget progress
+      if (_filter == _TxFilter.all || _filter == _TxFilter.outgoing)
+        spendingAsync.when(
+          loading: () => const SizedBox.shrink(),
+          error: (_, __) => const SizedBox.shrink(),
+          data: (entries) {
+            final hasBudget = budgets.values.any((v) => v > 0);
+            if (!hasBudget) return const SizedBox.shrink();
+            return _BudgetCard(
+              totals: _categoryTotals(
+                entries.where((e) => e.type != 'income').toList(),
+                ref.watch(categoryCatalogProvider),
+              ),
+              catalog: ref.watch(categoryCatalogProvider),
+              budgets: budgets,
+              l10n: l10n,
+            );
+          },
+        ),
+    ];
+
+    return LargeTitleScaffold(
+      title: l10n.khataTitle,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
           expensesAsync.when(
             loading: () => const SizedBox.shrink(),
             error: (_, __) => const SizedBox.shrink(),
             data: (expenses) => expenses.isEmpty
                 ? const SizedBox.shrink()
-                : IconButton(
+                : IosBarButton(
+                    icon: CupertinoIcons.square_arrow_up,
                     tooltip: l10n.khataExport,
-                    icon: const Icon(Icons.upload_outlined),
                     onPressed: () => _showExportMenu(context, expenses, month),
                   ),
           ),
-          IconButton(
+          IosBarButton(
+            icon: CupertinoIcons.chart_bar,
             tooltip: l10n.summaryTitle,
-            icon: const Icon(Icons.bar_chart_outlined),
             onPressed: () => context.push(Routes.monthlySummary),
           ),
-          IconButton(
+          IosBarButton(
+            icon: CupertinoIcons.slider_horizontal_3,
             tooltip: l10n.khataBudget,
-            icon: const Icon(Icons.tune_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const BudgetScreen()),
-            ),
+            onPressed: () => Navigator.of(
+              context,
+              rootNavigator: true,
+            ).push(MaterialPageRoute(builder: (_) => const BudgetScreen())),
           ),
         ],
       ),
-      body: Column(
-        children: [
-          segmented,
-          Expanded(
-            child: _tab == _KhataTab.bank
-                    ? _BankFeed(month: month)
-                    : Column(
-                    children: [
-          // Month navigator
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Row(
-              children: [
-                IconButton(
-                  tooltip: l10n.previousMonth,
-                  onPressed: () => _shift(-1),
-                  icon: const Icon(Icons.chevron_left),
-                ),
-                Expanded(
-                  child: Text(monthLabel, textAlign: TextAlign.center, style: text.titleMedium),
-                ),
-                IconButton(
-                  tooltip: l10n.nextMonth,
-                  onPressed: _isCurrentMonth() ? null : () => _shift(1),
-                  icon: const Icon(Icons.chevron_right),
-                ),
-              ],
-            ),
+      headerSlivers: [
+        SliverToBoxAdapter(
+          child: Column(
+            children: [
+              segmented,
+              if (_tab == _KhataTab.khata) ...headerChildren,
+            ],
           ),
-
-          // Filter chips
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Row(
-              children: [
-                for (final f in _TxFilter.values)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: FilterChip(
-                      selected: _filter == f,
-                      label: Text(_filterLabel(f, l10n)),
-                      onSelected: (_) => setState(() => _filter = f),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-
-          // Search bar
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: TextField(
-              controller: _khataSearchCtrl,
-              decoration: InputDecoration(
-                hintText: l10n.khataSearchEntries,
-                prefixIcon: const Icon(Icons.search, size: 20),
-                suffixIcon: _khataQuery.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.close, size: 18),
-                        onPressed: () {
-                          _khataSearchCtrl.clear();
-                          setState(() => _khataQuery = '');
-                        },
-                      )
-                    : null,
-                isDense: true,
-                filled: true,
-                fillColor: scheme.surfaceContainerHighest,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              ),
-              onChanged: (v) => setState(() => _khataQuery = v.trim()),
-            ),
-          ),
-
-          // Summary card — always based on full month, not filtered
-          spendingAsync.when(
-            loading: () => const LinearProgressIndicator(),
-            error: (_, __) => const SizedBox.shrink(),
-            data: (entries) {
-              final income = entries.where((e) => e.type == 'income').fold(0.0, (s, e) => s + e.amount);
-              final expense = entries.where((e) => e.type != 'income').fold(0.0, (s, e) => s + e.amount);
-              final card = _SummaryCard(income: income, expense: expense, scheme: scheme, text: text, l10n: l10n);
-              if (!entries.any((e) => e.source == 'bank')) return card;
-              return Column(children: [
-                card,
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Text(l10n.khataIncludesBank, style: text.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
-                ),
-              ]);
-            },
-          ),
-
-          // Category chart (shown only for All / Outgoing filter)
-          if (_filter == _TxFilter.all || _filter == _TxFilter.outgoing)
-            spendingAsync.when(
-              loading: () => const SizedBox.shrink(),
-              error: (_, __) => const SizedBox.shrink(),
-              data: (entries) {
-                final catTotals = _categoryTotals(entries.where((e) => e.type != 'income').toList(), ref.watch(categoryCatalogProvider));
-                if (catTotals.isEmpty) return const SizedBox.shrink();
-                return _CategoryChartCard(totals: catTotals, l10n: l10n);
-              },
-            ),
-
-          // Budget progress
-          if (_filter == _TxFilter.all || _filter == _TxFilter.outgoing)
-            spendingAsync.when(
-              loading: () => const SizedBox.shrink(),
-              error: (_, __) => const SizedBox.shrink(),
-              data: (entries) {
-                final hasBudget = budgets.values.any((v) => v > 0);
-                if (!hasBudget) return const SizedBox.shrink();
-                return _BudgetCard(
-                  totals: _categoryTotals(entries.where((e) => e.type != 'income').toList(), ref.watch(categoryCatalogProvider)),
-                  catalog: ref.watch(categoryCatalogProvider),
-                  budgets: budgets,
-                  l10n: l10n,
-                );
-              },
-            ),
-
-          // Transaction list (filtered)
-          Expanded(
-            child: expensesAsync.when(
+        ),
+      ],
+      body: _tab == _KhataTab.bank
+          ? _BankFeed(month: month)
+          : expensesAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => Center(child: Text(l10n.genericError)),
               data: (expenses) {
                 final filtered = _applySearch(_applyFilter(expenses));
-                if (filtered.isEmpty) return _EmptyState(l10n: l10n, scheme: scheme, text: text);
+                if (filtered.isEmpty)
+                  return _EmptyState(l10n: l10n, scheme: scheme, text: text);
                 return _ExpenseList(
                   expenses: filtered,
                   catalog: ref.watch(categoryCatalogProvider),
@@ -349,17 +406,13 @@ class _KhataScreenState extends ConsumerState<KhataScreen> {
                 );
               },
             ),
-          ),
-                    ],
-                  ),
-          ),
-        ],
-      ),
       floatingActionButton: _tab == _KhataTab.bank
           ? null
-          : FloatingActionButton(
-              onPressed: () => _showAddMenu(context),
-              child: const Icon(Icons.add),
+          : AboveTabBar(
+              child: FloatingActionButton(
+                onPressed: () => _showAddMenu(context),
+                child: const Icon(CupertinoIcons.add),
+              ),
             ),
     );
   }
@@ -367,8 +420,9 @@ class _KhataScreenState extends ConsumerState<KhataScreen> {
   void _showAddMenu(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     showModalBottomSheet<void>(
+      useRootNavigator: true,
       context: context,
-      builder: (_) => SafeArea(
+      builder: (sheet) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -376,19 +430,22 @@ class _KhataScreenState extends ConsumerState<KhataScreen> {
               leading: const Icon(Icons.arrow_upward, color: Colors.red),
               title: Text(l10n.khataAddExpense),
               onTap: () {
-                Navigator.pop(context);
-                Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => const AddExpenseScreen()));
+                Navigator.pop(sheet);
+                Navigator.of(context, rootNavigator: true).push(
+                  MaterialPageRoute(builder: (_) => const AddExpenseScreen()),
+                );
               },
             ),
             ListTile(
               leading: const Icon(Icons.arrow_downward, color: Colors.green),
               title: Text(l10n.khataAddIncome),
               onTap: () {
-                Navigator.pop(context);
-                Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) =>
-                        const AddExpenseScreen(startAsIncome: true)));
+                Navigator.pop(sheet);
+                Navigator.of(context, rootNavigator: true).push(
+                  MaterialPageRoute(
+                    builder: (_) => const AddExpenseScreen(startAsIncome: true),
+                  ),
+                );
               },
             ),
             const Divider(height: 1),
@@ -396,9 +453,10 @@ class _KhataScreenState extends ConsumerState<KhataScreen> {
               leading: const Icon(Icons.repeat_outlined),
               title: Text(AppLocalizations.of(context).recurringTitle),
               onTap: () {
-                Navigator.pop(context);
-                Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const RecurringScreen()));
+                Navigator.pop(sheet);
+                Navigator.of(context, rootNavigator: true).push(
+                  MaterialPageRoute(builder: (_) => const RecurringScreen()),
+                );
               },
             ),
           ],
@@ -419,7 +477,10 @@ String _cleanNote(String note) {
   return note.replaceFirst(RegExp(r'^\[[^\]]+\]\s*'), '').trim();
 }
 
-Map<Category, double> _categoryTotals(List<Expense> expenses, CategoryCatalog catalog) {
+Map<Category, double> _categoryTotals(
+  List<Expense> expenses,
+  CategoryCatalog catalog,
+) {
   final map = <Category, double>{};
   for (final e in expenses) {
     final cat = catalog.resolve(e.category);
@@ -450,7 +511,7 @@ class _SummaryCard extends StatelessWidget {
     final fmt = NumberFormat('#,##0', 'en');
     final net = income - expense;
     final isPositive = net >= 0;
-    final netColor = isPositive ? Colors.green.shade700 : scheme.error;
+    final netColor = isPositive ? AppTokens.of(context).positive : scheme.error;
 
     return Card(
       margin: const EdgeInsets.fromLTRB(16, 4, 16, 10),
@@ -493,7 +554,7 @@ class _SummaryCard extends StatelessWidget {
                         width: 8,
                         height: 8,
                         decoration: BoxDecoration(
-                          color: Colors.green.shade600,
+                          color: AppTokens.of(context).positive,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -501,13 +562,19 @@ class _SummaryCard extends StatelessWidget {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(l10n.khataTotalIncome,
-                              style: text.labelSmall?.copyWith(
-                                  color: scheme.onSurfaceVariant)),
-                          Text('Rs ${fmt.format(income)}',
-                              style: text.labelLarge?.copyWith(
-                                  color: Colors.green.shade700,
-                                  fontWeight: FontWeight.w600)),
+                          Text(
+                            l10n.khataTotalIncome,
+                            style: text.labelSmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          Text(
+                            'Rs ${fmt.format(income)}',
+                            style: text.labelLarge?.copyWith(
+                              color: AppTokens.of(context).positive,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ],
                       ),
                     ],
@@ -528,13 +595,19 @@ class _SummaryCard extends StatelessWidget {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(l10n.khataTotalExpense,
-                              style: text.labelSmall?.copyWith(
-                                  color: scheme.onSurfaceVariant)),
-                          Text('Rs ${fmt.format(expense)}',
-                              style: text.labelLarge?.copyWith(
-                                  color: scheme.error,
-                                  fontWeight: FontWeight.w600)),
+                          Text(
+                            l10n.khataTotalExpense,
+                            style: text.labelSmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          Text(
+                            'Rs ${fmt.format(expense)}',
+                            style: text.labelLarge?.copyWith(
+                              color: scheme.error,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ],
                       ),
                     ],
@@ -561,9 +634,7 @@ class _CategoryChartCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
 
-    final sorted = totals.keys
-        .where((c) => (totals[c] ?? 0) > 0)
-        .toList()
+    final sorted = totals.keys.where((c) => (totals[c] ?? 0) > 0).toList()
       ..sort((a, b) => (totals[b] ?? 0).compareTo(totals[a] ?? 0));
 
     final maxAmount = sorted.map((c) => totals[c]!).reduce(max);
@@ -575,8 +646,10 @@ class _CategoryChartCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l10n.khataChart,
-                style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+            Text(
+              l10n.khataChart,
+              style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+            ),
             const SizedBox(height: 12),
             for (final cat in sorted) ...[
               _ChartRow(
@@ -641,7 +714,11 @@ class _ChartRow extends StatelessWidget {
         const SizedBox(width: 8),
         SizedBox(
           width: 60,
-          child: Text('Rs. $formatted', style: text.labelSmall, textAlign: TextAlign.right),
+          child: Text(
+            'Rs. $formatted',
+            style: text.labelSmall,
+            textAlign: TextAlign.right,
+          ),
         ),
       ],
     );
@@ -666,8 +743,9 @@ class _BudgetCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final catsWithBudget =
-        catalog.all.where((c) => (budgets[c.key] ?? 0) > 0).toList();
+    final catsWithBudget = catalog.all
+        .where((c) => (budgets[c.key] ?? 0) > 0)
+        .toList();
     if (catsWithBudget.isEmpty) return const SizedBox.shrink();
 
     return Card(
@@ -677,8 +755,10 @@ class _BudgetCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l10n.khataBudget,
-                style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+            Text(
+              l10n.khataBudget,
+              style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+            ),
             const SizedBox(height: 12),
             for (final cat in catsWithBudget) ...[
               _BudgetRow(
@@ -741,7 +821,10 @@ class _BudgetRow extends StatelessWidget {
               const SizedBox(width: 2),
               Text(
                 l10n.khataOverBudget,
-                style: text.labelSmall?.copyWith(color: scheme.error, fontWeight: FontWeight.w600),
+                style: text.labelSmall?.copyWith(
+                  color: scheme.error,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
           ],
@@ -764,7 +847,11 @@ class _BudgetRow extends StatelessWidget {
 // ─── Empty state ──────────────────────────────────────────────────────────────
 
 class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.l10n, required this.scheme, required this.text});
+  const _EmptyState({
+    required this.l10n,
+    required this.scheme,
+    required this.text,
+  });
 
   final AppLocalizations l10n;
   final ColorScheme scheme;
@@ -776,14 +863,21 @@ class _EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.receipt_long_outlined,
-              size: 72, color: scheme.onSurfaceVariant.withAlpha(60)),
+          Icon(
+            Icons.receipt_long_outlined,
+            size: 72,
+            color: scheme.onSurfaceVariant.withAlpha(60),
+          ),
           const SizedBox(height: 16),
-          Text(l10n.khataEmpty,
-              style: text.titleMedium?.copyWith(color: scheme.onSurfaceVariant)),
+          Text(
+            l10n.khataEmpty,
+            style: text.titleMedium?.copyWith(color: scheme.onSurfaceVariant),
+          ),
           const SizedBox(height: 8),
-          Text(l10n.khataEmptyHint,
-              style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+          Text(
+            l10n.khataEmptyHint,
+            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
         ],
       ),
     );
@@ -820,6 +914,7 @@ class _ExpenseList extends StatelessWidget {
     final dates = grouped.keys.toList();
 
     return ListView.builder(
+      padding: EdgeInsets.only(bottom: Space.xxl + TabBarInset.of(context)),
       itemCount: dates.length,
       itemBuilder: (context, i) {
         final date = dates[i];
@@ -839,17 +934,23 @@ class _ExpenseList extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _DayHeader(label: dayLabel, entries: dayExpenses),
-            for (final expense in dayExpenses)
-              _ExpenseTile(
-                expense: expense,
-                catalog: catalog,
-                l10n: l10n,
-                onDelete: onDelete,
-                onMoveToVault: onMoveToVault,
-                onEdit: (e) => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => AddExpenseScreen(expense: e),
-                  ),
+            for (var n = 0; n < dayExpenses.length; n++)
+              CardSlice(
+                index: n,
+                count: dayExpenses.length,
+                dividerIndent: 72,
+                child: _ExpenseTile(
+                  expense: dayExpenses[n],
+                  catalog: catalog,
+                  l10n: l10n,
+                  onDelete: onDelete,
+                  onMoveToVault: onMoveToVault,
+                  onEdit: (e) =>
+                      Navigator.of(context, rootNavigator: true).push(
+                        MaterialPageRoute(
+                          builder: (_) => AddExpenseScreen(expense: e),
+                        ),
+                      ),
                 ),
               ),
           ],
@@ -870,38 +971,40 @@ class _DayHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final t = AppTokens.of(context);
     final text = Theme.of(context).textTheme;
     final fmt = NumberFormat('#,##0', 'en');
-    final income = entries.where((e) => e.type == 'income').fold(0.0, (s, e) => s + e.amount);
-    final expense = entries.where((e) => e.type != 'income').fold(0.0, (s, e) => s + e.amount);
+    final income = entries
+        .where((e) => e.type == 'income')
+        .fold(0.0, (s, e) => s + e.amount);
+    final expense = entries
+        .where((e) => e.type != 'income')
+        .fold(0.0, (s, e) => s + e.amount);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
+      padding: const EdgeInsets.fromLTRB(
+        Space.xxl,
+        Space.l,
+        Space.xxl,
+        Space.s,
+      ),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              label,
-              style: text.labelMedium?.copyWith(
-                color: scheme.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+          Text(
+            label,
+            style: text.labelMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
           const Spacer(),
           if (income > 0)
-            Text('+${fmt.format(income)}',
-                style: text.labelSmall?.copyWith(color: Colors.green.shade700, fontWeight: FontWeight.w600)),
-          if (income > 0 && expense > 0)
-            Text('  ·  ', style: text.labelSmall?.copyWith(color: scheme.outlineVariant)),
+            Text(
+              '+${fmt.format(income)}',
+              style: text.labelMedium?.copyWith(
+                color: t.positive,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          if (income > 0 && expense > 0) Text('  ·  ', style: text.labelMedium),
           if (expense > 0)
-            Text('-${fmt.format(expense)}',
-                style: text.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+            Text('-${fmt.format(expense)}', style: text.labelMedium),
         ],
       ),
     );
@@ -934,22 +1037,24 @@ class _ExpenseTile extends StatelessWidget {
     final fmt = NumberFormat('#,##0', 'en');
     final formatted = fmt.format(expense.amount);
     final label = isIncome ? src!.label(l10n) : cat!.label(l10n);
-    final catColor = isIncome ? Colors.green.shade700 : cat!.color;
+    final catColor = isIncome ? AppTokens.of(context).positive : cat!.color;
 
     return Dismissible(
       key: ValueKey(expense.id),
       direction: DismissDirection.endToStart,
-      confirmDismiss: (_) => showDialog<bool>(
+      confirmDismiss: (_) => showCupertinoDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
+        builder: (ctx) => CupertinoAlertDialog(
           title: Text(l10n.khataDelete),
           content: Text('Rs $formatted — $label'),
           actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.cancel)),
-            FilledButton(
+            CupertinoDialogAction(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.cancel),
+            ),
+            CupertinoDialogAction(
+              isDestructiveAction: true,
               onPressed: () => Navigator.pop(ctx, true),
-              style: FilledButton.styleFrom(backgroundColor: scheme.error),
               child: Text(l10n.khataDelete),
             ),
           ],
@@ -960,7 +1065,7 @@ class _ExpenseTile extends StatelessWidget {
         color: scheme.error,
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
-        child: Icon(Icons.delete_outline, color: scheme.onError),
+        child: Icon(CupertinoIcons.delete, color: scheme.onError),
       ),
       child: InkWell(
         onTap: () => onEdit(expense),
@@ -994,27 +1099,34 @@ class _ExpenseTile extends StatelessWidget {
                         Expanded(
                           child: Text(
                             label,
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(fontWeight: FontWeight.w600),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         if (_bankTag(expense.note) != null) ...[
                           const SizedBox(width: 6),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.secondaryContainer,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .secondaryContainer,
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
                               _bankTag(expense.note)!,
-                              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                color: Theme.of(context).colorScheme.onSecondaryContainer,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSecondaryContainer,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                             ),
                           ),
                         ],
@@ -1044,7 +1156,7 @@ class _ExpenseTile extends StatelessWidget {
                     isIncome ? '+Rs $formatted' : 'Rs $formatted',
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: isIncome ? Colors.green.shade700 : null,
+                      color: isIncome ? AppTokens.of(context).positive : null,
                     ),
                   ),
                   if (expense.receiptPath != null) ...[
@@ -1072,8 +1184,9 @@ class _ExpenseTile extends StatelessWidget {
 
   void _showLongPressMenu(BuildContext context) {
     showModalBottomSheet<void>(
+      useRootNavigator: true,
       context: context,
-      builder: (_) => SafeArea(
+      builder: (sheet) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1081,7 +1194,7 @@ class _ExpenseTile extends StatelessWidget {
               leading: const Icon(Icons.share_outlined),
               title: Text(AppLocalizations.of(context).khataShareWhatsApp),
               onTap: () {
-                Navigator.pop(context);
+                Navigator.pop(sheet);
                 _shareWhatsApp(context);
               },
             ),
@@ -1090,7 +1203,7 @@ class _ExpenseTile extends StatelessWidget {
               title: Text(AppLocalizations.of(context).vaultMove),
               subtitle: Text(AppLocalizations.of(context).vaultMoveHint),
               onTap: () {
-                Navigator.pop(context);
+                Navigator.pop(sheet);
                 onMoveToVault(expense.id);
               },
             ),
@@ -1107,7 +1220,8 @@ class _ExpenseTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final typeLabel = isIncome ? l10n.khataIncome : l10n.khataExpense;
     final note = expense.note.isNotEmpty ? '\n📝 ${expense.note}' : '';
-    final text = '📅 ${expense.date}\n'
+    final text =
+        '📅 ${expense.date}\n'
         '$typeLabel: ${sign}Rs ${fmt.format(expense.amount)}'
         '$note';
     Share.share(text);
@@ -1154,10 +1268,12 @@ class _BankFeedState extends ConsumerState<_BankFeed> {
     if (_bankQuery.isNotEmpty) {
       final q = _bankQuery.toLowerCase();
       list = list
-          .where((e) =>
-              e.note.toLowerCase().contains(q) ||
-              _bankName(e).toLowerCase().contains(q) ||
-              e.amount.toString().contains(q))
+          .where(
+            (e) =>
+                e.note.toLowerCase().contains(q) ||
+                _bankName(e).toLowerCase().contains(q) ||
+                e.amount.toString().contains(q),
+          )
           .toList();
     }
     return list;
@@ -1166,7 +1282,10 @@ class _BankFeedState extends ConsumerState<_BankFeed> {
   @override
   Widget build(BuildContext context) {
     final yearMonth = DateFormat('yyyy-MM').format(widget.month);
-    final stream = ref.watch(appDatabaseProvider).expensesDao.watchBankMonth(yearMonth);
+    final stream = ref
+        .watch(appDatabaseProvider)
+        .expensesDao
+        .watchBankMonth(yearMonth);
     final fmt = NumberFormat('#,##0', 'en');
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
@@ -1191,45 +1310,43 @@ class _BankFeedState extends ConsumerState<_BankFeed> {
             // ── Search bar ────────────────────────────────────────
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-              child: TextField(
+              child: CupertinoSearchTextField(
                 controller: _bankSearchCtrl,
-                decoration: InputDecoration(
-                  hintText: AppLocalizations.of(context).bankSearch,
-                  prefixIcon: const Icon(Icons.search, size: 20),
-                  suffixIcon: _bankQuery.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.close, size: 18),
-                          onPressed: () {
-                            _bankSearchCtrl.clear();
-                            setState(() => _bankQuery = '');
-                          },
-                        )
-                      : null,
-                  isDense: true,
-                  filled: true,
-                  fillColor: scheme.surfaceContainerHighest,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                ),
+                placeholder: AppLocalizations.of(context).bankSearch,
+                backgroundColor: AppTokens.of(context).fill,
                 onChanged: (v) => setState(() => _bankQuery = v.trim()),
+                onSuffixTap: () {
+                  _bankSearchCtrl.clear();
+                  setState(() => _bankQuery = '');
+                },
               ),
             ),
             // ── Filter row 1: Direction ──────────────────────────
             Padding(
               padding: EdgeInsets.fromLTRB(16, 4, 16, 0),
-              child: SegmentedButton<_BankDirection>(
-                segments: [
-                  ButtonSegment(value: _BankDirection.all,  label: Text(AppLocalizations.of(context).filterAll)),
-                  ButtonSegment(value: _BankDirection.in_,  label: Text(AppLocalizations.of(context).bankIn),  icon: Icon(Icons.arrow_downward, size: 14)),
-                  ButtonSegment(value: _BankDirection.out,  label: Text(AppLocalizations.of(context).bankOut), icon: Icon(Icons.arrow_upward,   size: 14)),
-                ],
-                selected: {_direction},
-                onSelectionChanged: (s) => setState(() => _direction = s.first),
-                style: const ButtonStyle(visualDensity: VisualDensity.compact),
+              child: SizedBox(
+                width: double.infinity,
+                child: CupertinoSlidingSegmentedControl<_BankDirection>(
+                  groupValue: _direction,
+                  backgroundColor: AppTokens.of(context).fill,
+                  thumbColor: AppTokens.of(context).card,
+                  children: {
+                    _BankDirection.all: _SegLabel(
+                      AppLocalizations.of(context).filterAll,
+                    ),
+                    _BankDirection.in_: _SegLabel(
+                      AppLocalizations.of(context).bankIn,
+                    ),
+                    _BankDirection.out: _SegLabel(
+                      AppLocalizations.of(context).bankOut,
+                    ),
+                  },
+                  onValueChanged: (v) {
+                    if (v == null) return;
+                    HapticFeedback.selectionClick();
+                    setState(() => _direction = v);
+                  },
+                ),
               ),
             ),
             // ── Filter row 2: Bank picker (only if >1 bank) ──────
@@ -1254,8 +1371,11 @@ class _BankFeedState extends ConsumerState<_BankFeed> {
                         child: FilterChip(
                           label: Text(bank),
                           selected: _selectedBank == bank,
-                          onSelected: (_) => setState(() =>
-                              _selectedBank = _selectedBank == bank ? null : bank),
+                          onSelected: (_) => setState(
+                            () => _selectedBank = _selectedBank == bank
+                                ? null
+                                : bank,
+                          ),
                           visualDensity: VisualDensity.compact,
                         ),
                       ),
@@ -1270,93 +1390,145 @@ class _BankFeedState extends ConsumerState<_BankFeed> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.account_balance_outlined, size: 56, color: scheme.outlineVariant),
+                          Icon(
+                            Icons.account_balance_outlined,
+                            size: 56,
+                            color: scheme.outlineVariant,
+                          ),
                           const SizedBox(height: 12),
                           Text(
-                            all.isEmpty ? AppLocalizations.of(context).bankEmpty : AppLocalizations.of(context).bankNoMatch,
-                            style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                            all.isEmpty
+                                ? AppLocalizations.of(context).bankEmpty
+                                : AppLocalizations.of(context).bankNoMatch,
+                            style: text.bodyMedium?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
                           ),
                           if (all.isEmpty) ...[
                             const SizedBox(height: 6),
-                            Text(AppLocalizations.of(context).bankAutoCaptured,
-                                style: text.bodySmall?.copyWith(color: scheme.outlineVariant)),
+                            Text(
+                              AppLocalizations.of(context).bankAutoCaptured,
+                              style: text.bodySmall?.copyWith(
+                                color: scheme.outlineVariant,
+                              ),
+                            ),
                           ],
                         ],
                       ),
                     )
-                  : ListView.separated(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
+                  : ListView.builder(
+                      padding: EdgeInsets.only(
+                        top: 8,
+                        bottom: 8 + TabBarInset.of(context),
+                      ),
                       itemCount: filtered.length,
-                      separatorBuilder: (_, __) => Divider(height: 1, indent: 72, color: scheme.outlineVariant.withAlpha(60)),
                       itemBuilder: (context, i) {
                         final e = filtered[i];
                         final isCredit = e.type == 'income';
                         final bank = _bankName(e);
-                        final color = isCredit ? Colors.green.shade700 : scheme.error;
+                        final color = isCredit
+                            ? AppTokens.of(context).positive
+                            : scheme.error;
                         final sign = isCredit ? '+' : '-';
-                        return Dismissible(
+                        return CardSlice(
+                          index: i,
+                          count: filtered.length,
+                          dividerIndent: 72,
+                          child: Dismissible(
                           key: ValueKey(e.id),
                           direction: DismissDirection.endToStart,
-                          confirmDismiss: (_) => showDialog<bool>(
+                          confirmDismiss: (_) => showCupertinoDialog<bool>(
                             context: context,
-                            builder: (ctx) => AlertDialog(
-                              title: Text(AppLocalizations.of(context).entryDelete),
-                              content: Text('$sign Rs ${fmt.format(e.amount)} — $bank'),
+                            builder: (ctx) => CupertinoAlertDialog(
+                              title: Text(
+                                AppLocalizations.of(context).entryDelete,
+                              ),
+                              content: Text(
+                                '$sign Rs ${fmt.format(e.amount)} — $bank',
+                              ),
                               actions: [
-                                TextButton(
-                                    onPressed: () => Navigator.pop(ctx, false),
-                                    child: Text(AppLocalizations.of(context).cancel)),
-                                FilledButton(
+                                CupertinoDialogAction(
+                                  onPressed: () => Navigator.pop(ctx, false),
+                                  child: Text(
+                                    AppLocalizations.of(context).cancel,
+                                  ),
+                                ),
+                                CupertinoDialogAction(
+                                  isDestructiveAction: true,
                                   onPressed: () => Navigator.pop(ctx, true),
-                                  style: FilledButton.styleFrom(backgroundColor: scheme.error),
-                                  child: Text(AppLocalizations.of(context).delete),
+                                  child: Text(
+                                    AppLocalizations.of(context).delete,
+                                  ),
                                 ),
                               ],
                             ),
                           ),
-                          onDismissed: (_) =>
-                              ref.read(appDatabaseProvider).expensesDao.remove(e.id),
+                          onDismissed: (_) => ref
+                              .read(appDatabaseProvider)
+                              .expensesDao
+                              .remove(e.id),
                           background: Container(
                             color: scheme.error,
                             alignment: Alignment.centerRight,
                             padding: const EdgeInsets.only(right: 20),
-                            child: Icon(Icons.delete_outline, color: scheme.onError),
+                            child: Icon(
+                              CupertinoIcons.delete,
+                              color: scheme.onError,
+                            ),
                           ),
                           child: ListTile(
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                  builder: (_) => AddExpenseScreen(expense: e)),
-                            ),
+                            onTap: () =>
+                                Navigator.of(context, rootNavigator: true).push(
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        AddExpenseScreen(expense: e),
+                                  ),
+                                ),
                             onLongPress: () => Share.share(
-                                '📅 ${e.date}\n$bank\n${sign}Rs ${fmt.format(e.amount)}\n${e.note}'),
+                              '📅 ${e.date}\n$bank\n${sign}Rs ${fmt.format(e.amount)}\n${e.note}',
+                            ),
                             leading: CircleAvatar(
                               backgroundColor: color.withAlpha(28),
-                              child: Icon(Icons.account_balance_outlined,
-                                  size: 20, color: color),
+                              child: Icon(
+                                Icons.account_balance_outlined,
+                                size: 20,
+                                color: color,
+                              ),
                             ),
                             title: Text(
                               '$sign Rs ${fmt.format(e.amount)}',
-                              style: text.bodyLarge
-                                  ?.copyWith(fontWeight: FontWeight.w700, color: color),
+                              style: text.bodyLarge?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: color,
+                              ),
                             ),
-                            subtitle: Text(e.note,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: text.bodySmall),
+                            subtitle: Text(
+                              e.note,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.bodySmall,
+                            ),
                             trailing: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
-                                Text(e.date,
-                                    style: text.bodySmall
-                                        ?.copyWith(color: scheme.onSurfaceVariant)),
-                                Text(bank,
-                                    style: text.bodySmall?.copyWith(
-                                        color: scheme.primary,
-                                        fontWeight: FontWeight.w600)),
+                                Text(
+                                  e.date,
+                                  style: text.bodySmall?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                Text(
+                                  bank,
+                                  style: text.bodySmall?.copyWith(
+                                    color: scheme.primary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
+                        ),
                         );
                       },
                     ),

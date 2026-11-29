@@ -32,7 +32,9 @@ class NextPrayerCountdown extends ConsumerWidget {
     final prayerTime = formatClock(next.at, settings.timezoneId, locale);
     final progress = _gapProgress(next.prayer, next.at, today, tomorrow, now);
 
-    return Card(
+    // The clock changes every second, so it repaints on its own layer.
+    return RepaintBoundary(
+      child: Card(
       color: scheme.primary,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
@@ -55,7 +57,8 @@ class NextPrayerCountdown extends ConsumerWidget {
                 Text(
                   prayerTime,
                   style: text.titleMedium?.copyWith(
-                    color: AppTheme.gold,
+                    // A paler gold: the darker one is too faint on the green card.
+                    color: AppTheme.goldOnGreen,
                     fontWeight: FontWeight.w700,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
@@ -95,6 +98,7 @@ class NextPrayerCountdown extends ConsumerWidget {
           ],
         ),
       ),
+    ),
     );
   }
 

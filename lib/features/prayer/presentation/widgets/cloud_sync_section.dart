@@ -6,6 +6,8 @@ import 'package:intl/intl.dart' hide TextDirection;
 import '../../../../l10n/app_localizations.dart';
 import '../l10n_helpers.dart';
 import '../providers/sync_controller.dart';
+import '../../../../core/widgets/grouped_list.dart';
+import '../../../../core/theme/app_tokens.dart';
 
 /// The "Cloud backup" block in Settings.
 class CloudSyncSection extends ConsumerStatefulWidget {
@@ -121,15 +123,15 @@ class _CloudSyncSectionState extends ConsumerState<CloudSyncSection> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 24, 16, 8),
+          padding: const EdgeInsetsDirectional.fromSTEB(Space.xxl + Space.s, Space.xxl, Space.l, Space.s),
           child: Text(
             l10n.syncSection,
-            style: Theme.of(context)
-                .textTheme
-                .titleSmall
-                ?.copyWith(color: scheme.primary, fontWeight: FontWeight.w700),
+            style: Theme.of(context).textTheme.labelMedium,
           ),
         ),
+        GroupedSection(
+          inset: Space.l,
+          children: [
         SwitchListTile(
           key: const ValueKey('sync-switch'),
           secondary: const Icon(Icons.cloud_sync_outlined),
@@ -252,6 +254,8 @@ class _CloudSyncSectionState extends ConsumerState<CloudSyncSection> {
             },
           ),
         ],
+      ],
+        ),
       ],
     );
   }

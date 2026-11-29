@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/cupertino.dart' show CupertinoIcons, CupertinoSearchTextField;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,13 +10,17 @@ import '../../../../core/storage/app_database.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/overdue.dart';
 import 'udhaar_contact_screen.dart';
+import '../../../../core/widgets/blurred_bar.dart';
+import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/widgets/card_slice.dart';
+import '../../../../core/widgets/large_title_page.dart';
 
 enum _UdhaarFilter { all, lena, dena, late }
 
 class UdhaarListScreen extends ConsumerStatefulWidget {
   const UdhaarListScreen({super.key, this.embedded = false});
 
-  /// True when shown inside the Khata tab: no AppBar, and the add button floats over the list.
+  /// Kept for callers that still pass it. The page now always has its own title.
   final bool embedded;
 
   @override
@@ -103,20 +108,16 @@ class _UdhaarListScreenState extends ConsumerState<UdhaarListScreen> {
     final db = ref.watch(appDatabaseProvider);
 
     final searchBar = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: TextField(
+      padding: const EdgeInsets.fromLTRB(0, 0, 0, Space.m),
+      child: CupertinoSearchTextField(
         controller: _search,
+        placeholder: l10n.udhaarSearch,
+        backgroundColor: AppTokens.of(context).fill,
         onChanged: (v) => setState(() => _query = v.toLowerCase()),
-        decoration: InputDecoration(
-          hintText: l10n.udhaarSearch,
-          prefixIcon: const Icon(Icons.search),
-          isDense: true,
-          filled: true,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide.none,
-          ),
-        ),
+        onSuffixTap: () {
+          _search.clear();
+          setState(() => _query = '');
+        },
       ),
     );
 
@@ -175,6 +176,7 @@ class _UdhaarListScreenState extends ConsumerState<UdhaarListScreen> {
               }
 
               return Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   _SummaryBar(
                     owedToMe: totalOwedToMe,
@@ -191,7 +193,7 @@ class _UdhaarListScreenState extends ConsumerState<UdhaarListScreen> {
                       scheme: scheme,
                     ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 4, 0),
+                    padding: const EdgeInsets.only(bottom: Space.m),
                     child: Row(
                       children: [
                         Expanded(
@@ -219,41 +221,35 @@ class _UdhaarListScreenState extends ConsumerState<UdhaarListScreen> {
                         ),
                         IconButton(
                           tooltip: l10n.udhaarSortAmount,
-                          icon: Icon(Icons.sort, color: _byAmount ? scheme.primary : null),
+                          icon: Icon(CupertinoIcons.arrow_up_arrow_down, size: 20, color: _byAmount ? scheme.primary : null),
                           onPressed: () => setState(() => _byAmount = !_byAmount),
                         ),
                       ],
                     ),
                   ),
-                  Expanded(
-                    child: ListView.separated(
-                      itemCount: rows.length,
-                      separatorBuilder: (_, __) =>
-                          const Divider(height: 1, indent: 72),
-                      itemBuilder: (_, i) {
-                        final c = rows[i];
-                        final bal = balances[c.id] ?? 0;
-                        return _ContactTile(
-                          contact: c,
-                          balance: bal,
-                          late: overdue.containsKey(c.id),
-                          l10n: l10n,
-                          scheme: scheme,
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  UdhaarContactScreen(contact: c),
-                            ),
+                  for (var i = 0; i < rows.length; i++)
+                    CardSlice(
+                      index: i,
+                      count: rows.length,
+                      dividerIndent: 72,
+                      inset: 0,
+                      child: _ContactTile(
+                        contact: rows[i],
+                        balance: balances[rows[i].id] ?? 0,
+                        late: overdue.containsKey(rows[i].id),
+                        l10n: l10n,
+                        scheme: scheme,
+                        onTap: () => Navigator.of(context, rootNavigator: true).push(
+                          MaterialPageRoute(
+                            builder: (_) => UdhaarContactScreen(contact: rows[i]),
                           ),
-                          onMoveToVault: () => ref
-                              .read(appDatabaseProvider)
-                              .udhaarDao
-                              .setContactSource(c.id, 'vault'),
-                        );
-                      },
+                        ),
+                        onMoveToVault: () => ref
+                            .read(appDatabaseProvider)
+                            .udhaarDao
+                            .setContactSource(rows[i].id, 'vault'),
+                      ),
                     ),
-                  ),
                 ],
               );
             },
@@ -261,25 +257,16 @@ class _UdhaarListScreenState extends ConsumerState<UdhaarListScreen> {
         },
       );
 
-    final body = Column(children: [searchBar, Expanded(child: list)]);
     final addButton = FloatingActionButton.extended(
       onPressed: _addContact,
-      icon: const Icon(Icons.person_add_outlined),
+      icon: const Icon(CupertinoIcons.person_add),
       label: Text(l10n.udhaarAddContact),
     );
 
-    if (widget.embedded) {
-      return Stack(
-        children: [
-          body,
-          Positioned(right: 16, bottom: 16, child: addButton),
-        ],
-      );
-    }
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.udhaarTitle)),
-      body: body,
-      floatingActionButton: addButton,
+    return LargeTitlePage(
+      title: l10n.udhaarTitle,
+      floatingActionButton: AboveTabBar(child: addButton),
+      children: [searchBar, list],
     );
   }
 }
@@ -298,12 +285,13 @@ class _OverdueBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      color: scheme.errorContainer,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      margin: const EdgeInsets.only(bottom: Space.m),
+      decoration: ShapeDecoration(color: scheme.errorContainer, shape: AppShape.card),
+      padding: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.m),
       child: Row(
         children: [
-          Icon(Icons.warning_amber_rounded, color: scheme.onErrorContainer, size: 20),
-          const SizedBox(width: 8),
+          Icon(CupertinoIcons.exclamationmark_triangle, color: scheme.onErrorContainer, size: 20),
+          const SizedBox(width: Space.s),
           Expanded(
             child: Text(
               '${l10n.udhaarLateTitle}: $names',
@@ -330,16 +318,17 @@ class _SummaryBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final fmt = NumberFormat('#,##0', 'en');
-    return Container(
-      color: scheme.surfaceContainerLow,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    return Card(
+      margin: const EdgeInsets.only(bottom: Space.m),
+      child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(
         children: [
           Expanded(
             child: _SummaryCell(
               label: l10n.udhaarOwedToMe,
               amount: 'Rs. ${fmt.format(owedToMe)}',
-              color: Colors.green.shade700,
+              color: AppTokens.of(context).positive,
             ),
           ),
           Container(width: 1, height: 32, color: scheme.outlineVariant),
@@ -352,7 +341,7 @@ class _SummaryBar extends StatelessWidget {
           ),
         ],
       ),
-    );
+    ));
   }
 }
 
@@ -407,23 +396,23 @@ class _ContactTile extends StatelessWidget {
     final fmt = NumberFormat('#,##0', 'en');
     final isPositive = balance >= 0;
     final color =
-        isPositive ? Colors.green.shade700 : scheme.error;
+        isPositive ? AppTokens.of(context).positive : scheme.error;
     final label = isPositive ? l10n.udhaarOwes : l10n.udhaarYouOwe;
 
     return ListTile(
       onTap: onTap,
-      onLongPress: () => showModalBottomSheet<void>(
+      onLongPress: () => showModalBottomSheet<void>(useRootNavigator: true, 
         context: context,
-        builder: (_) => SafeArea(
+        builder: (sheet) => SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(Icons.lock_outlined),
+                leading: const Icon(CupertinoIcons.lock),
                 title: Text(l10n.vaultMove),
                 subtitle: Text(l10n.vaultMoveUdhaarHint),
                 onTap: () {
-                  Navigator.pop(context);
+                  Navigator.pop(sheet);
                   onMoveToVault();
                 },
               ),
@@ -451,7 +440,7 @@ class _ContactTile extends StatelessWidget {
                   style: TextStyle(color: scheme.error, fontWeight: FontWeight.w700))
               : Text(label, style: TextStyle(color: color)),
       trailing: balance == 0
-          ? Icon(Icons.check_circle_outline,
+          ? Icon(CupertinoIcons.checkmark_circle,
               color: scheme.onSurfaceVariant, size: 20)
           : Text(
               'Rs. ${fmt.format(balance.abs())}',
@@ -479,7 +468,7 @@ class _EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.handshake_outlined, size: 72,
+            Icon(CupertinoIcons.person_2, size: 72,
                 color: scheme.onSurfaceVariant),
             const SizedBox(height: 16),
             Text(l10n.udhaarEmpty,
@@ -495,7 +484,7 @@ class _EmptyState extends StatelessWidget {
             const SizedBox(height: 24),
             FilledButton.icon(
               onPressed: onAdd,
-              icon: const Icon(Icons.person_add_outlined),
+              icon: const Icon(CupertinoIcons.person_add),
               label: Text(l10n.udhaarAddContact),
             ),
           ],

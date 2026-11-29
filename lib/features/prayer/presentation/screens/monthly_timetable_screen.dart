@@ -15,6 +15,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/prayer_name.dart';
 import '../l10n_helpers.dart';
 import '../providers/prayer_providers.dart';
+import '../../../../core/widgets/large_title_page.dart';
 
 /// Scrollable monthly timetable with "share as image".
 class MonthlyTimetableScreen extends ConsumerStatefulWidget {
@@ -69,10 +70,10 @@ class _MonthlyTimetableScreenState extends ConsumerState<MonthlyTimetableScreen>
 
     DataColumn col(String label) => DataColumn(label: Text(label, style: text.labelLarge));
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.timetableTitle),
-        actions: [
+    return LargeTitlePage(
+      title: l10n.timetableTitle,
+      showBack: true,
+      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
           if (inRamadan)
             IconButton(
               tooltip: AppLocalizations.of(context).ramadanTimetable,
@@ -84,11 +85,8 @@ class _MonthlyTimetableScreenState extends ConsumerState<MonthlyTimetableScreen>
             icon: const Icon(Icons.ios_share),
             onPressed: () => _share(l10n, month),
           ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
+        ]),
+      children: [
           Row(
             children: [
               IconButton(
@@ -167,7 +165,6 @@ class _MonthlyTimetableScreenState extends ConsumerState<MonthlyTimetableScreen>
             ),
           ),
         ],
-      ),
     );
   }
 }

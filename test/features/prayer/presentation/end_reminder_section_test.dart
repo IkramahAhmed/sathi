@@ -14,6 +14,8 @@ void main() {
         tester,
         home: const Scaffold(body: SingleChildScrollView(child: EndReminderSection())),
         now: now,
+        // The test font is much wider than a real one, and the rows now have side margins.
+        size: const Size(560, 1800),
       );
 
   testWidgets('options show by default since reminders are enabled', (tester) async {

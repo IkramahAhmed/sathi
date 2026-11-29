@@ -15,6 +15,7 @@ import '../l10n_helpers.dart';
 import '../providers/prayer_providers.dart';
 import '../providers/settings_controller.dart';
 import '../providers/tracker_providers.dart';
+import '../../../../core/widgets/large_title_page.dart';
 
 /// Missed prayers still to be made up.
 class QazaScreen extends ConsumerStatefulWidget {
@@ -126,11 +127,10 @@ class _QazaScreenState extends ConsumerState<QazaScreen> {
     final today = ref.watch(todayDateProvider);
     final history = ref.watch(_historyProvider).value ?? const <QazaHistoryData>[];
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.qazaTitle)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
+    return LargeTitlePage(
+      title: l10n.qazaTitle,
+      showBack: true,
+      children: [
           Card(
             color: scheme.primaryContainer,
             child: Padding(
@@ -219,7 +219,6 @@ class _QazaScreenState extends ConsumerState<QazaScreen> {
               ),
             ),
         ],
-      ),
     );
   }
 }

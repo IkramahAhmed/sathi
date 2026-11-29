@@ -1,6 +1,13 @@
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/cupertino.dart'
+    show
+        CupertinoAlertDialog,
+        CupertinoDialogAction,
+        CupertinoIcons,
+        CupertinoSlidingSegmentedControl,
+        showCupertinoDialog;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +17,7 @@ import 'package:intl/intl.dart';
 import '../../../../app/providers.dart';
 import '../../../../core/storage/app_database.dart';
 import '../../../../core/storage/receipt_store.dart';
+import '../../../../core/theme/app_tokens.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../providers/khata_providers.dart';
 import 'accounts_screen.dart' show accountsProvider;
@@ -18,6 +26,18 @@ import '../../../khata/background/budget_check.dart';
 import '../../../khata/background/recurring_check.dart';
 import '../../../khata/domain/entities/expense_category.dart';
 import '../../../khata/domain/entities/income_source.dart';
+
+/// A short label for a segmented control.
+class _SegLabel extends StatelessWidget {
+  const _SegLabel(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+        child: Text(text, style: Theme.of(context).textTheme.labelLarge),
+      );
+}
 
 class AddExpenseScreen extends ConsumerStatefulWidget {
   const AddExpenseScreen({super.key, this.expense, this.startAsIncome = false});
@@ -237,23 +257,21 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
           else ...[
             if (_isEditing)
               IconButton(
-                icon: const Icon(Icons.delete_outline),
+                icon: const Icon(CupertinoIcons.delete),
                 tooltip: l10n.khataDelete,
                 onPressed: () async {
-                  final confirmed = await showDialog<bool>(
+                  final confirmed = await showCupertinoDialog<bool>(
                     context: context,
-                    builder: (ctx) => AlertDialog(
+                    builder: (ctx) => CupertinoAlertDialog(
                       title: Text(l10n.khataDelete),
-                      content:
-                          Text('Rs. ${_amountController.text}'),
+                      content: Text('Rs. ${_amountController.text}'),
                       actions: [
-                        TextButton(
+                        CupertinoDialogAction(
                             onPressed: () => Navigator.pop(ctx, false),
                             child: Text(l10n.cancel)),
-                        FilledButton(
+                        CupertinoDialogAction(
+                          isDestructiveAction: true,
                           onPressed: () => Navigator.pop(ctx, true),
-                          style: FilledButton.styleFrom(
-                              backgroundColor: scheme.error),
                           child: Text(l10n.khataDelete),
                         ),
                       ],
@@ -279,21 +297,22 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           // Income / Expense toggle
-          SegmentedButton<bool>(
-            segments: [
-              ButtonSegment(
-                value: false,
-                label: Text(l10n.khataExpense),
-                icon: const Icon(Icons.arrow_upward, size: 16),
-              ),
-              ButtonSegment(
-                value: true,
-                label: Text(l10n.khataIncome),
-                icon: const Icon(Icons.arrow_downward, size: 16),
-              ),
-            ],
-            selected: {_isIncome},
-            onSelectionChanged: (s) => setState(() => _isIncome = s.first),
+          SizedBox(
+            width: double.infinity,
+            child: CupertinoSlidingSegmentedControl<bool>(
+              groupValue: _isIncome,
+              backgroundColor: AppTokens.of(context).fill,
+              thumbColor: AppTokens.of(context).card,
+              children: {
+                false: _SegLabel(l10n.khataExpense),
+                true: _SegLabel(l10n.khataIncome),
+              },
+              onValueChanged: (v) {
+                if (v == null) return;
+                HapticFeedback.selectionClick();
+                setState(() => _isIncome = v);
+              },
+            ),
           ),
 
           const SizedBox(height: 20),
@@ -338,6 +357,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                 ? [
                     for (final src in IncomeSource.values)
                       FilterChip(
+                        showCheckmark: false,
                         avatar: Icon(src.icon, size: 16),
                         label: Text(src.label(l10n)),
                         selected: _incomeSource == src,
@@ -348,6 +368,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                 : [
                     for (final cat in ref.watch(categoryCatalogProvider).all)
                       FilterChip(
+                        showCheckmark: false,
                         avatar: cat.iconWidget(size: 16),
                         label: Text(cat.label(l10n)),
                         selected: _categoryKey == cat.key,
@@ -376,7 +397,8 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
               border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12)),
             ),
-            maxLines: 2,
+            minLines: 1,
+            maxLines: 3,
           ),
 
           Builder(builder: (context) {
@@ -401,20 +423,25 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
 
           const SizedBox(height: 16),
 
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
           // Date
           ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.calendar_today_outlined),
+            contentPadding: const EdgeInsets.symmetric(horizontal: Space.l),
+            leading: const Icon(CupertinoIcons.calendar),
             title: Text(l10n.khataDate),
             trailing: Text(dateLabel, style: text.bodyLarge),
             onTap: _pickDate,
           ),
 
+          Divider(height: 0.5, indent: 56, color: AppTokens.of(context).separator),
           // Repeat
           if (!_isEditing) ...[
             SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              secondary: const Icon(Icons.repeat_outlined),
+              contentPadding: const EdgeInsets.symmetric(horizontal: Space.l),
+              secondary: const Icon(CupertinoIcons.repeat),
               title: Text(l10n.expenseRepeat),
               value: _isRecurring,
               onChanged: (v) => setState(() => _isRecurring = v),
@@ -443,10 +470,11 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
               ),
           ],
 
+          Divider(height: 0.5, indent: 56, color: AppTokens.of(context).separator),
           // Receipt photo
           ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.receipt_long_outlined),
+            contentPadding: const EdgeInsets.symmetric(horizontal: Space.l),
+            leading: const Icon(CupertinoIcons.doc_text),
             title: Text(l10n.khataReceiptPhoto),
             trailing: _receiptPath != null
                 ? GestureDetector(
@@ -468,6 +496,9 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                     child: Text(l10n.khataAddPhoto),
                   ),
             onTap: () => _showPhotoOptions(l10n),
+          ),
+              ],
+            ),
           ),
         ],
       ),

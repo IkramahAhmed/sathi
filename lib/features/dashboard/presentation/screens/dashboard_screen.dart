@@ -1,4 +1,6 @@
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/cupertino.dart'
+    show CupertinoButton, CupertinoIcons, CupertinoSliverNavigationBar;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +11,8 @@ import '../../../../app/providers.dart';
 import '../../../../app/router.dart';
 import '../../../../core/backup/backup_restore_service.dart';
 import '../../../../core/storage/app_database.dart';
+import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/widgets/grouped_list.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../khata/background/budget_check.dart';
 import '../../../khata/domain/quick_add.dart';
@@ -22,6 +26,7 @@ import '../../../tasks/data/task_reminders.dart';
 import '../../../tasks/presentation/bill_prompt.dart';
 import '../../../tasks/presentation/task_providers.dart';
 import '../../../udhaar/domain/dues.dart';
+import '../../../../core/widgets/blurred_bar.dart' show TabBarInset;
 
 // ── Data ──────────────────────────────────────────────────────────────────────
 
@@ -64,90 +69,152 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.appName),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.lock_outline),
-            tooltip: l10n.vaultTitle,
-            onPressed: () => context.push(Routes.vault),
-          ),
-          IconButton(
-            icon: const Icon(Icons.settings_outlined),
-            tooltip: l10n.navSettings,
-            onPressed: () => context.push(Routes.settings),
-          ),
-        ],
+    final t = AppTokens.of(context);
+    final bottomInset = TabBarInset.of(context);
+
+    Widget barButton(IconData icon, String tip, String route) => Tooltip(
+      message: tip,
+      child: CupertinoButton(
+        padding: EdgeInsets.zero,
+        minimumSize: const Size(44, 44),
+        onPressed: () {
+          HapticFeedback.selectionClick();
+          context.push(route);
+        },
+        child: Icon(icon, size: 24, color: t.accent),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+    );
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final statusBar = AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+        statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+        systemStatusBarContrastEnforced: false,
+      ),
+      child: SizedBox(
+        height: MediaQuery.paddingOf(context).top,
+        width: double.infinity,
+      ),
+    );
+
+    return Scaffold(
+      body: Stack(
         children: [
-          const _QuickAddCard(),
-          const SizedBox(height: 12),
-          const _PrayerCard(),
-          const SizedBox(height: 12),
-          const _TasksCard(),
-          const SizedBox(height: 12),
-          const _MoneyCard(),
-          const SizedBox(height: 12),
-          const _ComingUpCard(),
-          const _BackupNudge(),
-          const SizedBox(height: 20),
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 10),
-            child: Text(
-              l10n.dashTools,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
+          CustomScrollView(
+            slivers: [
+              CupertinoSliverNavigationBar(
+                largeTitle: Text(
+                  l10n.appName,
+                  style: TextStyle(color: t.label),
+                ),
+                backgroundColor: t.groupedBackground.withValues(alpha: 0.85),
+                automaticallyImplyLeading: false,
+                transitionBetweenRoutes: false,
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    barButton(
+                      CupertinoIcons.lock,
+                      l10n.vaultTitle,
+                      Routes.vault,
+                    ),
+                    barButton(
+                      CupertinoIcons.gear,
+                      l10n.navSettings,
+                      Routes.settings,
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ),
-          GridView.count(
-            crossAxisCount: 3,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisSpacing: 8,
-            mainAxisSpacing: 8,
-            childAspectRatio: 1.05,
-            children: [
-              _ToolTile(
-                icon: Icons.local_fire_department_outlined,
-                label: l10n.navTracker,
-                onTap: () => context.push(Routes.tracker),
-              ),
-              _ToolTile(
-                icon: Icons.calendar_month_outlined,
-                label: l10n.navTimetable,
-                onTap: () => context.push(Routes.monthly),
-              ),
-              _ToolTile(
-                icon: Icons.explore_outlined,
-                label: l10n.navQibla,
-                onTap: () => context.push(Routes.qibla),
-              ),
-              _ToolTile(
-                icon: Icons.nights_stay_outlined,
-                label: l10n.toolRoza,
-                onTap: () => context.push(Routes.roza),
-              ),
-              _ToolTile(
-                icon: Icons.savings_outlined,
-                label: l10n.toolGoals,
-                onTap: () => context.push(Routes.goals),
-              ),
-              _ToolTile(
-                icon: Icons.account_balance_wallet_outlined,
-                label: l10n.toolAccounts,
-                onTap: () => context.push(Routes.accounts),
-              ),
-              _ToolTile(
-                icon: Icons.insights_outlined,
-                label: l10n.reviewTitle,
-                onTap: () => context.push(Routes.review),
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  Space.l,
+                  Space.s,
+                  Space.l,
+                  Space.xxl + bottomInset,
+                ),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    const _QuickAddCard(),
+                    const SizedBox(height: Space.m),
+                    const _PrayerCard(),
+                    const SizedBox(height: Space.m),
+                    const _TasksCard(),
+                    const SizedBox(height: Space.m),
+                    const _MoneyCard(),
+                    const SizedBox(height: Space.m),
+                    const _ComingUpCard(),
+                    const _BackupNudge(),
+                    const SizedBox(height: Space.xl),
+                    Padding(
+                      padding: const EdgeInsets.only(
+                        left: Space.l,
+                        bottom: Space.s,
+                      ),
+                      child: Text(
+                        l10n.dashTools,
+                        style: Theme.of(context).textTheme.labelMedium,
+                      ),
+                    ),
+                    GroupedSection(
+                      children: [
+                        GroupedRow(
+                          icon: CupertinoIcons.flame,
+                          tint: t.prayerTint,
+                          label: l10n.navTracker,
+                          onTap: () => context.push(Routes.tracker),
+                        ),
+                        GroupedRow(
+                          icon: CupertinoIcons.calendar,
+                          tint: t.prayerTint,
+                          label: l10n.navTimetable,
+                          onTap: () => context.push(Routes.monthly),
+                        ),
+                        GroupedRow(
+                          icon: CupertinoIcons.compass,
+                          tint: t.prayerTint,
+                          label: l10n.navQibla,
+                          onTap: () => context.push(Routes.qibla),
+                        ),
+                        GroupedRow(
+                          icon: CupertinoIcons.moon,
+                          tint: t.rozaTint,
+                          label: l10n.toolRoza,
+                          onTap: () => context.push(Routes.roza),
+                        ),
+                        GroupedRow(
+                          icon: CupertinoIcons.flag,
+                          tint: t.moneyTint,
+                          label: l10n.toolGoals,
+                          onTap: () => context.push(Routes.goals),
+                        ),
+                        GroupedRow(
+                          icon: CupertinoIcons.creditcard,
+                          tint: t.moneyTint,
+                          label: l10n.toolAccounts,
+                          onTap: () => context.push(Routes.accounts),
+                        ),
+                        GroupedRow(
+                          icon: CupertinoIcons.chart_bar,
+                          tint: t.reviewTint,
+                          label: l10n.reviewTitle,
+                          onTap: () => context.push(Routes.review),
+                        ),
+                      ],
+                    ),
+                  ]),
+                ),
               ),
             ],
+          ),
+          // Painted last, so its status-bar settings win over the nav bar's own.
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(child: statusBar),
           ),
         ],
       ),
@@ -898,43 +965,3 @@ class _BackupNudgeState extends ConsumerState<_BackupNudge> {
 }
 
 // ── Tools ─────────────────────────────────────────────────────────────────────
-
-class _ToolTile extends StatelessWidget {
-  const _ToolTile({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 28, color: scheme.primary),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                style: Theme.of(context).textTheme.labelSmall,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}

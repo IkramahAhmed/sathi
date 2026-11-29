@@ -1,4 +1,6 @@
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/cupertino.dart'
+    show CupertinoAlertDialog, CupertinoDialogAction, CupertinoIcons, showCupertinoDialog;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +13,9 @@ import '../../../../core/storage/app_database.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/overdue.dart';
 import '../../domain/phone.dart';
+import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/widgets/card_slice.dart';
+import '../../../../core/widgets/large_title_page.dart';
 
 class UdhaarContactScreen extends ConsumerStatefulWidget {
   const UdhaarContactScreen({super.key, required this.contact});
@@ -33,7 +38,7 @@ class _UdhaarContactScreenState extends ConsumerState<UdhaarContactScreen> {
 
   Future<void> _addEntry(String type) async {
     final l10n = AppLocalizations.of(context);
-    final result = await showModalBottomSheet<_EntryInput>(
+    final result = await showModalBottomSheet<_EntryInput>(useRootNavigator: true, 
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
@@ -56,7 +61,7 @@ class _UdhaarContactScreenState extends ConsumerState<UdhaarContactScreen> {
 
   Future<void> _editEntry(UdhaarEntry entry) async {
     final l10n = AppLocalizations.of(context);
-    final result = await showModalBottomSheet<_EntryInput>(
+    final result = await showModalBottomSheet<_EntryInput>(useRootNavigator: true, 
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
@@ -215,59 +220,66 @@ class _UdhaarContactScreenState extends ConsumerState<UdhaarContactScreen> {
             balance += e.type == 'gave' ? e.amount : -e.amount;
           }
 
-          return Scaffold(
-            appBar: AppBar(
-              title: Text(_contact.name),
-              actions: [
+          return LargeTitleScaffold(
+            title: _contact.name,
+            showBack: true,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
                 if (entries.isNotEmpty)
-                  IconButton(
-                    icon: const Icon(Icons.picture_as_pdf_outlined),
+                  IosBarButton(
+                    icon: CupertinoIcons.doc_text,
                     tooltip: l10n.udhaarPdfPassbook,
                     onPressed: () => shareUdhaarPassbookPdf(_contact, entries, balance),
                   ),
                 if (balance != 0)
-                  IconButton(
-                    icon: Image.asset('assets/whatsapp.png',
-                        width: 24, height: 24,
-                        errorBuilder: (_, __, ___) =>
-                            const Icon(Icons.chat_outlined)),
+                  IosBarButton(
+                    icon: CupertinoIcons.chat_bubble,
                     tooltip: l10n.udhaarWhatsAppReminder,
                     onPressed: () => _sendWhatsApp(balance),
+                    child: Image.asset(
+                      'assets/whatsapp.png',
+                      width: 24,
+                      height: 24,
+                      errorBuilder: (_, __, ___) => const Icon(CupertinoIcons.chat_bubble, size: 24),
+                    ),
                   ),
-                IconButton(
-                    icon: const Icon(Icons.edit_outlined),
-                    tooltip: l10n.udhaarEditContact,
-                    onPressed: _editName),
-                IconButton(
-                    icon: const Icon(Icons.delete_outline),
-                    tooltip: l10n.udhaarDeleteContact,
-                    onPressed: _deleteContact),
+                IosBarButton(
+                  icon: CupertinoIcons.pencil,
+                  tooltip: l10n.udhaarEditContact,
+                  onPressed: _editName,
+                ),
+                IosBarButton(
+                  icon: CupertinoIcons.delete,
+                  tooltip: l10n.udhaarDeleteContact,
+                  onPressed: _deleteContact,
+                ),
               ],
             ),
-            body: Column(
-              children: [
-                _BalanceHeader(
-                    balance: balance, contact: _contact, scheme: scheme, l10n: l10n),
-              Expanded(
-                child: entries.isEmpty
-                    ? _EmptyLedger(l10n: l10n)
-                    : _EntryList(
-                        entries: entries,
-                        l10n: l10n,
-                        scheme: scheme,
-                        onDelete: (id) => ref
-                            .read(appDatabaseProvider)
-                            .udhaarDao
-                            .deleteEntry(id),
-                        onEdit: _editEntry,
-                      ),
-              ),
-              _ActionButtons(
-                l10n: l10n,
-                onGave: () => _addEntry('gave'),
-                onReceived: () => _addEntry('received'),
+            headerSlivers: [
+              SliverToBoxAdapter(
+                child: _BalanceHeader(balance: balance, contact: _contact, scheme: scheme, l10n: l10n),
               ),
             ],
+            body: Column(
+              children: [
+                Expanded(
+                  child: entries.isEmpty
+                      ? _EmptyLedger(l10n: l10n)
+                      : _EntryList(
+                          entries: entries,
+                          l10n: l10n,
+                          scheme: scheme,
+                          onDelete: (id) => ref.read(appDatabaseProvider).udhaarDao.deleteEntry(id),
+                          onEdit: _editEntry,
+                        ),
+                ),
+                _ActionButtons(
+                  l10n: l10n,
+                  onGave: () => _addEntry('gave'),
+                  onReceived: () => _addEntry('received'),
+                ),
+              ],
             ),
           );
         },
@@ -296,7 +308,7 @@ class _BalanceHeader extends StatelessWidget {
     final color = balance == 0
         ? scheme.onSurfaceVariant
         : isPositive
-            ? Colors.green.shade700
+            ? AppTokens.of(context).positive
             : scheme.error;
     final label = balance == 0
         ? l10n.udhaarSettled
@@ -304,10 +316,12 @@ class _BalanceHeader extends StatelessWidget {
             ? l10n.udhaarOwesYou(contact.name)
             : l10n.udhaarYouOweContact(contact.name);
 
-    return Container(
-      width: double.infinity,
-      color: scheme.surfaceContainerLow,
+    return Card(
+      margin: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.m),
+      child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+      child: SizedBox(
+      width: double.infinity,
       child: Column(
         children: [
           Text(label,
@@ -323,7 +337,7 @@ class _BalanceHeader extends StatelessWidget {
           ),
         ],
       ),
-    );
+    )));
   }
 }
 
@@ -347,32 +361,34 @@ class _EntryList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fmt = NumberFormat('#,##0.##', 'en');
-    return ListView.separated(
+    return ListView.builder(
+      padding: const EdgeInsets.only(bottom: Space.m),
       itemCount: entries.length,
-      separatorBuilder: (_, __) => const Divider(height: 1, indent: 56),
       itemBuilder: (_, i) {
         final e = entries[i];
         final isGave = e.type == 'gave';
-        final color = isGave ? Colors.green.shade700 : scheme.error;
+        final color = isGave ? AppTokens.of(context).positive : scheme.error;
         final sign = isGave ? '+' : '−';
         final dateLabel = DateFormat('d MMM yyyy').format(DateTime.parse(e.date));
 
-        return Dismissible(
+        return CardSlice(
+          index: i,
+          count: entries.length,
+          child: Dismissible(
           key: ValueKey(e.id),
           direction: DismissDirection.endToStart,
-          confirmDismiss: (_) => showDialog<bool>(
+          confirmDismiss: (_) => showCupertinoDialog<bool>(
             context: context,
-            builder: (ctx) => AlertDialog(
+            builder: (ctx) => CupertinoAlertDialog(
               title: Text(l10n.udhaarDeleteEntry),
               content: Text('Rs. ${fmt.format(e.amount)}'),
               actions: [
-                TextButton(
+                CupertinoDialogAction(
                     onPressed: () => Navigator.pop(ctx, false),
                     child: Text(l10n.cancel)),
-                FilledButton(
+                CupertinoDialogAction(
+                  isDestructiveAction: true,
                   onPressed: () => Navigator.pop(ctx, true),
-                  style: FilledButton.styleFrom(
-                      backgroundColor: scheme.error),
                   child: Text(l10n.udhaarDelete),
                 ),
               ],
@@ -383,17 +399,17 @@ class _EntryList extends StatelessWidget {
             color: scheme.error,
             alignment: Alignment.centerRight,
             padding: const EdgeInsets.only(right: 20),
-            child: Icon(Icons.delete_outline, color: scheme.onError),
+            child: Icon(CupertinoIcons.delete, color: scheme.onError),
           ),
           child: ListTile(
             onTap: () => onEdit(e),
             leading: CircleAvatar(
               radius: 20,
               backgroundColor: isGave
-                  ? Colors.green.shade50
+                  ? AppTokens.of(context).positive.withAlpha(30)
                   : scheme.errorContainer,
               child: Icon(
-                isGave ? Icons.arrow_upward : Icons.arrow_downward,
+                isGave ? CupertinoIcons.arrow_up : CupertinoIcons.arrow_down,
                 size: 18,
                 color: color,
               ),
@@ -416,6 +432,7 @@ class _EntryList extends StatelessWidget {
                   : null,
             ),
           ),
+        ),
         );
       },
     );
@@ -444,9 +461,9 @@ class _ActionButtons extends StatelessWidget {
               child: FilledButton.icon(
                 onPressed: onGave,
                 style: FilledButton.styleFrom(
-                    backgroundColor: Colors.green.shade700,
+                    backgroundColor: AppTokens.of(context).positive,
                     foregroundColor: Colors.white),
-                icon: const Icon(Icons.arrow_upward, size: 18),
+                icon: const Icon(CupertinoIcons.arrow_up, size: 18),
                 label: Text(l10n.udhaarGave),
               ),
             ),
@@ -457,7 +474,7 @@ class _ActionButtons extends StatelessWidget {
                 style: FilledButton.styleFrom(
                     backgroundColor: scheme.error,
                     foregroundColor: scheme.onError),
-                icon: const Icon(Icons.arrow_downward, size: 18),
+                icon: const Icon(CupertinoIcons.arrow_down, size: 18),
                 label: Text(l10n.udhaarReceived),
               ),
             ),
@@ -596,7 +613,7 @@ class _AddEntrySheetState extends State<_AddEntrySheet> {
     final isGave = widget.type == 'gave';
     final isEdit = widget.existing != null;
     final scheme = Theme.of(context).colorScheme;
-    final color = isGave ? Colors.green.shade700 : scheme.error;
+    final color = isGave ? AppTokens.of(context).positive : scheme.error;
     final title = isEdit ? l10n.udhaarEditEntry : (isGave ? l10n.udhaarGave : l10n.udhaarReceived);
 
     return Padding(
@@ -607,7 +624,7 @@ class _AddEntrySheetState extends State<_AddEntrySheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            Icon(isGave ? Icons.arrow_upward : Icons.arrow_downward,
+            Icon(isGave ? CupertinoIcons.arrow_up : CupertinoIcons.arrow_down,
                 color: color),
             const SizedBox(width: 8),
             Text(title,

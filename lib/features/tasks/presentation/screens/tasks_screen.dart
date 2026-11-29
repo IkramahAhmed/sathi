@@ -1,7 +1,15 @@
 import 'dart:async';
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/cupertino.dart'
+    show
+        CupertinoAlertDialog,
+        CupertinoDialogAction,
+        CupertinoIcons,
+        CupertinoSlidingSegmentedControl,
+        showCupertinoDialog;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -14,6 +22,10 @@ import '../../../prayer/presentation/l10n_helpers.dart';
 import '../../data/task_reminders.dart';
 import '../bill_prompt.dart';
 import '../task_providers.dart';
+import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/widgets/blurred_bar.dart';
+import '../../../../core/widgets/card_slice.dart';
+import '../../../../core/widgets/large_title_page.dart';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -119,7 +131,6 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final lists = ref.watch(_taskListsProvider).value ?? [];
     final selectedListId = ref.watch(_selectedListIdProvider);
 
@@ -166,25 +177,26 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
       ),
     );
 
+    final l10n = AppLocalizations.of(context);
     final segmented = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
-      child: SegmentedButton<_TaskTab>(
-        segments: [
-          ButtonSegment(
-              value: _TaskTab.today,
-              label: Text(AppLocalizations.of(context).taskTabToday),
-              icon: Icon(Icons.today_outlined)),
-          ButtonSegment(
-              value: _TaskTab.upcoming,
-              label: Text(AppLocalizations.of(context).taskTabUpcoming),
-              icon: Icon(Icons.calendar_month_outlined)),
-          ButtonSegment(
-              value: _TaskTab.completed,
-              label: Text(AppLocalizations.of(context).done),
-              icon: Icon(Icons.check_circle_outline)),
-        ],
-        selected: {_tab},
-        onSelectionChanged: (s) => setState(() => _tab = s.first),
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+      child: SizedBox(
+        width: double.infinity,
+        child: CupertinoSlidingSegmentedControl<_TaskTab>(
+          groupValue: _tab,
+          backgroundColor: AppTokens.of(context).fill,
+          thumbColor: AppTokens.of(context).card,
+          children: {
+            _TaskTab.today: _SegmentLabel(l10n.taskTabToday),
+            _TaskTab.upcoming: _SegmentLabel(l10n.taskTabUpcoming),
+            _TaskTab.completed: _SegmentLabel(l10n.done),
+          },
+          onValueChanged: (v) {
+            if (v == null) return;
+            HapticFeedback.selectionClick();
+            setState(() => _tab = v);
+          },
+        ),
       ),
     );
 
@@ -203,27 +215,20 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
             showReopen: true);
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(AppLocalizations.of(context).navTasks),
-        centerTitle: false,
-        backgroundColor: scheme.surface,
+    return LargeTitleScaffold(
+      title: l10n.navTasks,
+      trailing: IosBarButton(
+        icon: CupertinoIcons.add,
+        tooltip: l10n.taskNew,
+        onPressed: () => _showAddEditDialog(context, ref),
       ),
       body: Column(children: [listChips, segmented, Expanded(child: body)]),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showAddEditDialog(context, ref),
-        icon: const Icon(Icons.add),
-        label: Text(AppLocalizations.of(context).taskNew),
-      ),
     );
   }
 
   Future<void> _showAddEditDialog(BuildContext context, WidgetRef ref,
       {Task? existing}) async {
-    final result = await showDialog<TasksCompanion>(
-      context: context,
-      builder: (_) => _TaskDialog(existing: existing),
-    );
+    final result = await _showTaskSheet(context, existing);
     if (result == null) return;
     final dao = ref.read(appDatabaseProvider).tasksDao;
     int taskId;
@@ -255,7 +260,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
   }
 
   Future<void> _showListOptions(BuildContext context, TaskList list) async {
-    final action = await showModalBottomSheet<String>(
+    final action = await showModalBottomSheet<String>(useRootNavigator: true, 
       context: context,
       builder: (ctx) => SafeArea(
         child: Column(
@@ -299,17 +304,18 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     if (action == 'edit') {
       await _showListDialog(context, existing: list);
     } else if (action == 'delete') {
-      final confirm = await showDialog<bool>(
+      final confirm = await showCupertinoDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
+        builder: (ctx) => CupertinoAlertDialog(
           title: Text('Delete "${list.name}"?'),
           content: const Text(
               'Tasks in this list will be unassigned, not deleted.'),
           actions: [
-            TextButton(
+            CupertinoDialogAction(
                 onPressed: () => Navigator.pop(ctx, false),
                 child: Text(AppLocalizations.of(context).cancel)),
-            FilledButton(
+            CupertinoDialogAction(
+                isDestructiveAction: true,
                 onPressed: () => Navigator.pop(ctx, true),
                 child: Text(AppLocalizations.of(context).delete)),
           ],
@@ -362,7 +368,7 @@ class _AajTabState extends ConsumerState<_AajTab> {
     }
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(0, 8, 0, 100),
+      padding: EdgeInsets.fromLTRB(0, 8, 0, Space.xxl + TabBarInset.of(context)),
       children: [
         // Overdue
         if (overdue.isNotEmpty) ...[
@@ -371,14 +377,14 @@ class _AajTabState extends ConsumerState<_AajTab> {
             label: AppLocalizations.of(context).taskOverdueCount('${overdue.length}'),
             color: scheme.error,
           ),
-          ...overdue.map((t) => _buildTile(t, isOverdue: true)),
-          const Divider(height: 24),
+          _group([for (final t in overdue) _buildTile(t, isOverdue: true)]),
+          const SizedBox(height: 16),
         ],
 
         // Today
         if (today.isNotEmpty) ...[
           _SectionHeader(icon: Icons.today_outlined, label: AppLocalizations.of(context).taskTabToday),
-          ...today.map((t) => _buildTile(t)),
+          _group([for (final t in today) _buildTile(t)]),
         ] else if (overdue.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
@@ -394,7 +400,7 @@ class _AajTabState extends ConsumerState<_AajTab> {
 
         // Tomorrow
         if (tomorrow.isNotEmpty) ...[
-          const Divider(height: 24),
+          const SizedBox(height: 16),
           InkWell(
             onTap: () =>
                 setState(() => _tomorrowExpanded = !_tomorrowExpanded),
@@ -425,13 +431,18 @@ class _AajTabState extends ConsumerState<_AajTab> {
             ),
           ),
           if (_tomorrowExpanded)
-            ...tomorrow.map(
-              (t) => Opacity(opacity: 0.65, child: _buildTile(t)),
-            ),
+            _group([for (final t in tomorrow) Opacity(opacity: 0.65, child: _buildTile(t))]),
         ],
       ],
     );
   }
+
+  /// One rounded card holding a section's rows, with hairlines between them.
+  Widget _group(List<Widget> tiles) => Column(
+        children: [
+          for (var i = 0; i < tiles.length; i++) CardSlice(index: i, count: tiles.length, child: tiles[i]),
+        ],
+      );
 
   Widget _buildTile(Task task, {bool isOverdue = false}) {
     return _TaskTile(
@@ -498,18 +509,17 @@ class _TaskList extends ConsumerWidget {
                 textAlign: TextAlign.center),
           );
         }
-        return ListView.separated(
-          padding: const EdgeInsets.fromLTRB(0, 8, 0, 100),
+        return ListView.builder(
+          padding: EdgeInsets.fromLTRB(0, 8, 0, Space.xxl + TabBarInset.of(context)),
           itemCount: tasks.length,
-          separatorBuilder: (_, __) => const Divider(height: 1, indent: 56),
-          itemBuilder: (ctx, i) => _TaskTile(
+          itemBuilder: (ctx, i) => CardSlice(
+            index: i,
+            count: tasks.length,
+            child: _TaskTile(
             task: tasks[i],
             showReopen: showReopen,
             onEdit: () async {
-              final result = await showDialog<TasksCompanion>(
-                context: ctx,
-                builder: (_) => _TaskDialog(existing: tasks[i]),
-              );
+              final result = await _showTaskSheet(ctx, tasks[i]);
               if (result == null) return;
               final dao = ref.read(appDatabaseProvider).tasksDao;
               await dao.updateTask(result);
@@ -519,6 +529,7 @@ class _TaskList extends ConsumerWidget {
       await scheduleTaskReminder(saved, prayerTime: ref.read(prayerTimeResolverProvider));
     }
             },
+          ),
           ),
         );
       },
@@ -597,18 +608,19 @@ class _TaskTile extends ConsumerWidget {
         color: scheme.errorContainer,
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
-        child: Icon(Icons.delete_outline, color: scheme.onErrorContainer),
+        child: Icon(CupertinoIcons.delete, color: scheme.onErrorContainer),
       ),
       confirmDismiss: (_) async {
-        final ok = await showDialog<bool>(
+        final ok = await showCupertinoDialog<bool>(
           context: context,
-          builder: (ctx) => AlertDialog(
+          builder: (ctx) => CupertinoAlertDialog(
             title: Text(AppLocalizations.of(context).taskDeleteConfirm),
             actions: [
-              TextButton(
+              CupertinoDialogAction(
                   onPressed: () => Navigator.pop(ctx, false),
                   child: Text(AppLocalizations.of(context).cancel)),
-              FilledButton(
+              CupertinoDialogAction(
+                  isDestructiveAction: true,
                   onPressed: () => Navigator.pop(ctx, true),
                   child: Text(AppLocalizations.of(context).delete)),
             ],
@@ -624,6 +636,7 @@ class _TaskTile extends ConsumerWidget {
         leading: Checkbox(
           value: task.isCompleted,
           onChanged: (_) async {
+            HapticFeedback.lightImpact();
             final db = ref.read(appDatabaseProvider);
             if (task.isCompleted) {
               await reopenTask(db, task, prayerTime: ref.read(prayerTimeResolverProvider));
@@ -652,16 +665,16 @@ class _TaskTile extends ConsumerWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (isHigh) Icon(Icons.flag_rounded, color: scheme.error, size: 18),
+            if (isHigh) Icon(CupertinoIcons.flag_fill, color: scheme.error, size: 18),
             if (showReopen)
               IconButton(
-                icon: const Icon(Icons.refresh, size: 18),
+                icon: const Icon(CupertinoIcons.arrow_counterclockwise, size: 18),
                 tooltip: AppLocalizations.of(context).taskReopen,
                 onPressed: () => reopenTask(ref.read(appDatabaseProvider), task),
               )
             else
               IconButton(
-                icon: const Icon(Icons.edit_outlined, size: 18),
+                icon: const Icon(CupertinoIcons.pencil, size: 18),
                 tooltip: AppLocalizations.of(context).edit,
                 onPressed: onEdit,
               ),
@@ -671,6 +684,69 @@ class _TaskTile extends ConsumerWidget {
     );
   }
 }
+
+// ── Shared pieces ─────────────────────────────────────────────────────────────
+
+/// A short label for the segmented control.
+class _SegmentLabel extends StatelessWidget {
+  const _SegmentLabel(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+        child: Text(text, style: Theme.of(context).textTheme.labelLarge),
+      );
+}
+
+/// The add / edit form as a bottom sheet: a title, the scrolling fields, and the
+/// buttons at the bottom. It moves up with the keyboard.
+class _FormSheet extends StatelessWidget {
+  const _FormSheet({required this.title, required this.content, required this.actions});
+  final Widget title;
+  final Widget content;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DefaultTextStyle(
+              style: Theme.of(context).textTheme.titleMedium!,
+              child: title,
+            ),
+            const SizedBox(height: Space.m),
+            Flexible(
+              child: Padding(padding: const EdgeInsets.symmetric(horizontal: Space.xl), child: content),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.s),
+              child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                for (var i = 0; i < actions.length; i++) ...[
+                  if (i > 0) const SizedBox(width: Space.s),
+                  actions[i],
+                ],
+              ]),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Future<TasksCompanion?> _showTaskSheet(BuildContext context, Task? existing) =>
+    showModalBottomSheet<TasksCompanion>(useRootNavigator: true, 
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (_) => _TaskDialog(existing: existing),
+    );
 
 // ── Add / Edit task dialog ────────────────────────────────────────────────────
 
@@ -753,9 +829,8 @@ class _TaskDialogState extends ConsumerState<_TaskDialog> {
     final scheme = Theme.of(context).colorScheme;
     final lists = ref.watch(_taskListsProvider).value ?? [];
 
-    return AlertDialog(
+    return _FormSheet(
       title: Text(e == null ? AppLocalizations.of(context).taskNew : AppLocalizations.of(context).taskEdit),
-      contentPadding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,

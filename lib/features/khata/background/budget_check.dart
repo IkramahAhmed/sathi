@@ -18,9 +18,8 @@ Future<void> checkBudgetAndNotify({
   final budget = prefs.getDouble('khata_budget_$categoryKey') ?? 0;
   if (budget <= 0) return;
 
-  final includeBank = prefs.getBool('khata_count_bank') ?? true;
-  final entries = await db.expensesDao
-      .getMonthFrom(yearMonth, includeBank ? ['manual', 'bank'] : ['manual']);
+  // Bank transactions never count towards budgets.
+  final entries = await db.expensesDao.getMonthFrom(yearMonth, ['manual']);
   final total = entries
       .where((e) => e.type != 'income' && e.category == categoryKey)
       .fold(0.0, (s, e) => s + e.amount);

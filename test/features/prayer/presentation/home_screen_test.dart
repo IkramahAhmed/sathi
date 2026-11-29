@@ -84,7 +84,9 @@ void main() {
       expect(find.byKey(ValueKey('prayer-time-${prayer.name}')), findsOneWidget);
     }
     expect(find.byKey(const ValueKey('prayer-row-sunrise')), findsNothing);
-    expect(find.text('Karachi'), findsOneWidget);
+    // The city is the large title; the nav bar builds it only when it is on screen,
+    // so it is checked on the phone. The small title is always there.
+    expect(find.text('Prayer times'), findsOneWidget);
     // Karachi, 2026-10-12: Fajr 5:13 AM, Maghrib 6:08 PM.
     expect(tester.widget<Text>(find.byKey(const ValueKey('prayer-time-fajr'))).data, '5:13 AM');
     expect(tester.widget<Text>(find.byKey(const ValueKey('prayer-time-maghrib'))).data, '6:08 PM');
@@ -208,7 +210,7 @@ void main() {
   testWidgets('the tasbeeh counter counts and resets', (tester) async {
     await pumpHome(tester, now: mondayAfternoon);
 
-    await tester.tap(find.byKey(const ValueKey('tasbeeh-fab')));
+    await tester.tap(find.byKey(const ValueKey('tasbeeh-row')));
     await tester.pumpAndSettle();
     expect(tester.widget<Text>(find.byKey(const ValueKey('tasbeeh-count'))).data, '0');
 

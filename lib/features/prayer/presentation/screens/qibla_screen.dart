@@ -10,6 +10,7 @@ import '../../data/compass/compass_source.dart';
 import '../../domain/entities/qibla.dart';
 import '../providers/prayer_providers.dart';
 import '../providers/qibla_providers.dart';
+import '../../../../core/theme/app_tokens.dart';
 
 /// Live Qibla compass, with a text bearing as the fallback when the phone has
 /// no compass sensor.
@@ -180,7 +181,7 @@ class _Compass extends StatelessWidget {
                 child: Icon(
                   Icons.navigation,
                   size: 110,
-                  color: facing ? Colors.green : scheme.primary,
+                  color: facing ? AppTokens.of(context).positive : scheme.primary,
                 ),
               ),
             ],
@@ -192,7 +193,7 @@ class _Compass extends StatelessWidget {
           key: const ValueKey('qibla-guidance'),
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: facing ? Colors.green.shade700 : null,
+                color: facing ? AppTokens.of(context).positive : null,
                 fontWeight: facing ? FontWeight.w700 : null,
               ),
         ),

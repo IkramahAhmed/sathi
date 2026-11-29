@@ -11,6 +11,7 @@ import '../../domain/repositories/photo_verifier.dart';
 import '../../domain/usecases/schedule_upcoming_azans.dart';
 import '../l10n_helpers.dart';
 import '../providers/tracker_providers.dart';
+import '../../../../core/widgets/large_title_page.dart';
 
 enum _Phase { idle, checking, rejected, accepted, cameraFailed }
 
@@ -106,12 +107,10 @@ class _VerifyScreenState extends ConsumerState<VerifyScreen> {
       _ => (Icons.photo_camera_outlined, scheme.primary),
     };
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.verifyTitle)),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
+    return LargeTitlePage(
+      title: l10n.verifyTitle,
+      showBack: true,
+      children: [
             Center(child: Icon(icon, size: 72, color: color)),
             const SizedBox(height: 12),
             Text(
@@ -174,8 +173,6 @@ class _VerifyScreenState extends ConsumerState<VerifyScreen> {
                   textAlign: TextAlign.center, style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
             ],
           ],
-        ),
-      ),
     );
   }
 }

@@ -6,6 +6,8 @@ import '../../../../app/providers.dart';
 import '../../../../core/storage/app_database.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../tasks/data/task_reminders.dart';
+import '../../../../core/widgets/large_title_page.dart';
+import '../../../../core/theme/app_tokens.dart';
 
 final _fastLogsProvider = StreamProvider<List<FastLog>>(
     (ref) => ref.watch(appDatabaseProvider).fastLogsDao.watchAll());
@@ -53,18 +55,18 @@ class _RozaScreenState extends ConsumerState<RozaScreen> {
     final leading = (_month.weekday + 6) % 7; // Monday first
     final atCurrentMonth = _month.year == now.year && _month.month == now.month;
 
+    final tokens = AppTokens.of(context);
     Color? colorFor(String? status) => switch (status) {
-          'kept' => Colors.green.shade600,
+          'kept' => tokens.positive,
           'missed' => scheme.error,
-          'made_up' => Colors.blue.shade600,
+          'made_up' => tokens.udhaarTint,
           _ => null,
         };
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.rozaTitle)),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
+    return LargeTitlePage(
+      title: l10n.rozaTitle,
+      showBack: true,
+      children: [
           Card(
             margin: EdgeInsets.zero,
             child: Padding(
@@ -159,15 +161,14 @@ class _RozaScreenState extends ConsumerState<RozaScreen> {
             spacing: 16,
             runSpacing: 8,
             children: [
-              _Legend(color: Colors.green.shade600, label: l10n.rozaKept),
+              _Legend(color: tokens.positive, label: l10n.rozaKept),
               _Legend(color: scheme.error, label: l10n.rozaMissed),
-              _Legend(color: Colors.blue.shade600, label: l10n.rozaMadeUp),
+              _Legend(color: tokens.udhaarTint, label: l10n.rozaMadeUp),
             ],
           ),
           const SizedBox(height: 12),
           Text(l10n.rozaHint, style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
         ],
-      ),
     );
   }
 }

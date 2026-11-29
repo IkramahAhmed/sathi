@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -19,7 +20,11 @@ import '../widgets/next_prayer_countdown.dart';
 import '../widgets/prayer_row.dart';
 import '../widgets/ramadan_banner.dart';
 import '../widgets/status_banners.dart';
+import '../widgets/yesterday_card.dart';
 import '../widgets/tasbeeh_counter.dart';
+import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/widgets/grouped_list.dart';
+import '../../../../core/widgets/large_title_page.dart';
 
 /// Home: dates, the next-prayer countdown and the five prayer rows.
 class HomeScreen extends ConsumerWidget {
@@ -35,143 +40,147 @@ class HomeScreen extends ConsumerWidget {
     final settings = ref.watch(currentSettingsProvider);
     final today = ref.watch(todayTimesProvider);
     final tomorrow = ref.watch(tomorrowTimesProvider);
-    final now = ref.watch(nowTickProvider);
+    // Only the countdown card needs the clock every second. The rest of the page
+    // follows it by the minute, so it is not rebuilt 60 times a minute.
+    final now = ref.watch(
+      nowTickProvider.select((n) => DateTime(n.year, n.month, n.day, n.hour, n.minute)),
+    );
     final next = ref.watch(nextPrayerProvider);
     final prayed = ref.watch(prayedTodayProvider).value ?? const <PrayerName>{};
     final hijri = ref.watch(hijriTodayProvider);
     final inRamadan = ref.watch(isRamadanProvider);
-    final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
     final isFriday = today.isFriday;
     final sunrise = today.times[PrayerName.sunrise];
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(settings.cityName, key: const ValueKey('city-title')),
-            Text(
-              l10n.prayerTimesTitle,
-              style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            tooltip: l10n.locationRefresh,
-            icon: const Icon(Icons.my_location),
-            onPressed: () => _refreshLocation(context, ref),
+    final rows = <Widget>[
+      for (final prayer in PrayerName.obligatory)
+        // Prayer time can be null at extreme latitudes (polar day/night).
+        if (today.times[prayer] case final prayerTime?)
+          _row(context, ref, prayer, prayerTime, today, next, prayed, now, inRamadan, isFriday, settings, l10n, locale),
+    ];
+
+    return LargeTitlePage(
+      title: settings.cityName,
+      titleKey: const ValueKey('city-title'),
+      middle: l10n.prayerTimesTitle,
+      onRefresh: () => _refreshLocation(context, ref),
+      trailing: IosBarButton(
+        icon: CupertinoIcons.location,
+        tooltip: l10n.locationRefresh,
+        onPressed: () => _refreshLocation(context, ref),
+      ),
+      children: [
+        const StatusBanners(),
+        if (inRamadan) ...[
+          RamadanBanner(
+            today: today,
+            tomorrow: tomorrow,
+            now: now,
+            timezoneId: settings.timezoneId,
           ),
+          const SizedBox(height: Space.xs),
         ],
-      ),
-      floatingActionButton: FloatingActionButton.small(
-        key: const ValueKey('tasbeeh-fab'),
-        tooltip: l10n.tasbeehTitle,
-        onPressed: () => TasbeehCounter.show(context),
-        child: const Icon(Icons.fingerprint),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-        children: [
-          const StatusBanners(),
-          if (inRamadan) ...[
-            RamadanBanner(
-              today: today,
-              tomorrow: tomorrow,
-              now: now,
-              timezoneId: settings.timezoneId,
-            ),
-            const SizedBox(height: 4),
-          ],
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(Space.l),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.hijriDate(hijri.hDay, hijri.longMonthName, hijri.hYear),
+                  key: const ValueKey('hijri-date'),
+                  style: text.titleLarge,
+                ),
+                const SizedBox(height: Space.xs),
+                Text(
+                  DateFormat.yMMMMEEEEd(dateLocale(locale)).format(today.date),
+                  key: const ValueKey('gregorian-date'),
+                  style: text.bodyMedium?.copyWith(color: AppTokens.of(context).secondaryLabel),
+                ),
+                if (sunrise != null) ...[
+                  const SizedBox(height: Space.s),
                   Row(
                     children: [
-                      Icon(Icons.nights_stay_outlined, size: 20, color: scheme.primary),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          l10n.hijriDate(hijri.hDay, hijri.longMonthName, hijri.hYear),
-                          key: const ValueKey('hijri-date'),
-                          style: text.titleLarge,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                      Icon(CupertinoIcons.sunrise, size: 16, color: AppTokens.of(context).secondaryLabel),
+                      const SizedBox(width: Space.s),
+                      Text(
+                        l10n.sunriseAt(formatClock(sunrise, settings.timezoneId, locale)),
+                        key: const ValueKey('sunrise-text'),
+                        style: text.bodyMedium,
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    DateFormat.yMMMMEEEEd(dateLocale(locale)).format(today.date),
-                    key: const ValueKey('gregorian-date'),
-                    style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-                  ),
-                  if (sunrise != null) ...[
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Icon(Icons.wb_twilight, size: 18, color: scheme.primary),
-                        const SizedBox(width: 6),
-                        Text(
-                          l10n.sunriseAt(formatClock(sunrise, settings.timezoneId, locale)),
-                          key: const ValueKey('sunrise-text'),
-                          style: text.bodyMedium,
-                        ),
-                      ],
-                    ),
-                  ],
                 ],
-              ),
+              ],
             ),
           ),
-          const SizedBox(height: 12),
-          const NextPrayerCountdown(),
-          const SizedBox(height: 12),
-          for (final prayer in PrayerName.obligatory) ...[
-            Builder(builder: (_) {
-              final prayerTime = today.times[prayer];
-              // Prayer time can be null at extreme latitudes (polar day/night).
-              if (prayerTime == null) return const SizedBox.shrink();
-              final ramadanSuffix = inRamadan
-                  ? (prayer == PrayerName.fajr
-                      ? AppLocalizations.of(context).ramadanSehriEndsSuffix
-                      : prayer == PrayerName.maghrib
-                          ? AppLocalizations.of(context).ramadanIftarSuffix
-                          : null)
-                  : null;
-              return PrayerRow(
-                key: ValueKey('prayer-row-${prayer.name}'),
-                prayer: prayer,
-                name: ramadanSuffix != null
-                    ? '${prayerLabel(l10n, prayer, jumma: isFriday)}$ramadanSuffix'
-                    : prayerLabel(l10n, prayer, jumma: isFriday),
-                time: formatClock(prayerTime, settings.timezoneId, locale),
-                azanEnabled: settings.azanFor(prayer),
-                prayed: prayed.contains(prayer),
-                isNext: next != null && next.prayer == prayer && next.date == today.date,
-                isHighlighted: highlight == prayer,
-                isPast: prayerTime.isBefore(now),
-                jamaatText: _jamaatText(l10n, settings, today, prayer, locale),
-                onToggleAzan: (enabled) =>
-                    ref.read(settingsControllerProvider.notifier).setAzanEnabled(prayer, enabled: enabled),
-                onTogglePrayed: (done) async {
-                  final router = GoRouter.maybeOf(context);
-                  final result = await ref.read(prayerActionsProvider).setDone(today.date, prayer, done: done);
-                  if (result == TickResult.needsProof) {
-                    router?.push('${Routes.verify}?prayer=${prayer.name}&date=${dateKey(today.date)}');
-                  }
-                },
-              );
-            }),
-            const SizedBox(height: 8),
+        ),
+        const SizedBox(height: Space.m),
+        const NextPrayerCountdown(),
+        const SizedBox(height: Space.m),
+        GroupedSection(children: rows),
+        YesterdayCard(now: now),
+        const SizedBox(height: Space.m),
+        GroupedSection(
+          children: [
+            GroupedRow(
+              key: const ValueKey('tasbeeh-row'),
+              icon: Icons.fingerprint,
+              tint: AppTokens.of(context).prayerTint,
+              label: l10n.tasbeehTitle,
+              onTap: () => TasbeehCounter.show(context),
+            ),
           ],
-        ],
-      ),
+        ),
+      ],
+    );
+  }
+
+  Widget _row(
+    BuildContext context,
+    WidgetRef ref,
+    PrayerName prayer,
+    DateTime prayerTime,
+    PrayerTimesDay today,
+    UpcomingPrayer? next,
+    Set<PrayerName> prayed,
+    DateTime now,
+    bool inRamadan,
+    bool isFriday,
+    PrayerSettings settings,
+    AppLocalizations l10n,
+    Locale locale,
+  ) {
+    final ramadanSuffix = inRamadan
+        ? (prayer == PrayerName.fajr
+            ? l10n.ramadanSehriEndsSuffix
+            : prayer == PrayerName.maghrib
+                ? l10n.ramadanIftarSuffix
+                : null)
+        : null;
+    final label = prayerLabel(l10n, prayer, jumma: isFriday);
+    return PrayerRow(
+      key: ValueKey('prayer-row-${prayer.name}'),
+      prayer: prayer,
+      name: ramadanSuffix != null ? '$label$ramadanSuffix' : label,
+      time: formatClock(prayerTime, settings.timezoneId, locale),
+      azanEnabled: settings.azanFor(prayer),
+      prayed: prayed.contains(prayer),
+      isNext: next != null && next.prayer == prayer && next.date == today.date,
+      isHighlighted: highlight == prayer,
+      isPast: prayerTime.isBefore(now),
+      jamaatText: _jamaatText(l10n, settings, today, prayer, locale),
+      onToggleAzan: (enabled) =>
+          ref.read(settingsControllerProvider.notifier).setAzanEnabled(prayer, enabled: enabled),
+      onTogglePrayed: (done) async {
+        final router = GoRouter.maybeOf(context);
+        final result = await ref.read(prayerActionsProvider).setDone(today.date, prayer, done: done);
+        if (result == TickResult.needsProof) {
+          router?.push('${Routes.verify}?prayer=${prayer.name}&date=${dateKey(today.date)}');
+        }
+      },
     );
   }
 
