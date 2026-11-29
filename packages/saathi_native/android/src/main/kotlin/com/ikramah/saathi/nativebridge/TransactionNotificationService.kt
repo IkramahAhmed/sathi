@@ -57,9 +57,14 @@ class TransactionNotificationService : NotificationListenerService() {
         return if (stamped > 0L && stamped <= now + FUTURE_SLACK_MS) stamped else sbn.postTime
     }
 
-    /** New enough to be a fresh transaction: not before [since] and not months old. */
-    private fun isFresh(time: Long, since: Long, now: Long): Boolean =
-        time >= since && now - time <= MAX_AGE_MS
+    /**
+     * Whether an alert is new: it reached the phone after [since] (when we last knew the
+     * listener was running) and its own time is not months old. The arrival time is used
+     * for [since], because a sender may stamp an alert with an earlier event time than
+     * the moment it actually arrived, and that alert must not be skipped.
+     */
+    private fun isFresh(arrived: Long, eventTime: Long, since: Long, now: Long): Boolean =
+        arrived >= since && now - eventTime <= MAX_AGE_MS
 
     /** Returns true when at least one new item was queued. */
     private fun capture(sbn: StatusBarNotification, since: Long): Boolean {
@@ -82,7 +87,7 @@ class TransactionNotificationService : NotificationListenerService() {
             for ((text, stamped) in messages) {
                 // A message without its own time takes the alert's time.
                 val time = if (stamped > 0L) stamped else eventTimeOf(sbn, now)
-                if (!isFresh(time, since, now)) continue
+                if (!isFresh(sbn.postTime, time, since, now)) continue
                 if (!isBankNotification(pkg, title, text)) continue
                 val id = "${pkg}_${time}_${text.hashCode()}"
                 if (CaptureQueue.add(this, id, pkg, title, text, time)) added = true
@@ -92,7 +97,7 @@ class TransactionNotificationService : NotificationListenerService() {
         }
 
         val eventTime = eventTimeOf(sbn, now)
-        if (!isFresh(eventTime, since, now)) return false
+        if (!isFresh(sbn.postTime, eventTime, since, now)) return false
 
         val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: ""
         val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString() ?: ""
