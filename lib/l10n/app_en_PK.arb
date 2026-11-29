@@ -935,5 +935,19 @@
   },
   "reviewDay": "Din",
   "reviewTime": "Waqt",
-  "reviewOpen": "Jaiza kholein"
+  "reviewOpen": "Jaiza kholein",
+  "udhaarSettleUp": "Hisaab barabar karein",
+  "udhaarSettleTitle": "{name} ke saath hisaab barabar karein?",
+  "@udhaarSettleTitle": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "udhaarSettleBody": "Yeh Rs. {amount} ki ek entry add karega aur balance zero ho jayega. Aapki poori history mehfooz rahegi.",
+  "@udhaarSettleBody": {
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  },
+  "udhaarSettleNote": "Hisaab barabar"
 }

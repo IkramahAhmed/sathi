@@ -3962,6 +3962,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open the review'**
   String get reviewOpen;
+
+  /// No description provided for @udhaarSettleUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Settle up'**
+  String get udhaarSettleUp;
+
+  /// No description provided for @udhaarSettleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settle up with {name}?'**
+  String udhaarSettleTitle(String name);
+
+  /// No description provided for @udhaarSettleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This adds one entry of Rs. {amount} and the balance becomes zero. All your history stays.'**
+  String udhaarSettleBody(String amount);
+
+  /// No description provided for @udhaarSettleNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Settled'**
+  String get udhaarSettleNote;
 }
 
 class _AppLocalizationsDelegate

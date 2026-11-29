@@ -252,22 +252,22 @@ class _KhataScreenState extends ConsumerState<KhataScreen> {
       Align(
         alignment: AlignmentDirectional.centerStart,
         child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-        child: Row(
-          children: [
-            for (final f in _TxFilter.values)
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: FilterChip(
-                  selected: _filter == f,
-                  label: Text(_filterLabel(f, l10n)),
-                  onSelected: (_) => setState(() => _filter = f),
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Row(
+            children: [
+              for (final f in _TxFilter.values)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: FilterChip(
+                    selected: _filter == f,
+                    label: Text(_filterLabel(f, l10n)),
+                    onSelected: (_) => setState(() => _filter = f),
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
-      ),
       ),
 
       // Search bar
@@ -1043,24 +1043,28 @@ class _ExpenseTile extends StatelessWidget {
     return Dismissible(
       key: ValueKey(expense.id),
       direction: DismissDirection.endToStart,
-      confirmDismiss: (_) => showCupertinoDialog<bool>(
-        context: context,
-        builder: (ctx) => CupertinoAlertDialog(
-          title: Text(l10n.khataDelete),
-          content: Text('Rs $formatted — $label'),
-          actions: [
-            CupertinoDialogAction(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(l10n.cancel),
-            ),
-            CupertinoDialogAction(
-              isDestructiveAction: true,
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(l10n.khataDelete),
-            ),
-          ],
-        ),
-      ),
+      confirmDismiss: (_) async {
+        // Otherwise the search box gets the keyboard back when the dialog closes.
+        FocusManager.instance.primaryFocus?.unfocus();
+        return showCupertinoDialog<bool>(
+          context: context,
+          builder: (ctx) => CupertinoAlertDialog(
+            title: Text(l10n.khataDelete),
+            content: Text('Rs $formatted — $label'),
+            actions: [
+              CupertinoDialogAction(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(l10n.cancel),
+              ),
+              CupertinoDialogAction(
+                isDestructiveAction: true,
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(l10n.khataDelete),
+              ),
+            ],
+          ),
+        );
+      },
       onDismissed: (_) => onDelete(expense.id),
       background: Container(
         color: scheme.error,
@@ -1306,140 +1310,156 @@ class _BankFeedState extends ConsumerState<_BankFeed> {
           });
         }
 
-        return Column(
-          children: [
-            // ── Search bar ────────────────────────────────────────
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-              child: CupertinoSearchTextField(
-                controller: _bankSearchCtrl,
-                placeholder: AppLocalizations.of(context).bankSearch,
-                backgroundColor: AppTokens.of(context).fill,
-                onChanged: (v) => setState(() => _bankQuery = v.trim()),
-                onSuffixTap: () {
-                  _bankSearchCtrl.clear();
-                  setState(() => _bankQuery = '');
-                },
-              ),
-            ),
-            // ── Filter row 1: Direction ──────────────────────────
-            Padding(
-              padding: EdgeInsets.fromLTRB(16, 4, 16, 0),
-              child: SizedBox(
-                width: double.infinity,
-                child: CupertinoSlidingSegmentedControl<_BankDirection>(
-                  groupValue: _direction,
-                  backgroundColor: AppTokens.of(context).fill,
-                  thumbColor: AppTokens.of(context).card,
-                  children: {
-                    _BankDirection.all: _SegLabel(
-                      AppLocalizations.of(context).filterAll,
+        return CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Column(
+                children: [
+                  // ── Search bar ────────────────────────────────────────
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                    child: CupertinoSearchTextField(
+                      controller: _bankSearchCtrl,
+                      placeholder: AppLocalizations.of(context).bankSearch,
+                      backgroundColor: AppTokens.of(context).fill,
+                      onChanged: (v) => setState(() => _bankQuery = v.trim()),
+                      onSuffixTap: () {
+                        _bankSearchCtrl.clear();
+                        setState(() => _bankQuery = '');
+                      },
                     ),
-                    _BankDirection.in_: _SegLabel(
-                      AppLocalizations.of(context).bankIn,
-                    ),
-                    _BankDirection.out: _SegLabel(
-                      AppLocalizations.of(context).bankOut,
-                    ),
-                  },
-                  onValueChanged: (v) {
-                    if (v == null) return;
-                    HapticFeedback.selectionClick();
-                    setState(() => _direction = v);
-                  },
-                ),
-              ),
-            ),
-            // ── Filter row 2: Bank picker (only if >1 bank) ──────
-            if (banks.length > 1)
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                child: Row(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: FilterChip(
-                        label: Text(AppLocalizations.of(context).bankAllBanks),
-                        selected: _selectedBank == null,
-                        onSelected: (_) => setState(() => _selectedBank = null),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                    ),
-                    for (final bank in banks)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: FilterChip(
-                          label: Text(bank),
-                          selected: _selectedBank == bank,
-                          onSelected: (_) => setState(
-                            () => _selectedBank = _selectedBank == bank
-                                ? null
-                                : bank,
+                  ),
+                  // ── Filter row 1: Direction ──────────────────────────
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(16, 4, 16, 0),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: CupertinoSlidingSegmentedControl<_BankDirection>(
+                        groupValue: _direction,
+                        backgroundColor: AppTokens.of(context).fill,
+                        thumbColor: AppTokens.of(context).card,
+                        children: {
+                          _BankDirection.all: _SegLabel(
+                            AppLocalizations.of(context).filterAll,
                           ),
-                          visualDensity: VisualDensity.compact,
-                        ),
+                          _BankDirection.in_: _SegLabel(
+                            AppLocalizations.of(context).bankIn,
+                          ),
+                          _BankDirection.out: _SegLabel(
+                            AppLocalizations.of(context).bankOut,
+                          ),
+                        },
+                        onValueChanged: (v) {
+                          if (v == null) return;
+                          HapticFeedback.selectionClick();
+                          setState(() => _direction = v);
+                        },
                       ),
-                  ],
-                ),
-              ),
-            const SizedBox(height: 4),
-            // ── Transaction list ──────────────────────────────────
-            Expanded(
-              child: filtered.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
+                    ),
+                  ),
+                  // ── Filter row 2: Bank picker (only if >1 bank) ──────
+                  if (banks.length > 1)
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                      child: Row(
                         children: [
-                          Icon(
-                            Icons.account_balance_outlined,
-                            size: 56,
-                            color: scheme.outlineVariant,
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            all.isEmpty
-                                ? AppLocalizations.of(context).bankEmpty
-                                : AppLocalizations.of(context).bankNoMatch,
-                            style: text.bodyMedium?.copyWith(
-                              color: scheme.onSurfaceVariant,
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: FilterChip(
+                              label: Text(
+                                AppLocalizations.of(context).bankAllBanks,
+                              ),
+                              selected: _selectedBank == null,
+                              onSelected: (_) =>
+                                  setState(() => _selectedBank = null),
+                              visualDensity: VisualDensity.compact,
                             ),
                           ),
-                          if (all.isEmpty) ...[
-                            const SizedBox(height: 6),
-                            Text(
-                              AppLocalizations.of(context).bankAutoCaptured,
-                              style: text.bodySmall?.copyWith(
-                                color: scheme.outlineVariant,
+                          for (final bank in banks)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: FilterChip(
+                                label: Text(bank),
+                                selected: _selectedBank == bank,
+                                onSelected: (_) => setState(
+                                  () => _selectedBank = _selectedBank == bank
+                                      ? null
+                                      : bank,
+                                ),
+                                visualDensity: VisualDensity.compact,
                               ),
                             ),
-                          ],
                         ],
                       ),
-                    )
-                  : ListView.builder(
-                      padding: EdgeInsets.only(
-                        top: 8,
-                        bottom: 8 + TabBarInset.of(context),
+                    ),
+                  const SizedBox(height: 4),
+                ],
+              ),
+            ),
+            // ── Transaction list ──────────────────────────────────
+            if (filtered.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.account_balance_outlined,
+                        size: 56,
+                        color: scheme.outlineVariant,
                       ),
-                      itemCount: filtered.length,
-                      itemBuilder: (context, i) {
-                        final e = filtered[i];
-                        final isCredit = e.type == 'income';
-                        final bank = _bankName(e);
-                        final color = isCredit
-                            ? AppTokens.of(context).positive
-                            : scheme.error;
-                        final sign = isCredit ? '+' : '-';
-                        return CardSlice(
-                          key: ValueKey(e.id),
-                          index: i,
-                          count: filtered.length,
-                          dividerIndent: 72,
-                          child: Dismissible(
-                          key: ValueKey(e.id),
-                          direction: DismissDirection.endToStart,
-                          confirmDismiss: (_) => showCupertinoDialog<bool>(
+                      const SizedBox(height: 12),
+                      Text(
+                        all.isEmpty
+                            ? AppLocalizations.of(context).bankEmpty
+                            : AppLocalizations.of(context).bankNoMatch,
+                        style: text.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      if (all.isEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          AppLocalizations.of(context).bankAutoCaptured,
+                          style: text.bodySmall?.copyWith(
+                            color: scheme.outlineVariant,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: EdgeInsets.only(
+                  top: 8,
+                  bottom: 8 + TabBarInset.of(context),
+                ),
+                sliver: SliverList.builder(
+                  itemCount: filtered.length,
+                  itemBuilder: (context, i) {
+                    final e = filtered[i];
+                    final isCredit = e.type == 'income';
+                    final bank = _bankName(e);
+                    final color = isCredit
+                        ? AppTokens.of(context).positive
+                        : scheme.error;
+                    final sign = isCredit ? '+' : '-';
+                    return CardSlice(
+                      key: ValueKey(e.id),
+                      index: i,
+                      count: filtered.length,
+                      dividerIndent: 72,
+                      child: Dismissible(
+                        key: ValueKey(e.id),
+                        direction: DismissDirection.endToStart,
+                        confirmDismiss: (_) async {
+                          // Otherwise the search box gets the keyboard back when the dialog closes.
+                          FocusManager.instance.primaryFocus?.unfocus();
+                          return showCupertinoDialog<bool>(
                             context: context,
                             builder: (ctx) => CupertinoAlertDialog(
                               title: Text(
@@ -1464,77 +1484,77 @@ class _BankFeedState extends ConsumerState<_BankFeed> {
                                 ),
                               ],
                             ),
-                          ),
-                          onDismissed: (_) => ref
-                              .read(appDatabaseProvider)
-                              .expensesDao
-                              .remove(e.id),
-                          background: Container(
-                            color: scheme.error,
-                            alignment: Alignment.centerRight,
-                            padding: const EdgeInsets.only(right: 20),
-                            child: Icon(
-                              CupertinoIcons.delete,
-                              color: scheme.onError,
-                            ),
-                          ),
-                          child: ListTile(
-                            onTap: () =>
-                                Navigator.of(context, rootNavigator: true).push(
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        AddExpenseScreen(expense: e),
-                                  ),
-                                ),
-                            onLongPress: () => Share.share(
-                              '📅 ${e.date}\n$bank\n${sign}Rs ${fmt.format(e.amount)}\n${e.note}',
-                            ),
-                            leading: CircleAvatar(
-                              backgroundColor: color.withAlpha(28),
-                              child: Icon(
-                                Icons.account_balance_outlined,
-                                size: 20,
-                                color: color,
-                              ),
-                            ),
-                            title: Text(
-                              '$sign Rs ${fmt.format(e.amount)}',
-                              style: text.bodyLarge?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: color,
-                              ),
-                            ),
-                            subtitle: Text(
-                              e.note,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: text.bodySmall,
-                            ),
-                            trailing: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(
-                                  e.date,
-                                  style: text.bodySmall?.copyWith(
-                                    color: scheme.onSurfaceVariant,
-                                  ),
-                                ),
-                                Text(
-                                  bank,
-                                  style: text.bodySmall?.copyWith(
-                                    color: scheme.primary,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
+                          );
+                        },
+                        onDismissed: (_) => ref
+                            .read(appDatabaseProvider)
+                            .expensesDao
+                            .remove(e.id),
+                        background: Container(
+                          color: scheme.error,
+                          alignment: Alignment.centerRight,
+                          padding: const EdgeInsets.only(right: 20),
+                          child: Icon(
+                            CupertinoIcons.delete,
+                            color: scheme.onError,
                           ),
                         ),
-                        );
-                      },
-                    ),
-            ),
+                        child: ListTile(
+                          onTap: () =>
+                              Navigator.of(context, rootNavigator: true).push(
+                                MaterialPageRoute(
+                                  builder: (_) => AddExpenseScreen(expense: e),
+                                ),
+                              ),
+                          onLongPress: () => Share.share(
+                            '📅 ${e.date}\n$bank\n${sign}Rs ${fmt.format(e.amount)}\n${e.note}',
+                          ),
+                          leading: CircleAvatar(
+                            backgroundColor: color.withAlpha(28),
+                            child: Icon(
+                              Icons.account_balance_outlined,
+                              size: 20,
+                              color: color,
+                            ),
+                          ),
+                          title: Text(
+                            '$sign Rs ${fmt.format(e.amount)}',
+                            style: text.bodyLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: color,
+                            ),
+                          ),
+                          subtitle: Text(
+                            e.note,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.bodySmall,
+                          ),
+                          trailing: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                e.date,
+                                style: text.bodySmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                              Text(
+                                bank,
+                                style: text.bodySmall?.copyWith(
+                                  color: scheme.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
           ],
         );
       },

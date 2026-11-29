@@ -1235,5 +1235,19 @@
   },
   "reviewDay": "Day",
   "reviewTime": "Time",
-  "reviewOpen": "Open the review"
+  "reviewOpen": "Open the review",
+  "udhaarSettleUp": "Settle up",
+  "udhaarSettleTitle": "Settle up with {name}?",
+  "@udhaarSettleTitle": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "udhaarSettleBody": "This adds one entry of Rs. {amount} and the balance becomes zero. All your history stays.",
+  "@udhaarSettleBody": {
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  },
+  "udhaarSettleNote": "Settled"
 }

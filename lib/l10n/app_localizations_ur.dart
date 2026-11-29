@@ -2184,4 +2184,20 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get reviewOpen => 'جائزہ کھولیں';
+
+  @override
+  String get udhaarSettleUp => 'حساب برابر کریں';
+
+  @override
+  String udhaarSettleTitle(String name) {
+    return '$name کے ساتھ حساب برابر کریں؟';
+  }
+
+  @override
+  String udhaarSettleBody(String amount) {
+    return 'یہ Rs. $amount کی ایک اندراج شامل کرے گا اور بیلنس صفر ہو جائے گا۔ آپ کی پوری ہسٹری محفوظ رہے گی۔';
+  }
+
+  @override
+  String get udhaarSettleNote => 'حساب برابر';
 }

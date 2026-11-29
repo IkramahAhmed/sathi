@@ -952,5 +952,19 @@
   },
   "reviewDay": "دن",
   "reviewTime": "وقت",
-  "reviewOpen": "جائزہ کھولیں"
+  "reviewOpen": "جائزہ کھولیں",
+  "udhaarSettleUp": "حساب برابر کریں",
+  "udhaarSettleTitle": "{name} کے ساتھ حساب برابر کریں؟",
+  "@udhaarSettleTitle": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "udhaarSettleBody": "یہ Rs. {amount} کی ایک اندراج شامل کرے گا اور بیلنس صفر ہو جائے گا۔ آپ کی پوری ہسٹری محفوظ رہے گی۔",
+  "@udhaarSettleBody": {
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  },
+  "udhaarSettleNote": "حساب برابر"
 }

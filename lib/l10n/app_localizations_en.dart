@@ -2185,6 +2185,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reviewOpen => 'Open the review';
+
+  @override
+  String get udhaarSettleUp => 'Settle up';
+
+  @override
+  String udhaarSettleTitle(String name) {
+    return 'Settle up with $name?';
+  }
+
+  @override
+  String udhaarSettleBody(String amount) {
+    return 'This adds one entry of Rs. $amount and the balance becomes zero. All your history stays.';
+  }
+
+  @override
+  String get udhaarSettleNote => 'Settled';
 }
 
 /// The translations for English, as used in Pakistan (`en_PK`).
@@ -4337,4 +4353,20 @@ class AppLocalizationsEnPk extends AppLocalizationsEn {
 
   @override
   String get reviewOpen => 'Jaiza kholein';
+
+  @override
+  String get udhaarSettleUp => 'Hisaab barabar karein';
+
+  @override
+  String udhaarSettleTitle(String name) {
+    return '$name ke saath hisaab barabar karein?';
+  }
+
+  @override
+  String udhaarSettleBody(String amount) {
+    return 'Yeh Rs. $amount ki ek entry add karega aur balance zero ho jayega. Aapki poori history mehfooz rahegi.';
+  }
+
+  @override
+  String get udhaarSettleNote => 'Hisaab barabar';
 }

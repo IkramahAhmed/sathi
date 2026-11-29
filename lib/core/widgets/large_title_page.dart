@@ -174,6 +174,8 @@ class LargeTitleScaffold extends StatelessWidget {
       child: SizedBox(height: MediaQuery.paddingOf(context).top, width: double.infinity),
     );
     return Scaffold(
+      // The keyboard covers the bottom instead of squeezing the list into a thin strip.
+      resizeToAvoidBottomInset: false,
       floatingActionButton: floatingActionButton,
       body: Stack(
         children: [
