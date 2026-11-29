@@ -49,6 +49,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     required this.groupedBackground,
     required this.card,
     required this.fill,
+    required this.thumb,
     required this.separator,
     required this.label,
     required this.secondaryLabel,
@@ -73,6 +74,9 @@ class AppTokens extends ThemeExtension<AppTokens> {
 
   /// Quiet fill for icon tiles, chips and progress tracks.
   final Color fill;
+
+  /// The moving highlight of a sliding segmented control.
+  final Color thumb;
 
   /// Hairlines between rows.
   final Color separator;
@@ -103,6 +107,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     groupedBackground: Color(0xFFF2F2F7),
     card: Color(0xFFFFFFFF),
     fill: Color(0xFFE5E5EA),
+    thumb: Color(0xFFFFFFFF),
     separator: Color(0xFFC6C6C8),
     label: Color(0xFF1C1C1E),
     secondaryLabel: Color(0xFF636366),
@@ -124,6 +129,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     groupedBackground: Color(0xFF1C1C1E),
     card: Color(0xFF2C2C2E),
     fill: Color(0xFF3A3A3C),
+    thumb: Color(0xFF636366),
     separator: Color(0xFF48484A),
     label: Color(0xFFFFFFFF),
     secondaryLabel: Color(0xFFAEAEB2),
@@ -148,6 +154,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     Color? groupedBackground,
     Color? card,
     Color? fill,
+    Color? thumb,
     Color? separator,
     Color? label,
     Color? secondaryLabel,
@@ -166,6 +173,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     groupedBackground: groupedBackground ?? this.groupedBackground,
     card: card ?? this.card,
     fill: fill ?? this.fill,
+    thumb: thumb ?? this.thumb,
     separator: separator ?? this.separator,
     label: label ?? this.label,
     secondaryLabel: secondaryLabel ?? this.secondaryLabel,
@@ -190,6 +198,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
       groupedBackground: mix(groupedBackground, other.groupedBackground),
       card: mix(card, other.card),
       fill: mix(fill, other.fill),
+      thumb: mix(thumb, other.thumb),
       separator: mix(separator, other.separator),
       label: mix(label, other.label),
       secondaryLabel: mix(secondaryLabel, other.secondaryLabel),

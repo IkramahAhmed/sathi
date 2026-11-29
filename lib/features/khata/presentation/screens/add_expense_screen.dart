@@ -302,7 +302,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
             child: CupertinoSlidingSegmentedControl<bool>(
               groupValue: _isIncome,
               backgroundColor: AppTokens.of(context).fill,
-              thumbColor: AppTokens.of(context).card,
+              thumbColor: AppTokens.of(context).thumb,
               children: {
                 false: _SegLabel(l10n.khataExpense),
                 true: _SegLabel(l10n.khataIncome),

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../../../app/providers.dart';
 import '../../../../core/storage/app_database.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../core/widgets/large_title_page.dart';
 
 final accountsProvider = StreamProvider<List<Account>>(
     (ref) => ref.watch(appDatabaseProvider).accountsDao.watchAll());
@@ -39,8 +40,9 @@ class AccountsScreen extends ConsumerWidget {
     final fmt = NumberFormat('#,##0', 'en');
     final total = accounts.fold(0.0, (s, a) => s + (balances[a.id] ?? a.openingBalance));
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.accountsTitle)),
+    return LargeTitleScaffold(
+      title: l10n.accountsTitle,
+      showBack: true,
       floatingActionButton: FloatingActionButton.extended(
         icon: const Icon(Icons.add),
         label: Text(l10n.accountAdd),
@@ -76,7 +78,9 @@ class AccountsScreen extends ConsumerWidget {
                   ),
                 ),
                 for (final a in accounts)
-                  Card(
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Card(
                     child: ListTile(
                       leading: CircleAvatar(
                         backgroundColor: scheme.secondaryContainer,
@@ -93,6 +97,7 @@ class AccountsScreen extends ConsumerWidget {
                       ),
                       onTap: () => _actions(context, ref, a),
                     ),
+                  ),
                   ),
               ],
             ),

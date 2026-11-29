@@ -6,6 +6,7 @@ import '../../../../core/storage/app_database.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../providers/khata_providers.dart';
 import 'category_dialog.dart';
+import '../../../../core/widgets/large_title_page.dart';
 
 /// The categories the user made: add, rename, change the icon, delete.
 class CategoriesScreen extends ConsumerWidget {
@@ -17,8 +18,9 @@ class CategoriesScreen extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final rows = ref.watch(customCategoriesProvider).value ?? const <CustomCategory>[];
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.categoriesTitle)),
+    return LargeTitleScaffold(
+      title: l10n.categoriesTitle,
+      showBack: true,
       floatingActionButton: FloatingActionButton.extended(
         icon: const Icon(Icons.add),
         label: Text(l10n.categoryNew),

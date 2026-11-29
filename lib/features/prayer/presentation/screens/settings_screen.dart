@@ -189,7 +189,7 @@ class SettingsScreen extends ConsumerWidget {
                       child: CupertinoSlidingSegmentedControl<int>(
                         groupValue: settings.hijriAdjustDays,
                         backgroundColor: AppTokens.of(context).fill,
-                        thumbColor: AppTokens.of(context).card,
+                        thumbColor: AppTokens.of(context).thumb,
                         children: {
                           -1: _SegLabel(l10n.hijriMinusOne),
                           0: _SegLabel(l10n.hijriNoChange),
@@ -214,7 +214,7 @@ class SettingsScreen extends ConsumerWidget {
               child: CupertinoSlidingSegmentedControl<String>(
                 groupValue: settings.localeTag,
                 backgroundColor: AppTokens.of(context).fill,
-                thumbColor: AppTokens.of(context).card,
+                thumbColor: AppTokens.of(context).thumb,
                 children: {
                   'en': _SegLabel(l10n.langEnglish),
                   'ur': _SegLabel(l10n.langUrdu),

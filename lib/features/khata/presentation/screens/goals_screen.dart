@@ -8,6 +8,7 @@ import '../../../../app/providers.dart';
 import '../../../../core/storage/app_database.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../tasks/data/task_reminders.dart';
+import '../../../../core/widgets/large_title_page.dart';
 
 final _goalsProvider = StreamProvider<List<SavingsGoal>>(
     (ref) => ref.watch(appDatabaseProvider).savingsGoalsDao.watchAll());
@@ -37,8 +38,9 @@ class GoalsScreen extends ConsumerWidget {
     final goals = ref.watch(_goalsProvider).value ?? const <SavingsGoal>[];
     final fmt = NumberFormat('#,##0', 'en');
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.goalsTitle)),
+    return LargeTitleScaffold(
+      title: l10n.goalsTitle,
+      showBack: true,
       floatingActionButton: FloatingActionButton.extended(
         icon: const Icon(Icons.add),
         label: Text(l10n.goalAdd),

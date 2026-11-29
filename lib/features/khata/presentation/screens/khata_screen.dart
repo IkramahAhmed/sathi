@@ -207,7 +207,7 @@ class _KhataScreenState extends ConsumerState<KhataScreen> {
         child: CupertinoSlidingSegmentedControl<_KhataTab>(
           groupValue: _tab,
           backgroundColor: AppTokens.of(context).fill,
-          thumbColor: AppTokens.of(context).card,
+          thumbColor: AppTokens.of(context).thumb,
           children: {
             _KhataTab.khata: _SegLabel(l10n.khataTabExpenses),
             _KhataTab.bank: _SegLabel(l10n.khataBank),
@@ -684,7 +684,10 @@ class _ChartRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final color = cat.color;
+    // Dark category colours vanish on a dark card, so they are lightened there.
+    final color = Theme.of(context).brightness == Brightness.dark
+        ? Color.lerp(cat.color, Colors.white, 0.4)!
+        : cat.color;
     final formatted = NumberFormat('#,##0', 'en').format(amount);
 
     return Row(
@@ -1038,7 +1041,11 @@ class _ExpenseTile extends StatelessWidget {
     final fmt = NumberFormat('#,##0', 'en');
     final formatted = fmt.format(expense.amount);
     final label = isIncome ? src!.label(l10n) : cat!.label(l10n);
-    final catColor = isIncome ? AppTokens.of(context).positive : cat!.color;
+    final baseColor = isIncome ? AppTokens.of(context).positive : cat!.color;
+    // Dark category colours vanish on a dark card, so they are lightened there.
+    final catColor = Theme.of(context).brightness == Brightness.dark
+        ? Color.lerp(baseColor, Colors.white, 0.4)!
+        : baseColor;
 
     return Dismissible(
       key: ValueKey(expense.id),
@@ -1337,7 +1344,7 @@ class _BankFeedState extends ConsumerState<_BankFeed> {
                       child: CupertinoSlidingSegmentedControl<_BankDirection>(
                         groupValue: _direction,
                         backgroundColor: AppTokens.of(context).fill,
-                        thumbColor: AppTokens.of(context).card,
+                        thumbColor: AppTokens.of(context).thumb,
                         children: {
                           _BankDirection.all: _SegLabel(
                             AppLocalizations.of(context).filterAll,

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../l10n/app_localizations.dart';
 import 'categories_screen.dart';
 import '../providers/khata_providers.dart';
+import '../../../../core/widgets/large_title_page.dart';
 
 class BudgetScreen extends ConsumerStatefulWidget {
   const BudgetScreen({super.key});
@@ -60,10 +61,10 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.khataBudget),
-        actions: [
+    return LargeTitleScaffold(
+      title: l10n.khataBudget,
+      showBack: true,
+      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
           IconButton(
             tooltip: l10n.categoriesManage,
             icon: const Icon(Icons.label_outline),
@@ -75,8 +76,7 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
             onPressed: () => _save(l10n),
             child: Text(l10n.done, style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w700)),
           ),
-        ],
-      ),
+        ]),
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         children: [

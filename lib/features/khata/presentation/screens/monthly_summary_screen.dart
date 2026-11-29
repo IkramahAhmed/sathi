@@ -6,6 +6,8 @@ import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/category.dart';
 import '../../domain/month_trend.dart';
 import '../providers/khata_providers.dart';
+import '../../../../core/widgets/large_title_page.dart';
+import '../../../../core/theme/app_tokens.dart';
 
 class MonthlySummaryScreen extends ConsumerStatefulWidget {
   const MonthlySummaryScreen({super.key});
@@ -36,11 +38,9 @@ class _MonthlySummaryScreenState extends ConsumerState<MonthlySummaryScreen> {
     final expensesAsync = ref.watch(monthSpendingProvider((_month.year, _month.month)));
     final budgets = ref.watch(budgetNotifierProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.summaryTitle),
-        centerTitle: true,
-      ),
+    return LargeTitleScaffold(
+      title: l10n.summaryTitle,
+      showBack: true,
       body: expensesAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('$e')),
@@ -89,7 +89,7 @@ class _MonthlySummaryScreenState extends ConsumerState<MonthlySummaryScreen> {
                   _SummaryCard(
                     label: l10n.khataIncome,
                     amount: 'Rs ${fmt.format(income)}',
-                    color: Colors.green.shade700,
+                    color: AppTokens.of(context).positive,
                     icon: Icons.arrow_downward_rounded,
                   ),
                   const SizedBox(width: 10),
@@ -108,11 +108,11 @@ class _MonthlySummaryScreenState extends ConsumerState<MonthlySummaryScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                 decoration: BoxDecoration(
                   color: net >= 0
-                      ? Colors.green.shade700.withAlpha(20)
+                      ? AppTokens.of(context).positive.withAlpha(20)
                       : scheme.error.withAlpha(20),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: net >= 0 ? Colors.green.shade700 : scheme.error,
+                    color: net >= 0 ? AppTokens.of(context).positive : scheme.error,
                     width: 1.2,
                   ),
                 ),
@@ -125,7 +125,7 @@ class _MonthlySummaryScreenState extends ConsumerState<MonthlySummaryScreen> {
                       '${net >= 0 ? '+' : ''}Rs ${fmt.format(net.abs())}',
                       style: text.titleLarge?.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: net >= 0 ? Colors.green.shade700 : scheme.error,
+                        color: net >= 0 ? AppTokens.of(context).positive : scheme.error,
                       ),
                     ),
                   ],
@@ -328,7 +328,7 @@ class _TrendCard extends StatelessWidget {
         ? scheme.onSurfaceVariant
         : up
             ? scheme.error
-            : Colors.green.shade700;
+            : AppTokens.of(context).positive;
 
     return Card(
       margin: EdgeInsets.zero,

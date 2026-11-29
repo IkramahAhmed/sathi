@@ -1,4 +1,6 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons, CupertinoSlidingSegmentedControl;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:local_auth/local_auth.dart';
@@ -10,6 +12,8 @@ import '../../../khata/domain/entities/income_source.dart';
 import '../../../khata/presentation/screens/add_expense_screen.dart';
 import '../../../udhaar/presentation/screens/udhaar_contact_screen.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../core/widgets/large_title_page.dart';
+import '../../../../core/theme/app_tokens.dart';
 
 class VaultScreen extends ConsumerStatefulWidget {
   const VaultScreen({super.key});
@@ -108,8 +112,9 @@ class _LockedVault extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context).vaultTitle)),
+    return LargeTitleScaffold(
+      title: AppLocalizations.of(context).vaultTitle,
+      showBack: true,
       body: Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -176,44 +181,53 @@ class _UnlockedVault extends ConsumerStatefulWidget {
   ConsumerState<_UnlockedVault> createState() => _UnlockedVaultState();
 }
 
-class _UnlockedVaultState extends ConsumerState<_UnlockedVault>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tab;
-
-  @override
-  void initState() {
-    super.initState();
-    _tab = TabController(length: 2, vsync: this);
-  }
-
-  @override
-  void dispose() {
-    _tab.dispose();
-    super.dispose();
-  }
+class _UnlockedVaultState extends ConsumerState<_UnlockedVault> {
+  int _tab = 0;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(AppLocalizations.of(context).vaultTitle),
-        actions: [
-          IconButton(
-            tooltip: AppLocalizations.of(context).vaultLock,
-            icon: Icon(Icons.lock_outline),
-            onPressed: widget.onLock,
-          ),
-        ],
-        bottom: TabBar(
-          controller: _tab,
-          tabs: [
-            Tab(icon: Icon(Icons.receipt_long_outlined), text: AppLocalizations.of(context).khataTabExpenses),
-            Tab(icon: Icon(Icons.handshake_outlined), text: AppLocalizations.of(context).vaultTabContacts),
-          ],
-        ),
+    final l10n = AppLocalizations.of(context);
+    final t = AppTokens.of(context);
+
+    Widget label(String text) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+          child: Text(text, style: Theme.of(context).textTheme.labelLarge),
+        );
+
+    return LargeTitleScaffold(
+      title: l10n.vaultTitle,
+      showBack: true,
+      trailing: IosBarButton(
+        icon: CupertinoIcons.lock,
+        tooltip: l10n.vaultLock,
+        onPressed: widget.onLock,
       ),
-      body: TabBarView(
-        controller: _tab,
+      headerSlivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: SizedBox(
+              width: double.infinity,
+              child: CupertinoSlidingSegmentedControl<int>(
+                groupValue: _tab,
+                backgroundColor: t.fill,
+                thumbColor: t.thumb,
+                children: {
+                  0: label(l10n.khataTabExpenses),
+                  1: label(l10n.vaultTabContacts),
+                },
+                onValueChanged: (v) {
+                  if (v == null) return;
+                  HapticFeedback.selectionClick();
+                  setState(() => _tab = v);
+                },
+              ),
+            ),
+          ),
+        ),
+      ],
+      body: IndexedStack(
+        index: _tab,
         children: const [
           _VaultExpensesTab(),
           _VaultContactsTab(),
@@ -259,7 +273,7 @@ class _VaultExpensesTab extends ConsumerWidget {
             final cat = isIncome ? null : ref.watch(categoryCatalogProvider).resolve(e.category);
             final src = isIncome ? IncomeSource.fromString(e.category) : null;
             final label = isIncome ? src!.label(l10n) : cat!.label(l10n);
-            final color = isIncome ? Colors.green.shade700 : scheme.error;
+            final color = isIncome ? AppTokens.of(context).positive : scheme.error;
             final sign = isIncome ? '+' : '-';
 
             return ListTile(

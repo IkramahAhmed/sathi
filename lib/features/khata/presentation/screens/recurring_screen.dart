@@ -8,6 +8,8 @@ import '../../domain/entities/category.dart';
 import '../providers/khata_providers.dart';
 import '../../domain/entities/income_source.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../core/widgets/large_title_page.dart';
+import '../../../../core/theme/app_tokens.dart';
 
 class RecurringScreen extends ConsumerWidget {
   const RecurringScreen({super.key});
@@ -21,8 +23,9 @@ class RecurringScreen extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
-    return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context).recurringTitle)),
+    return LargeTitleScaffold(
+      title: AppLocalizations.of(context).recurringTitle,
+      showBack: true,
       body: StreamBuilder<List<RecurringExpense>>(
         stream: stream,
         builder: (context, snap) {
@@ -96,7 +99,7 @@ class _RecurringTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final isIncome = item.type == 'income';
-    final color = isIncome ? Colors.green.shade700 : scheme.error;
+    final color = isIncome ? AppTokens.of(context).positive : scheme.error;
     final sign = isIncome ? '+' : '-';
 
     final cat = isIncome ? null : catalog.resolve(item.category);

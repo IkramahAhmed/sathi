@@ -185,7 +185,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
         child: CupertinoSlidingSegmentedControl<_TaskTab>(
           groupValue: _tab,
           backgroundColor: AppTokens.of(context).fill,
-          thumbColor: AppTokens.of(context).card,
+          thumbColor: AppTokens.of(context).thumb,
           children: {
             _TaskTab.today: _SegmentLabel(l10n.taskTabToday),
             _TaskTab.upcoming: _SegmentLabel(l10n.taskTabUpcoming),

@@ -16,7 +16,6 @@ class NextPrayerCountdown extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context);
-    final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final settings = ref.watch(currentSettingsProvider);
     final now = ref.watch(nowTickProvider);
@@ -35,7 +34,8 @@ class NextPrayerCountdown extends ConsumerWidget {
     // The clock changes every second, so it repaints on its own layer.
     return RepaintBoundary(
       child: Card(
-      color: scheme.primary,
+      // A deep green with white text in light and dark mode alike.
+      color: AppTheme.seed,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
         child: Column(
@@ -49,7 +49,7 @@ class NextPrayerCountdown extends ConsumerWidget {
                   name,
                   key: const ValueKey('next-prayer-text'),
                   style: text.titleMedium?.copyWith(
-                    color: scheme.onPrimary,
+                    color: Colors.white,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -69,7 +69,7 @@ class NextPrayerCountdown extends ConsumerWidget {
             Text(
               l10n.nextPrayer(name, humanDuration(l10n, remaining)),
               style: text.bodySmall?.copyWith(
-                color: scheme.onPrimary.withValues(alpha: 0.7),
+                color: Colors.white.withValues(alpha: 0.7),
               ),
             ),
             const SizedBox(height: 8),
@@ -78,7 +78,7 @@ class NextPrayerCountdown extends ConsumerWidget {
               key: const ValueKey('next-prayer-clock'),
               textDirection: TextDirection.ltr,
               style: text.displayMedium?.copyWith(
-                color: scheme.onPrimary,
+                color: Colors.white,
                 fontWeight: FontWeight.w300,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
@@ -90,7 +90,7 @@ class NextPrayerCountdown extends ConsumerWidget {
                 child: LinearProgressIndicator(
                   value: progress,
                   minHeight: 3,
-                  backgroundColor: scheme.onPrimary.withValues(alpha: 0.15),
+                  backgroundColor: Colors.white.withValues(alpha: 0.15),
                   valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.gold),
                 ),
               ),

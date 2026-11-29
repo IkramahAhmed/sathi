@@ -7,6 +7,8 @@ import '../../khata/presentation/providers/khata_providers.dart';
 import '../../prayer/presentation/l10n_helpers.dart';
 import '../domain/weekly_review.dart';
 import 'review_providers.dart';
+import '../../../core/widgets/large_title_page.dart';
+import '../../../core/theme/app_tokens.dart';
 
 class WeeklyReviewScreen extends ConsumerWidget {
   const WeeklyReviewScreen({super.key});
@@ -16,8 +18,9 @@ class WeeklyReviewScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final review = ref.watch(weeklyReviewProvider);
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.reviewTitle)),
+    return LargeTitleScaffold(
+      title: l10n.reviewTitle,
+      showBack: true,
       body: review.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, __) => Center(child: Text(l10n.genericError)),
@@ -101,7 +104,7 @@ class _Review extends ConsumerWidget {
       final catalog = ref.watch(categoryCatalogProvider);
       children.add(section(Icons.account_balance_wallet_outlined, l10n.todayMoney, [
         line(l10n.reviewSpent(fmt.format(r.spent)), bold: true),
-        line(vsLast, color: r.change == 0 ? scheme.onSurfaceVariant : up ? scheme.error : Colors.green.shade700),
+        line(vsLast, color: r.change == 0 ? scheme.onSurfaceVariant : up ? scheme.error : AppTokens.of(context).positive),
         if (r.biggestRiseKey != null)
           line(l10n.trendBiggestRise(catalog.resolve(r.biggestRiseKey!).label(l10n), fmt.format(r.biggestRise)),
               color: scheme.onSurfaceVariant),
@@ -131,7 +134,7 @@ class _Review extends ConsumerWidget {
         line(l10n.reviewTasksDone('${r.tasksDone}'), bold: true),
         line(
           r.tasksOverdue == 0 ? l10n.reviewNoOverdue : l10n.reviewTasksOverdue('${r.tasksOverdue}'),
-          color: r.tasksOverdue == 0 ? Colors.green.shade700 : scheme.error,
+          color: r.tasksOverdue == 0 ? AppTokens.of(context).positive : scheme.error,
         ),
       ]));
     }
@@ -144,7 +147,7 @@ class _Review extends ConsumerWidget {
 
     if (r.hasDebts) {
       children.add(section(Icons.handshake_outlined, l10n.reviewDebts, [
-        if (r.owedToMe > 0) line(l10n.reviewOwedToMe(fmt.format(r.owedToMe)), color: Colors.green.shade700, bold: true),
+        if (r.owedToMe > 0) line(l10n.reviewOwedToMe(fmt.format(r.owedToMe)), color: AppTokens.of(context).positive, bold: true),
         if (r.iOwe > 0) line(l10n.reviewIOwe(fmt.format(r.iOwe)), color: scheme.error, bold: true),
         for (final d in r.dues)
           line(
