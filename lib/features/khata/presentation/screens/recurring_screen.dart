@@ -10,6 +10,7 @@ import '../../domain/entities/income_source.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../core/widgets/large_title_page.dart';
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/widgets/card_slice.dart';
 
 class RecurringScreen extends ConsumerWidget {
   const RecurringScreen({super.key});
@@ -52,16 +53,17 @@ class RecurringScreen extends ConsumerWidget {
               ),
             );
           }
-          return ListView.separated(
+          return ListView.builder(
             padding: const EdgeInsets.symmetric(vertical: 8),
             itemCount: items.length,
-            separatorBuilder: (_, __) => Divider(
-                height: 1,
-                indent: 72,
-                color: scheme.outlineVariant.withAlpha(60)),
             itemBuilder: (context, i) {
               final r = items[i];
-              return _RecurringTile(
+              return CardSlice(
+                key: ValueKey(r.id),
+                index: i,
+                count: items.length,
+                dividerIndent: 72,
+                child: _RecurringTile(
                 catalog: ref.watch(categoryCatalogProvider),
                 item: r,
                 fmt: fmt,
@@ -70,6 +72,7 @@ class RecurringScreen extends ConsumerWidget {
                     .read(appDatabaseProvider)
                     .recurringExpensesDao
                     .remove(r.id),
+              ),
               );
             },
           );

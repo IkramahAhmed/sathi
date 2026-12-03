@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -64,19 +65,13 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
     return LargeTitleScaffold(
       title: l10n.khataBudget,
       showBack: true,
-      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-          IconButton(
-            tooltip: l10n.categoriesManage,
-            icon: const Icon(Icons.label_outline),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const CategoriesScreen()),
-            ),
-          ),
-          TextButton(
-            onPressed: () => _save(l10n),
-            child: Text(l10n.done, style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w700)),
-          ),
-        ]),
+      trailing: IosBarButton(
+        icon: CupertinoIcons.tag,
+        tooltip: l10n.categoriesManage,
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const CategoriesScreen()),
+        ),
+      ),
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         children: [
