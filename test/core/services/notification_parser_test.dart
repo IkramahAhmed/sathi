@@ -1,7 +1,9 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:saathi/core/services/capture_memory.dart';
 import 'package:saathi/core/services/notification_capture_service.dart';
+import 'package:saathi/core/services/skipped_alerts.dart';
 import 'package:saathi/core/storage/app_database.dart';
 import 'package:saathi/core/storage/daos.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -98,10 +100,7 @@ void main() {
 
   group('account suffix', () {
     test('masked suffix — A/C **4521', () {
-      expect(
-        parse('PKR 500 debited from A/C **4521. Avl Bal PKR 45,000')!.bankName,
-        'Meezan **4521',
-      );
+      expect(parse('PKR 500 debited from A/C **4521. Avl Bal PKR 45,000')!.bankName, 'Meezan **4521');
     });
 
     test('prefers "your A/C" over sender A/C in IBFT alert', () {
@@ -133,10 +132,7 @@ void main() {
     });
 
     test('8+ digit full account number', () {
-      expect(
-        parse('PKR 2,000 credited to your A/C 0106338406')!.bankName,
-        'Meezan **8406',
-      );
+      expect(parse('PKR 2,000 credited to your A/C 0106338406')!.bankName, 'Meezan **8406');
     });
   });
 
@@ -145,33 +141,45 @@ void main() {
     const sms = 'com.google.android.apps.messaging';
 
     test('NayaPay outgoing', () {
-      final tx = parse("Rs. 1 sent to ALI KHAN. Your wallet's seen better days.",
-          pkg: 'com.nayapay.app', title: 'Off it goes')!;
+      final tx = parse(
+        "Rs. 1 sent to ALI KHAN. Your wallet's seen better days.",
+        pkg: 'com.nayapay.app',
+        title: 'Off it goes',
+      )!;
       expect((tx.bankName, tx.amount, tx.isCredit), ('NayaPay', 1.0, false));
     });
 
     test('Meezan Raast incoming', () {
       final tx = parse(
-          'PKR 1.00 received from ALI KHAN AC# xxxPYMT PK00NAYA00000000 as RAAST payment to your '
-          'AC# 0100005678 of UP MORH BR KHI on 21-Nov-2026 at 20:56')!;
+        'PKR 1.00 received from ALI KHAN AC# xxxPYMT PK00NAYA00000000 as RAAST payment to your '
+        'AC# 0100005678 of UP MORH BR KHI on 21-Nov-2026 at 20:56',
+      )!;
       expect((tx.bankName, tx.amount, tx.isCredit), ('Meezan **5678', 1.0, true));
     });
 
     test('Meezan app debit with helpline number', () {
-      final tx = parse('PKR 500.00 has been debited at 01:51 on 23-Nov-2026 TID:014120, '
-          'If you have not done this transaction, please inform us at 021111331331')!;
+      final tx = parse(
+        'PKR 500.00 has been debited at 01:51 on 23-Nov-2026 TID:014120, '
+        'If you have not done this transaction, please inform us at 021111331331',
+      )!;
       expect((tx.amount, tx.isCredit), (500.0, false));
     });
 
     test('Meezan SMS from 8079 is labelled Meezan', () {
-      final tx = parse('PKR 1,000.00 has been debited at 01:46 on 23-Nov-2026, '
-          'If you have not done this transaction, please inform us at 021111331331', pkg: sms, title: '8079')!;
+      final tx = parse(
+        'PKR 1,000.00 has been debited at 01:46 on 23-Nov-2026, '
+        'If you have not done this transaction, please inform us at 021111331331',
+        pkg: sms,
+        title: '8079',
+      )!;
       expect((tx.bankName, tx.amount, tx.isCredit), ('Meezan', 1000.0, false));
     });
 
     test('Splitwise debt summary is ignored', () {
-      expect(parse('You owe PKR350.00. See your total balance →', pkg: 'com.Splitwise.SplitwiseMobile', title: 'Gs'),
-          isNull);
+      expect(
+        parse('You owe PKR350.00. See your total balance →', pkg: 'com.Splitwise.SplitwiseMobile', title: 'Gs'),
+        isNull,
+      );
     });
 
     test('debt summary from any app is ignored', () {
@@ -196,11 +204,15 @@ void main() {
     tearDown(() => db.close());
 
     final t0 = DateTime(2026, 11, 23, 1, 51).millisecondsSinceEpoch;
-    QueuedNotification q(String id, String body, int timeMs, {String pkg = 'invo8.meezan.mb', String title = 'Meezan'}) =>
-        QueuedNotification(id: id, packageName: pkg, title: title, body: body, timeMs: timeMs);
+    QueuedNotification q(
+      String id,
+      String body,
+      int timeMs, {
+      String pkg = 'invo8.meezan.mb',
+      String title = 'Meezan',
+    }) => QueuedNotification(id: id, packageName: pkg, title: title, body: body, timeMs: timeMs);
 
-    Future<List<Expense>> bankRows() =>
-        (db.select(db.expenses)..where((t) => t.source.equals('bank'))).get();
+    Future<List<Expense>> bankRows() => (db.select(db.expenses)..where((t) => t.source.equals('bank'))).get();
 
     test('saves a transaction and marks every item handled, including non-transactions', () async {
       final handled = await processQueued([
@@ -237,8 +249,7 @@ void main() {
     test('app push and its SMS a minute later are saved once, both handled', () async {
       final handled = await processQueued([
         q('push', 'PKR 500.00 has been debited', t0),
-        q('sms', 'PKR 500.00 has been debited', t0 + 60000,
-            pkg: 'com.google.android.apps.messaging', title: '8079'),
+        q('sms', 'PKR 500.00 has been debited', t0 + 60000, pkg: 'com.google.android.apps.messaging', title: '8079'),
       ], db.expensesDao);
       expect(handled, ['push', 'sms']);
       expect(await bankRows(), hasLength(1));
@@ -251,7 +262,7 @@ void main() {
     });
   });
 
-  group('bank dedup', () {
+  group('bank save guard', () {
     late AppDatabase db;
     setUp(() => db = AppDatabase(NativeDatabase.memory()));
     tearDown(() => db.close());
@@ -259,42 +270,227 @@ void main() {
     final t0 = DateTime(2026, 11, 23, 23, 58);
 
     ExpensesCompanion entry(double amount, String type, DateTime at, String note) => ExpensesCompanion.insert(
-          amount: amount,
-          category: 'other',
-          type: Value(type),
-          note: Value(note),
-          date: '${at.year}-${at.month.toString().padLeft(2, '0')}-${at.day.toString().padLeft(2, '0')}',
-          source: const Value('bank'),
-          createdAt: at,
-        );
+      amount: amount,
+      category: 'other',
+      type: Value(type),
+      note: Value(note),
+      date: '${at.year}-${at.month.toString().padLeft(2, '0')}-${at.day.toString().padLeft(2, '0')}',
+      source: const Value('bank'),
+      createdAt: at,
+    );
 
-    test('app push then SMS a minute later across midnight is saved once', () async {
+    test('the identical capture handed over twice is saved once', () async {
       expect(await db.expensesDao.addIfNew(entry(500, 'expense', t0, 'Meezan: push')), isTrue);
-      expect(
-        await db.expensesDao.addIfNew(entry(500, 'expense', t0.add(const Duration(minutes: 3)), 'MEEZAN: sms')),
-        isFalse,
-      );
+      expect(await db.expensesDao.addIfNew(entry(500, 'expense', t0, 'Meezan: push')), isFalse);
     });
 
-    test('two real payments of the same amount hours apart are both saved', () async {
+    test('two payments of the same amount a minute apart are both saved', () async {
       expect(await db.expensesDao.addIfNew(entry(500, 'expense', t0, 'JazzCash: a')), isTrue);
-      expect(await db.expensesDao.addIfNew(entry(500, 'expense', t0.add(const Duration(hours: 2)), 'JazzCash: b')),
-          isTrue);
+      expect(
+        await db.expensesDao.addIfNew(entry(500, 'expense', t0.add(const Duration(minutes: 1)), 'JazzCash: a')),
+        isTrue,
+      );
     });
 
     test('same amount in and out are different transactions', () async {
       expect(await db.expensesDao.addIfNew(entry(500, 'expense', t0, 'a')), isTrue);
-      expect(await db.expensesDao.addIfNew(entry(500, 'income', t0, 'b')), isTrue);
+      expect(await db.expensesDao.addIfNew(entry(500, 'income', t0, 'a')), isTrue);
     });
 
     test('a manual entry never blocks a bank capture', () async {
-      await db.expensesDao.add(ExpensesCompanion.insert(
-        amount: 500,
-        category: 'food',
-        date: '2026-11-23',
-        createdAt: t0,
-      ));
+      await db.expensesDao.add(
+        ExpensesCompanion.insert(amount: 500, category: 'food', date: '2026-11-23', createdAt: t0),
+      );
       expect(await db.expensesDao.addIfNew(entry(500, 'expense', t0, 'Meezan: push')), isTrue);
+    });
+  });
+
+  group('duplicate memory', () {
+    final t0 = DateTime(2026, 11, 23, 12).millisecondsSinceEpoch;
+    RecentCapture r(String pkg, int hash, {double amount = 500, bool credit = false, int at = 0}) =>
+        RecentCapture(amount: amount, credit: credit, package: pkg, textHash: hash, timeMs: t0 + at);
+
+    bool dup(List<RecentCapture> recent, String pkg, int hash, {int at = 60000, double amount = 500}) =>
+        looksLikeDuplicate(recent, amount: amount, credit: false, package: pkg, textHash: hash, timeMs: t0 + at);
+
+    test('app push then SMS (different apps, same amount) is one transaction', () {
+      expect(dup([r('bank.app', 1)], 'sms.app', 2), isTrue);
+    });
+
+    test('two payments from the same app with different text are both kept', () {
+      expect(dup([r('bank.app', 1)], 'bank.app', 2), isFalse);
+    });
+
+    test('the same app repeating the same text is one transaction', () {
+      expect(dup([r('bank.app', 1)], 'bank.app', 1), isTrue);
+    });
+
+    test('a different amount is never a duplicate', () {
+      expect(dup([r('bank.app', 1)], 'sms.app', 2, amount: 600), isFalse);
+    });
+
+    test('far apart in time is never a duplicate', () {
+      expect(dup([r('bank.app', 1)], 'sms.app', 2, at: 11 * 60000), isFalse);
+    });
+
+    test('money in and money out are different', () {
+      expect(
+        looksLikeDuplicate(
+          [r('bank.app', 1)],
+          amount: 500,
+          credit: true,
+          package: 'sms.app',
+          textHash: 2,
+          timeMs: t0 + 1000,
+        ),
+        isFalse,
+      );
+    });
+
+    test('the stable hash does not depend on the run', () {
+      expect(stableHash('PKR 500 debited'), stableHash('PKR 500 debited'));
+      expect(stableHash('PKR 500 debited'), isNot(stableHash('PKR 600 debited')));
+    });
+
+    test('old captures are forgotten and the list stays short', () {
+      final old = r('a', 1, at: -3 * 3600 * 1000);
+      final next = remember([old], r('b', 2));
+      expect(next.map((c) => c.package), ['b']);
+      var many = <RecentCapture>[];
+      for (var i = 0; i < 100; i++) {
+        many = remember(many, r('p', i, at: i));
+      }
+      expect(many.length, 40);
+    });
+  });
+
+  group('alerts that used to be lost', () {
+    test('a bank alert that mentions the total balance is a transaction', () {
+      final tx = parse('PKR 500 debited from A/C **4521. Total balance PKR 45,000.00');
+      expect(tx!.amount, 500);
+      expect(tx.isCredit, isFalse);
+    });
+    test('a small amount under one rupee is kept', () {
+      expect(parse('PKR 0.50 credited to your account')!.amount, 0.5);
+    });
+    test('a bank alert that says "owes you" is still a transaction', () {
+      expect(parse('Ali owes you? No: Rs 700 received from Ali')!.amount, 700);
+    });
+    test('SMS: transaction word counts as a money verb', () {
+      final tx = parse('Txn of Rs 1,250 at DARAZ', pkg: 'com.google.android.apps.messaging', title: '8079');
+      expect(tx!.amount, 1250);
+    });
+    test('SMS: top-up counts as a money verb', () {
+      expect(parse('Top-up of Rs 300 successful', pkg: 'com.samsung.android.messaging', title: 'JAZZ')!.amount, 300);
+    });
+    test('a refund is money in', () {
+      expect(parse('Refund of PKR 2,000 processed to your account')!.isCredit, isTrue);
+    });
+    test('a split-bill app is still ignored', () {
+      expect(parse('You owe Rs 300', pkg: 'com.example.split', title: 'Trip'), isNull);
+    });
+  });
+
+  group('alerts that need a look', () {
+    bool missed(String body, {String pkg = 'invo8.meezan.mb', String title = 'Meezan'}) =>
+        looksLikeMissedTransaction(packageName: pkg, title: title, body: body);
+
+    test('a debit in a foreign currency has no readable amount', () {
+      expect(missed('Your card was debited USD 12.50 at AMAZON'), isTrue);
+    });
+    test('a normal transaction is not flagged, it is saved', () {
+      expect(missed('PKR 500 debited from A/C **4521'), isFalse);
+    });
+    test('OTP is never flagged', () => expect(missed('Your OTP for debit is 123456'), isFalse));
+    test('a failed payment is never flagged', () => expect(missed('Payment of USD 10 failed'), isFalse));
+    test('a bank promo with no money word is not flagged', () => expect(missed('Try our new app today'), isFalse));
+    test('chat apps are never flagged', () {
+      expect(missed('I sent you 500 yesterday', pkg: 'com.whatsapp', title: 'Ali'), isFalse);
+    });
+  });
+
+  group('skipped alerts', () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+    SkippedAlert alert(String id, {int? at}) => SkippedAlert(
+      id: id,
+      bank: 'Meezan',
+      text: 'debited USD 5',
+      timeMs: at ?? DateTime.now().millisecondsSinceEpoch,
+    );
+
+    test('adds, ignores repeats and removes', () async {
+      await SkippedAlerts.add(alert('a'));
+      await SkippedAlerts.add(alert('a'));
+      await SkippedAlerts.add(alert('b'));
+      expect((await SkippedAlerts.load()).map((e) => e.id), ['b', 'a']);
+      await SkippedAlerts.remove('a');
+      expect((await SkippedAlerts.load()).map((e) => e.id), ['b']);
+    });
+
+    test('forgets alerts older than 30 days', () async {
+      final old = DateTime.now().subtract(const Duration(days: 40)).millisecondsSinceEpoch;
+      await SkippedAlerts.add(alert('old', at: old));
+      expect(await SkippedAlerts.load(), isEmpty);
+    });
+
+    test('processing keeps an unreadable alert for review and still handles it', () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final handled = await processQueued([
+        QueuedNotification(
+          id: 'x',
+          packageName: 'invo8.meezan.mb',
+          title: 'Meezan',
+          body: 'Your card was debited USD 12.50 at AMAZON',
+          timeMs: DateTime.now().millisecondsSinceEpoch,
+        ),
+      ], db.expensesDao);
+      expect(handled, ['x']);
+      expect((await SkippedAlerts.load()).single.id, 'x');
+    });
+
+    test('an alert the user already ignored does not come back when re-delivered', () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final item = QueuedNotification(
+        id: 'ign',
+        packageName: 'invo8.meezan.mb',
+        title: 'Meezan',
+        body: 'Your card was debited USD 12.50 at AMAZON',
+        timeMs: DateTime.now().millisecondsSinceEpoch,
+      );
+      await processQueued([item], db.expensesDao);
+      expect((await SkippedAlerts.load()), hasLength(1));
+      // What the Ignore button does.
+      await NotificationCaptureService.markCaptured('ign');
+      await SkippedAlerts.remove('ign');
+      await processQueued([item], db.expensesDao);
+      expect(await SkippedAlerts.load(), isEmpty);
+    });
+
+    test('two same-amount payments from one bank app in a row are both saved', () async {
+      SharedPreferences.setMockInitialValues({});
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      const t = 1763900000000;
+      await processQueued([
+        const QueuedNotification(
+          id: '1',
+          packageName: 'invo8.meezan.mb',
+          title: 'Meezan',
+          body: 'PKR 500 debited at SHOP A',
+          timeMs: t,
+        ),
+        const QueuedNotification(
+          id: '2',
+          packageName: 'invo8.meezan.mb',
+          title: 'Meezan',
+          body: 'PKR 500 debited at SHOP B',
+          timeMs: t + 60000,
+        ),
+      ], db.expensesDao);
+      final rows = await (db.select(db.expenses)..where((e) => e.source.equals('bank'))).get();
+      expect(rows, hasLength(2));
     });
   });
 }

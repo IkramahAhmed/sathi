@@ -1251,5 +1251,19 @@
   },
   "udhaarSettleNote": "Settled",
   "udhaarPickContact": "Pick from your contacts",
-  "udhaarContactsOff": "Contacts are off. Type the name and number yourself, or allow contacts in your phone settings."
+  "udhaarContactsOff": "Contacts are off. Type the name and number yourself, or allow contacts in your phone settings.",
+  "bankSkippedBanner": "{count, plural, =1{1 bank alert could not be read} other{{count} bank alerts could not be read}}",
+  "@bankSkippedBanner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bankSkippedReview": "Review",
+  "bankSkippedTitle": "Alerts not added",
+  "bankSkippedHelp": "These looked like payments, but no amount could be read. Add them yourself, or ignore them.",
+  "bankSkippedAdd": "Add",
+  "bankSkippedIgnore": "Ignore",
+  "bankSkippedAmount": "Amount"
 }

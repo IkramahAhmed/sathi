@@ -7,6 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../storage/app_database.dart';
 import '../storage/daos.dart';
+import 'capture_memory.dart';
+import 'skipped_alerts.dart';
 
 const _channel = MethodChannel('com.ikramah.saathi/native');
 const _eventChannel = EventChannel('com.ikramah.saathi/notifications');
@@ -142,6 +144,7 @@ Future<List<String>> processQueued(
 }) async {
   final fmt = DateFormat('yyyy-MM-dd');
   final handled = <String>[];
+  var recent = await CaptureMemory.load();
   for (final item in items) {
     try {
       final tx = parseNotification(
@@ -150,21 +153,57 @@ Future<List<String>> processQueued(
         body: item.body,
         timeMs: item.timeMs,
       );
-      // Catch-up re-delivers whatever is still in the shade, possibly hours
-      // later, so the id check matters beyond the DB's 10-minute window.
-      if (tx != null && !await NotificationCaptureService.alreadyCaptured(item.id)) {
+      if (tx == null) {
+        // It looked like money but could not be read: keep it for the user to review.
+        // An alert the user already added or ignored is marked captured and stays gone.
+        if (!await NotificationCaptureService.alreadyCaptured(item.id) &&
+            looksLikeMissedTransaction(
+            packageName: item.packageName, title: item.title, body: item.body)) {
+          await SkippedAlerts.add(SkippedAlert(
+            id: item.id,
+            bank: _bankName(item.packageName, item.title),
+            text: item.body,
+            timeMs: item.timeMs,
+          ));
+        }
+      } else if (!await NotificationCaptureService.alreadyCaptured(item.id)) {
         final text = '${item.title} ${item.body}';
+        final hash = stableHash(text);
+        // Catch-up re-delivers whatever is still in the shade, possibly hours later,
+        // so the id check above matters beyond the short duplicate window below.
+        final duplicate = looksLikeDuplicate(
+          recent,
+          amount: tx.amount,
+          credit: tx.isCredit,
+          package: item.packageName,
+          textHash: hash,
+          timeMs: item.timeMs,
+        );
+        var saved = false;
         final category =
             tx.isCredit ? guessIncomeSource(text).name : guessExpenseCategory(text).name;
-        final saved = await dao.addIfNew(ExpensesCompanion.insert(
-          amount: tx.amount,
-          date: fmt.format(tx.timestamp),
-          type: Value(tx.isCredit ? 'income' : 'expense'),
-          category: category,
-          note: Value('${tx.bankName}: ${item.body}'),
-          source: const Value('bank'),
-          createdAt: tx.timestamp,
-        ));
+        if (!duplicate) {
+          saved = await dao.addIfNew(ExpensesCompanion.insert(
+            amount: tx.amount,
+            date: fmt.format(tx.timestamp),
+            type: Value(tx.isCredit ? 'income' : 'expense'),
+            category: category,
+            note: Value('${tx.bankName}: ${item.body}'),
+            source: const Value('bank'),
+            createdAt: tx.timestamp,
+          ));
+          recent = remember(
+            recent,
+            RecentCapture(
+              amount: tx.amount,
+              credit: tx.isCredit,
+              package: item.packageName,
+              textHash: hash,
+              timeMs: item.timeMs,
+            ),
+          );
+          await CaptureMemory.save(recent);
+        }
         await NotificationCaptureService.markCaptured(item.id);
         if (saved) onSaved?.call(tx, category);
       }
@@ -212,13 +251,14 @@ NotificationTransaction? parseNotification({
 
   final combined = '$title $body';
   final lower = combined.toLowerCase();
-  if (_isNotATransaction(lower)) return null;
+  final isBankApp = _pkgToBank.containsKey(packageName);
+  if (_isNotATransaction(lower, isBankApp: isBankApp)) return null;
   // Bank apps only notify about money, but other apps (SMS, email) also carry
   // promos and chats with amounts, so they must name an actual money movement.
-  if (!_pkgToBank.containsKey(packageName) && !_hasMoneyVerb(lower)) return null;
+  if (!isBankApp && !_hasMoneyVerb(lower)) return null;
 
   final amount = _extractAmount(combined);
-  if (amount == null || amount < 1) return null;
+  if (amount == null || amount <= 0) return null;
 
   final baseName = _bankName(packageName, title);
   final suffix = _extractAccountSuffix(body);
@@ -243,7 +283,8 @@ final _failedRe = RegExp(
 final _futureRe = RegExp(
     r'will be (?:debited|deducted|charged|credited)|\bis due\b|\bdue (?:on|date)\b|payment reminder|\bupcoming\b');
 // Bill-splitting summaries ("You owe PKR 350") are debts, not money movements.
-final _debtRe = RegExp(r'\byou owe\b|\bowes you\b|\btotal balance\b');
+// A bank's own alert never says this, so it is only applied to other apps.
+final _debtRe = RegExp(r'\byou owe\b|\bowes you\b');
 
 // Chat, social and debt-tracking apps: amounts there are conversation, not transactions.
 const _ignoredPackages = {
@@ -262,15 +303,35 @@ bool _hasMoneyVerb(String lower) =>
     _strongCreditRe.hasMatch(lower) ||
     _debitRe.hasMatch(lower) ||
     _creditRe.hasMatch(lower) ||
-    RegExp(r'\b(?:sent|transferred|transfer)\b').hasMatch(lower);
+    _otherMoneyWordRe.hasMatch(lower);
 
-bool _isNotATransaction(String lower) {
-  if (_debtRe.hasMatch(lower)) return true;
+final _otherMoneyWordRe = RegExp(
+    r'\b(?:sent|transferred|transfer|txn|transaction|top-?up|recharged?|payment)\b');
+
+bool _isNotATransaction(String lower, {required bool isBankApp}) {
+  if (!isBankApp && _debtRe.hasMatch(lower)) return true;
   if (_otpRe.hasMatch(lower)) return true;
   if (_futureRe.hasMatch(lower)) return true;
   // "Your failed transaction was reversed" is a real refund, so keep it.
   if (_failedRe.hasMatch(lower) && !_refundRe.hasMatch(lower)) return true;
   return false;
+}
+
+/// Whether an alert looks like money moved but [parseNotification] rejected it only
+/// because no amount could be read. Such alerts are shown to the user to add by hand.
+bool looksLikeMissedTransaction({
+  required String packageName,
+  required String title,
+  required String body,
+}) {
+  if (packageName == _ownPackage || _ignoredPackages.contains(packageName)) return false;
+  final combined = '$title $body';
+  final lower = combined.toLowerCase();
+  // OTPs, reminders, failed payments and debts are not missing transactions.
+  if (_isNotATransaction(lower, isBankApp: _pkgToBank.containsKey(packageName))) return false;
+  if (!_hasMoneyVerb(lower)) return false;
+  final amount = _extractAmount(combined);
+  return amount == null;
 }
 
 // ── Amount ────────────────────────────────────────────────────────────────────

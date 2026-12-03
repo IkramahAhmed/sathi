@@ -102,6 +102,22 @@ class TransactionNotificationService : NotificationListenerService() {
         val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: ""
         val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString() ?: ""
         val body = if (bigText.isNotEmpty()) bigText else text
+
+        // Some apps put the amount only in the extra lines of an inbox-style alert, with
+        // a short headline like "2 new messages" as the text. Each line is its own alert.
+        if (!body.any { it.isDigit() }) {
+            val lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+                ?.map { it.toString() }?.filter { it.isNotBlank() } ?: emptyList()
+            if (lines.isNotEmpty()) {
+                var added = false
+                for (line in lines) {
+                    if (!isBankNotification(pkg, title, line)) continue
+                    if (CaptureQueue.add(this, "${pkg}_${eventTime}_${line.hashCode()}", pkg, title, line, eventTime)) added = true
+                }
+                if (added) Log.d(TAG, "Transaction candidate from $pkg")
+                return added
+            }
+        }
         if (!isBankNotification(pkg, title, body)) return false
 
         // Never log notification text: it contains private messages, OTPs and balances.
@@ -181,8 +197,8 @@ class TransactionNotificationService : NotificationListenerService() {
         // "Rs 500", "PKR5,000", "2500/-" — a currency amount, not just the letters "rs".
         private val AMOUNT_RE = Regex("""\b(?:rs\.?|pkr)\s*\d|\d\s*/-""")
         private val TX_KEYWORDS = listOf(
-            "debited", "credited", "transferred", "withdrawn", "deposited",
-            "payment received", "payment sent",
+            "debit", "credit", "transferred", "withdraw", "deposit", "transaction", "txn",
+            "payment", "purchase", "received", "top-up", "topup", "recharge", "sent you",
         )
 
         /** Asks Android to reconnect the listener if it was dropped (e.g. after an update). */

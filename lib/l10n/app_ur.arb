@@ -968,5 +968,19 @@
   },
   "udhaarSettleNote": "حساب برابر",
   "udhaarPickContact": "اپنے رابطوں میں سے چنیں",
-  "udhaarContactsOff": "رابطے بند ہیں۔ نام اور نمبر خود لکھیں، یا فون کی سیٹنگز میں رابطوں کی اجازت دیں۔"
+  "udhaarContactsOff": "رابطے بند ہیں۔ نام اور نمبر خود لکھیں، یا فون کی سیٹنگز میں رابطوں کی اجازت دیں۔",
+  "bankSkippedBanner": "{count} بینک الرٹس پڑھے نہیں جا سکے",
+  "@bankSkippedBanner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bankSkippedReview": "دیکھیں",
+  "bankSkippedTitle": "شامل نہ ہونے والے الرٹس",
+  "bankSkippedHelp": "یہ ادائیگی لگ رہے تھے مگر رقم پڑھی نہیں جا سکی۔ خود شامل کریں یا چھوڑ دیں۔",
+  "bankSkippedAdd": "شامل کریں",
+  "bankSkippedIgnore": "چھوڑیں",
+  "bankSkippedAmount": "رقم"
 }

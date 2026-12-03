@@ -2207,4 +2207,28 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get udhaarContactsOff =>
       'رابطے بند ہیں۔ نام اور نمبر خود لکھیں، یا فون کی سیٹنگز میں رابطوں کی اجازت دیں۔';
+
+  @override
+  String bankSkippedBanner(int count) {
+    return '$count بینک الرٹس پڑھے نہیں جا سکے';
+  }
+
+  @override
+  String get bankSkippedReview => 'دیکھیں';
+
+  @override
+  String get bankSkippedTitle => 'شامل نہ ہونے والے الرٹس';
+
+  @override
+  String get bankSkippedHelp =>
+      'یہ ادائیگی لگ رہے تھے مگر رقم پڑھی نہیں جا سکی۔ خود شامل کریں یا چھوڑ دیں۔';
+
+  @override
+  String get bankSkippedAdd => 'شامل کریں';
+
+  @override
+  String get bankSkippedIgnore => 'چھوڑیں';
+
+  @override
+  String get bankSkippedAmount => 'رقم';
 }

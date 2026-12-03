@@ -951,5 +951,19 @@
   },
   "udhaarSettleNote": "Hisaab barabar",
   "udhaarPickContact": "Apne contacts mein se chunein",
-  "udhaarContactsOff": "Contacts band hain. Naam aur number khud likhein, ya phone settings mein contacts ki ijazat dein."
+  "udhaarContactsOff": "Contacts band hain. Naam aur number khud likhein, ya phone settings mein contacts ki ijazat dein.",
+  "bankSkippedBanner": "{count} bank alerts parhe nahi ja sake",
+  "@bankSkippedBanner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bankSkippedReview": "Dekhein",
+  "bankSkippedTitle": "Shamil na hone wale alerts",
+  "bankSkippedHelp": "Ye payment lag rahe thay magar raqam parhi nahi ja saki. Khud shamil karein ya chhor dein.",
+  "bankSkippedAdd": "Shamil karein",
+  "bankSkippedIgnore": "Chhor dein",
+  "bankSkippedAmount": "Raqam"
 }

@@ -19,6 +19,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../../app/providers.dart';
 import '../../../../core/pdf/pdf_generator.dart';
+import '../../../../core/services/skipped_alerts.dart';
 import '../../../../core/storage/app_database.dart';
 import '../../../../core/storage/receipt_store.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -28,6 +29,7 @@ import '../providers/khata_providers.dart';
 import '../../../../app/router.dart';
 import '../../background/recurring_check.dart';
 import 'add_expense_screen.dart';
+import '../widgets/skipped_alerts.dart';
 import 'budget_screen.dart';
 import 'recurring_screen.dart';
 import '../../../../core/widgets/blurred_bar.dart';
@@ -379,7 +381,8 @@ class _KhataScreenState extends ConsumerState<KhataScreen> {
           child: Column(
             children: [
               segmented,
-              if (_tab == _KhataTab.khata) ...headerChildren,
+              // The month navigator is shared; the filters below it are Khata-only.
+              if (_tab == _KhataTab.khata) ...headerChildren else headerChildren.first,
             ],
           ),
         ),
@@ -1257,6 +1260,19 @@ class _BankFeedState extends ConsumerState<_BankFeed> {
   String? _selectedBank;
   String _bankQuery = '';
   final _bankSearchCtrl = TextEditingController();
+  int _skippedCount = 0;
+  int _lastBankCount = -1;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSkipped();
+  }
+
+  Future<void> _loadSkipped() async {
+    final n = (await SkippedAlerts.load()).length;
+    if (mounted && n != _skippedCount) setState(() => _skippedCount = n);
+  }
 
   @override
   void dispose() {
@@ -1307,6 +1323,11 @@ class _BankFeedState extends ConsumerState<_BankFeed> {
       builder: (context, snap) {
         final all = snap.data ?? [];
         final filtered = _applyFilters(all);
+        // A new bank row usually means the drain just ran, so re-check the skipped list.
+        if (all.length != _lastBankCount) {
+          _lastBankCount = all.length;
+          WidgetsBinding.instance.addPostFrameCallback((_) => _loadSkipped());
+        }
 
         // Dynamic bank list from actual data
         final banks = all.map(_bankName).toSet().toList()..sort();
@@ -1322,6 +1343,15 @@ class _BankFeedState extends ConsumerState<_BankFeed> {
             SliverToBoxAdapter(
               child: Column(
                 children: [
+                  if (_skippedCount > 0)
+                    SkippedAlertsBanner(
+                      count: _skippedCount,
+                      onReview: () async {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        await showSkippedAlertsSheet(context);
+                        _loadSkipped();
+                      },
+                    ),
                   // ── Search bar ────────────────────────────────────────
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),

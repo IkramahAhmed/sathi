@@ -2208,6 +2208,36 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get udhaarContactsOff =>
       'Contacts are off. Type the name and number yourself, or allow contacts in your phone settings.';
+
+  @override
+  String bankSkippedBanner(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bank alerts could not be read',
+      one: '1 bank alert could not be read',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bankSkippedReview => 'Review';
+
+  @override
+  String get bankSkippedTitle => 'Alerts not added';
+
+  @override
+  String get bankSkippedHelp =>
+      'These looked like payments, but no amount could be read. Add them yourself, or ignore them.';
+
+  @override
+  String get bankSkippedAdd => 'Add';
+
+  @override
+  String get bankSkippedIgnore => 'Ignore';
+
+  @override
+  String get bankSkippedAmount => 'Amount';
 }
 
 /// The translations for English, as used in Pakistan (`en_PK`).
@@ -4383,4 +4413,28 @@ class AppLocalizationsEnPk extends AppLocalizationsEn {
   @override
   String get udhaarContactsOff =>
       'Contacts band hain. Naam aur number khud likhein, ya phone settings mein contacts ki ijazat dein.';
+
+  @override
+  String bankSkippedBanner(int count) {
+    return '$count bank alerts parhe nahi ja sake';
+  }
+
+  @override
+  String get bankSkippedReview => 'Dekhein';
+
+  @override
+  String get bankSkippedTitle => 'Shamil na hone wale alerts';
+
+  @override
+  String get bankSkippedHelp =>
+      'Ye payment lag rahe thay magar raqam parhi nahi ja saki. Khud shamil karein ya chhor dein.';
+
+  @override
+  String get bankSkippedAdd => 'Shamil karein';
+
+  @override
+  String get bankSkippedIgnore => 'Chhor dein';
+
+  @override
+  String get bankSkippedAmount => 'Raqam';
 }

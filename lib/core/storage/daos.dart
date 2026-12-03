@@ -295,29 +295,29 @@ class ExpensesDao extends DatabaseAccessor<AppDatabase> with _$ExpensesDaoMixin 
 
   Future<int> add(ExpensesCompanion entry) => into(expenses).insert(entry);
 
-  /// The same transaction often arrives twice — bank-app push and SMS — a few
-  /// seconds or minutes apart, with different sender names. So the key ignores
-  /// the bank and uses amount + direction within a short time window.
-  static const dedupWindow = Duration(minutes: 10);
-
-  Future<bool> isDuplicateBankTx(double amount, String type, DateTime at) async {
+  /// True if this exact bank capture is already stored. Alerts that look alike but
+  /// come from different apps are told apart before this, in the capture memory.
+  Future<bool> bankTxExists(double amount, String type, DateTime at, String note) async {
     final row = await (select(expenses)
           ..where((t) =>
               t.source.equals('bank') &
               t.amount.equals(amount) &
               t.type.equals(type) &
-              t.createdAt.isBetweenValues(at.subtract(dedupWindow), at.add(dedupWindow)))
+              t.createdAt.equals(at) &
+              t.note.equals(note))
           ..limit(1))
         .getSingleOrNull();
     return row != null;
   }
 
-  /// Inserts a bank auto-capture unless the same transaction was already saved.
+  /// Inserts a bank auto-capture unless the identical one is already saved (two
+  /// drains running at once can hand over the same alert).
   Future<bool> addIfNew(ExpensesCompanion entry) async {
-    final dup = await isDuplicateBankTx(
+    final dup = await bankTxExists(
       entry.amount.value,
       entry.type.present ? entry.type.value : 'expense',
       entry.createdAt.value,
+      entry.note.present ? entry.note.value : '',
     );
     if (dup) return false;
     await add(entry);

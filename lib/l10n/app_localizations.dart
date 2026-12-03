@@ -3998,6 +3998,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Contacts are off. Type the name and number yourself, or allow contacts in your phone settings.'**
   String get udhaarContactsOff;
+
+  /// No description provided for @bankSkippedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 bank alert could not be read} other{{count} bank alerts could not be read}}'**
+  String bankSkippedBanner(int count);
+
+  /// No description provided for @bankSkippedReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get bankSkippedReview;
+
+  /// No description provided for @bankSkippedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts not added'**
+  String get bankSkippedTitle;
+
+  /// No description provided for @bankSkippedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'These looked like payments, but no amount could be read. Add them yourself, or ignore them.'**
+  String get bankSkippedHelp;
+
+  /// No description provided for @bankSkippedAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get bankSkippedAdd;
+
+  /// No description provided for @bankSkippedIgnore.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore'**
+  String get bankSkippedIgnore;
+
+  /// No description provided for @bankSkippedAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get bankSkippedAmount;
 }
 
 class _AppLocalizationsDelegate
