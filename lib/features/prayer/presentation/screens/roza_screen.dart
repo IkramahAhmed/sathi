@@ -8,6 +8,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../tasks/data/task_reminders.dart';
 import '../../../../core/widgets/large_title_page.dart';
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/utils/text_format.dart';
 
 final _fastLogsProvider = StreamProvider<List<FastLog>>(
     (ref) => ref.watch(appDatabaseProvider).fastLogsDao.watchAll());
@@ -100,7 +101,7 @@ class _RozaScreenState extends ConsumerState<RozaScreen> {
               ),
               Expanded(
                 child: Text(
-                  DateFormat.yMMMM().format(_month),
+                  DateFormat.yMMMM(dateLocaleOf(context)).format(_month),
                   textAlign: TextAlign.center,
                   style: text.titleMedium,
                 ),

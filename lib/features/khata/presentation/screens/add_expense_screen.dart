@@ -26,6 +26,7 @@ import '../../../khata/background/budget_check.dart';
 import '../../../khata/background/recurring_check.dart';
 import '../../../khata/domain/entities/expense_category.dart';
 import '../../../khata/domain/entities/income_source.dart';
+import '../../../../core/utils/text_format.dart';
 
 /// A short label for a segmented control.
 class _SegLabel extends StatelessWidget {
@@ -238,7 +239,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final dateLabel = DateFormat.yMMMd().format(_date);
+    final dateLabel = DateFormat.yMMMd(dateLocaleOf(context)).format(_date);
 
     return Scaffold(
       appBar: AppBar(

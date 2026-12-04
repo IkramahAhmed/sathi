@@ -1,10 +1,10 @@
 import 'package:flutter/widgets.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/utils/tz_utils.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/entities/calc_method.dart';
 import '../domain/entities/prayer_name.dart';
+import '../../../core/utils/text_format.dart';
 
 /// Maps a settings locale tag (`en`, `ur`, `en_PK`) to a [Locale].
 Locale localeFromTag(String tag) => switch (tag) {
@@ -42,8 +42,11 @@ String highLatLabel(AppLocalizations l10n, HighLatitudeRule rule) => switch (rul
     };
 
 /// Wall-clock time such as `5:13 AM` for [instant] in [timezoneId].
-String formatClock(DateTime instant, String timezoneId, Locale locale) =>
-    DateFormat('h:mm a', dateLocale(locale)).format(toZoned(instant, timezoneId));
+String formatClock(DateTime instant, String timezoneId, Locale locale) {
+  final time = formatTime12(toZoned(instant, timezoneId));
+  // Urdu text runs right to left; keep the clock reading as "5:41 AM".
+  return locale.languageCode == 'ur' ? keepLtr(time) : time;
+}
 
 /// A short human duration: `1 h 05 min`, `23 min` or `40 s`.
 String humanDuration(AppLocalizations l10n, Duration d) {

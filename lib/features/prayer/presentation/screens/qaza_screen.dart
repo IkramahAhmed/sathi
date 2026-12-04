@@ -16,6 +16,7 @@ import '../providers/prayer_providers.dart';
 import '../providers/settings_controller.dart';
 import '../providers/tracker_providers.dart';
 import '../../../../core/widgets/large_title_page.dart';
+import '../../../../core/utils/text_format.dart';
 
 /// Missed prayers still to be made up.
 class QazaScreen extends ConsumerStatefulWidget {
@@ -215,7 +216,7 @@ class _QazaScreenState extends ConsumerState<QazaScreen> {
                   'madeUp' => l10n.qazaSourceMadeUp,
                   'auto' => l10n.qazaSourceAuto,
                   _ => l10n.qazaSourceAdded,
-                }} · ${DateFormat.MMMd(dateLocale(locale)).add_jm().format(h.at.toLocal())}',
+                }} · ${DateFormat.MMMd(dateLocale(locale)).format(h.at.toLocal())} ${formatTime12(h.at.toLocal())}',
               ),
             ),
         ],

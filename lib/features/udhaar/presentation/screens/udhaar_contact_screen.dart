@@ -21,6 +21,7 @@ import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/card_slice.dart';
 import '../../../../core/widgets/large_title_page.dart';
 import '../../domain/settle.dart';
+import '../../../../core/utils/text_format.dart';
 
 class UdhaarContactScreen extends ConsumerStatefulWidget {
   const UdhaarContactScreen({super.key, required this.contact});
@@ -457,7 +458,7 @@ class _EntryList extends StatelessWidget {
         final isGave = e.type == 'gave';
         final color = isGave ? AppTokens.of(context).positive : scheme.error;
         final sign = isGave ? '+' : '−';
-        final dateLabel = DateFormat('d MMM yyyy')
+        final dateLabel = DateFormat('d MMM yyyy', dateLocaleOf(context))
             .format(DateTime.parse(e.date));
 
         return CardSlice(
@@ -514,7 +515,7 @@ class _EntryList extends StatelessWidget {
                   if (e.note.isNotEmpty) e.note,
                   dateLabel,
                   if (e.dueDate != null)
-                    '${l10n.udhaarDueOn}: ${DateFormat('d MMM yyyy').format(DateTime.parse(e.dueDate!))}',
+                    '${l10n.udhaarDueOn}: ${DateFormat('d MMM yyyy', dateLocaleOf(context)).format(DateTime.parse(e.dueDate!))}',
                 ].join(' · '),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -799,7 +800,7 @@ class _AddEntrySheetState extends State<_AddEntrySheet> {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.calendar_today_outlined),
-            title: Text(DateFormat.yMMMd().format(_date)),
+            title: Text(DateFormat.yMMMd(dateLocaleOf(context)).format(_date)),
             trailing: TextButton(
               onPressed: _pickDate,
               child: Text(l10n.udhaarChangeDate),
@@ -811,7 +812,7 @@ class _AddEntrySheetState extends State<_AddEntrySheet> {
             title: Text(
               _due == null
                   ? l10n.udhaarNoDueDate
-                  : '${l10n.udhaarDueOn}: ${DateFormat.yMMMd().format(_due!)}',
+                  : '${l10n.udhaarDueOn}: ${DateFormat.yMMMd(dateLocaleOf(context)).format(_due!)}',
             ),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,

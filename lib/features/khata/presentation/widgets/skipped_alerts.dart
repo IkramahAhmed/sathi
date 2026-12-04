@@ -12,6 +12,7 @@ import '../../../../core/storage/app_database.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/quick_add.dart';
+import '../../../../core/utils/text_format.dart';
 
 /// "N bank alerts could not be read · Review" row shown above the Bank list.
 class SkippedAlertsBanner extends StatelessWidget {
@@ -159,7 +160,8 @@ class _SkippedAlertsSheetState extends ConsumerState<_SkippedAlertsSheet> {
     final theme = Theme.of(context);
     final alerts = _alerts;
     final bottom = MediaQuery.of(context).viewInsets.bottom;
-    final dateFmt = DateFormat('d MMM, h:mm a');
+    final dateLocale = dateLocaleOf(context);
+    String when(DateTime t) => '${DateFormat('d MMM', dateLocale).format(t)}, ${formatTime12(t)}';
 
     // Nothing left to review: close by itself.
     // Only once: the sheet rebuilds while it slides away, and a second pop would
@@ -198,9 +200,7 @@ class _SkippedAlertsSheetState extends ConsumerState<_SkippedAlertsSheet> {
               for (final a in alerts) ...[
                 _AlertCard(
                   alert: a,
-                  when: dateFmt.format(
-                    DateTime.fromMillisecondsSinceEpoch(a.timeMs),
-                  ),
+                  when: when(DateTime.fromMillisecondsSinceEpoch(a.timeMs)),
                   controller: _amounts.putIfAbsent(
                     a.id,
                     TextEditingController.new,

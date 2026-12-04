@@ -9,6 +9,7 @@ import '../../../../core/storage/app_database.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../tasks/data/task_reminders.dart';
 import '../../../../core/widgets/large_title_page.dart';
+import '../../../../core/utils/text_format.dart';
 
 final _goalsProvider = StreamProvider<List<SavingsGoal>>(
     (ref) => ref.watch(appDatabaseProvider).savingsGoalsDao.watchAll());
@@ -90,7 +91,7 @@ class GoalsScreen extends ConsumerWidget {
                             Text(
                               l10n.goalPerMonth(
                                 fmt.format(perMonth.ceil()),
-                                DateFormat.yMMM().format(DateTime.parse(g.deadline!)),
+                                DateFormat.yMMM(dateLocaleOf(context)).format(DateTime.parse(g.deadline!)),
                               ),
                               style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
                             ),
@@ -224,7 +225,7 @@ class GoalsScreen extends ConsumerWidget {
                 leading: const Icon(Icons.event_outlined),
                 title: Text(deadline == null
                     ? l10n.goalDeadline
-                    : DateFormat.yMMMd().format(deadline!)),
+                    : DateFormat.yMMMd(dateLocaleOf(context)).format(deadline!)),
                 trailing: deadline == null
                     ? null
                     : IconButton(

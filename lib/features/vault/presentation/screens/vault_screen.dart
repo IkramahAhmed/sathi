@@ -14,6 +14,7 @@ import '../../../udhaar/presentation/screens/udhaar_contact_screen.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../core/widgets/large_title_page.dart';
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/utils/text_format.dart';
 
 class VaultScreen extends ConsumerStatefulWidget {
   const VaultScreen({super.key});
@@ -284,7 +285,7 @@ class _VaultExpensesTab extends ConsumerWidget {
                     : cat!.iconWidget(size: 20, color: color),
               ),
               title: Text(
-                '$sign Rs ${fmt.format(e.amount)}',
+                keepLtr('$sign Rs ${fmt.format(e.amount)}'),
                 style: text.bodyLarge
                     ?.copyWith(fontWeight: FontWeight.w700, color: color),
               ),

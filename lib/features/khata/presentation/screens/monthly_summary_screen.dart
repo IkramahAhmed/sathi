@@ -8,6 +8,7 @@ import '../../domain/month_trend.dart';
 import '../providers/khata_providers.dart';
 import '../../../../core/widgets/large_title_page.dart';
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/utils/text_format.dart';
 
 class MonthlySummaryScreen extends ConsumerStatefulWidget {
   const MonthlySummaryScreen({super.key});
@@ -32,7 +33,7 @@ class _MonthlySummaryScreenState extends ConsumerState<MonthlySummaryScreen> {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final monthLabel = DateFormat('MMMM yyyy').format(_month);
+    final monthLabel = DateFormat('MMMM yyyy', dateLocaleOf(context)).format(_month);
     final fmt = NumberFormat('#,##0', 'en');
 
     final expensesAsync = ref.watch(monthSpendingProvider((_month.year, _month.month)));

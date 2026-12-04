@@ -27,6 +27,7 @@ import '../../../tasks/presentation/bill_prompt.dart';
 import '../../../tasks/presentation/task_providers.dart';
 import '../../../udhaar/domain/dues.dart';
 import '../../../../core/widgets/blurred_bar.dart' show TabBarInset;
+import '../../../../core/utils/text_format.dart';
 
 // ── Data ──────────────────────────────────────────────────────────────────────
 
@@ -815,7 +816,7 @@ class _ComingUpCard extends ConsumerWidget {
                         .resolve(r.category)
                         .label(l10n),
               fmt.format(r.amount),
-              DateFormat.MMMd().format(DateTime.parse(r.nextDue)),
+              DateFormat.MMMd(dateLocaleOf(context)).format(DateTime.parse(r.nextDue)),
             ),
           ),
         ),

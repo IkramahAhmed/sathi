@@ -28,6 +28,7 @@ import 'package:flutter/cupertino.dart' show CupertinoSlidingSegmentedControl;
 import '../../../../core/widgets/large_title_page.dart';
 import '../../../../core/widgets/grouped_list.dart';
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/utils/text_format.dart';
 
 const List<int> _reminderChoices = [0, 5, 10, 15, 20, 30];
 
@@ -631,7 +632,7 @@ class _DataBackupSection extends ConsumerWidget {
           title: Text(l10n.backupAuto),
           subtitle: Text(lastAuto == null
               ? l10n.backupAutoNone
-              : l10n.backupAutoSub(DateFormat('d MMM yyyy').format(DateTime.fromMillisecondsSinceEpoch(lastAuto)))),
+              : l10n.backupAutoSub(DateFormat('d MMM yyyy', dateLocaleOf(context)).format(DateTime.fromMillisecondsSinceEpoch(lastAuto)))),
           onTap: () => _pickAutoBackup(context, ref),
         ),
       ],

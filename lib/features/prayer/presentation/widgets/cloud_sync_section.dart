@@ -8,6 +8,7 @@ import '../l10n_helpers.dart';
 import '../providers/sync_controller.dart';
 import '../../../../core/widgets/grouped_list.dart';
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/utils/text_format.dart';
 
 /// The "Cloud backup" block in Settings.
 class CloudSyncSection extends ConsumerStatefulWidget {
@@ -36,7 +37,8 @@ class _CloudSyncSectionState extends ConsumerState<CloudSyncSection> {
     } else if (status.problem != null) {
       parts.add(_problemText(l10n, status.problem!));
     } else if (status.lastSyncAt != null) {
-      final time = DateFormat('d MMM, h:mm a', dateLocale(locale)).format(status.lastSyncAt!.toLocal());
+      final synced = status.lastSyncAt!.toLocal();
+      final time = '${DateFormat('d MMM', dateLocale(locale)).format(synced)}, ${formatTime12(synced)}';
       parts.add(l10n.syncLastSynced(time));
     } else {
       parts.add(l10n.syncNever);

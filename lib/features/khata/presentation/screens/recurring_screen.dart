@@ -11,6 +11,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../core/widgets/large_title_page.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/card_slice.dart';
+import '../../../../core/utils/text_format.dart';
 
 class RecurringScreen extends ConsumerWidget {
   const RecurringScreen({super.key});
@@ -120,7 +121,7 @@ class _RecurringTile extends StatelessWidget {
         builder: (ctx) => AlertDialog(
           title: Text(AppLocalizations.of(context).recurringStopQ),
           content: Text(
-              '$sign Rs ${fmt.format(item.amount)} · $label\n${AppLocalizations.of(context).recurringStopNote}'),
+              '${keepLtr('$sign Rs ${fmt.format(item.amount)}')} · $label\n${AppLocalizations.of(context).recurringStopNote}'),
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(ctx, false),

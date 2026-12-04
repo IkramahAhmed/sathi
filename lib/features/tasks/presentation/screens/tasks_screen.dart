@@ -26,6 +26,7 @@ import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/blurred_bar.dart';
 import '../../../../core/widgets/card_slice.dart';
 import '../../../../core/widgets/large_title_page.dart';
+import '../../../../core/utils/text_format.dart';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -567,7 +568,7 @@ class _TaskTile extends ConsumerWidget {
     if (task.dueDate != null) {
       final d = DateTime.tryParse(task.dueDate!);
       if (d != null) {
-        subtitle = DateFormat('EEE, d MMM').format(d);
+        subtitle = DateFormat('EEE, d MMM', dateLocaleOf(context)).format(d);
         if (task.dueTime != null) subtitle += '  ${task.dueTime}';
         final anchor = PrayerName.values.where((p) => p.name == task.prayerAnchor).firstOrNull;
         if (anchor != null) {
@@ -918,7 +919,7 @@ class _TaskDialogState extends ConsumerState<_TaskDialog> {
               leading: const Icon(Icons.calendar_today_outlined),
               title: Text(_dueDate == null
                   ? AppLocalizations.of(context).taskNoDueDate
-                  : DateFormat('EEE, d MMM yyyy').format(_dueDate!)),
+                  : DateFormat('EEE, d MMM yyyy', dateLocaleOf(context)).format(_dueDate!)),
               trailing: _dueDate != null
                   ? IconButton(
                       icon: const Icon(Icons.close, size: 18),

@@ -36,6 +36,7 @@ import '../../../../core/widgets/blurred_bar.dart';
 import '../../../../core/widgets/card_slice.dart';
 import '../../../../core/widgets/large_title_page.dart';
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/utils/text_format.dart';
 
 class KhataScreen extends ConsumerStatefulWidget {
   const KhataScreen({super.key});
@@ -191,7 +192,7 @@ class _KhataScreenState extends ConsumerState<KhataScreen> {
     final l10n = AppLocalizations.of(context);
     final now = DateTime.now();
     final month = _month ?? DateTime(now.year, now.month);
-    final monthLabel = DateFormat.yMMMM().format(month);
+    final monthLabel = DateFormat.yMMMM(dateLocaleOf(context)).format(month);
     final expensesAsync = ref.watch(
       monthExpensesProvider((month.year, month.month)),
     );
@@ -529,7 +530,7 @@ class _SummaryCard extends StatelessWidget {
               textBaseline: TextBaseline.alphabetic,
               children: [
                 Text(
-                  '${isPositive ? '+' : ''}Rs ${fmt.format(net)}',
+                  keepLtr('${isPositive ? '+' : ''}Rs ${fmt.format(net)}'),
                   style: text.headlineSmall?.copyWith(
                     color: netColor,
                     fontWeight: FontWeight.w700,
@@ -933,7 +934,7 @@ class _ExpenseList extends StatelessWidget {
           dayLabel = l10n.khataYesterday;
         } else {
           final parsed = DateTime.tryParse(date) ?? DateTime.now();
-          dayLabel = DateFormat('EEE, d MMM').format(parsed);
+          dayLabel = DateFormat('EEE, d MMM', dateLocaleOf(context)).format(parsed);
         }
 
         return Column(
@@ -1168,7 +1169,7 @@ class _ExpenseTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    isIncome ? '+Rs $formatted' : 'Rs $formatted',
+                    keepLtr(isIncome ? '+Rs $formatted' : 'Rs $formatted'),
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                       color: isIncome ? AppTokens.of(context).positive : null,
@@ -1503,7 +1504,7 @@ class _BankFeedState extends ConsumerState<_BankFeed> {
                                 AppLocalizations.of(context).entryDelete,
                               ),
                               content: Text(
-                                '$sign Rs ${fmt.format(e.amount)} — $bank',
+                                '${keepLtr('$sign Rs ${fmt.format(e.amount)}')} — $bank',
                               ),
                               actions: [
                                 CupertinoDialogAction(
@@ -1555,7 +1556,7 @@ class _BankFeedState extends ConsumerState<_BankFeed> {
                             ),
                           ),
                           title: Text(
-                            '$sign Rs ${fmt.format(e.amount)}',
+                            keepLtr('$sign Rs ${fmt.format(e.amount)}'),
                             style: text.bodyLarge?.copyWith(
                               fontWeight: FontWeight.w700,
                               color: color,
