@@ -198,7 +198,8 @@ class TransactionNotificationService : NotificationListenerService() {
         private val AMOUNT_RE = Regex("""\b(?:rs\.?|pkr)\s*\d|\d\s*/-""")
         private val TX_KEYWORDS = listOf(
             "debit", "credit", "transferred", "withdraw", "deposit", "transaction", "txn",
-            "payment", "purchase", "received", "top-up", "topup", "recharge", "sent you",
+            "purchase", "payment received", "payment sent", "top-up", "topup", "recharge",
+            "sent you",
         )
 
         /** Asks Android to reconnect the listener if it was dropped (e.g. after an update). */

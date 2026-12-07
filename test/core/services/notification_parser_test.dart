@@ -391,6 +391,47 @@ void main() {
     });
   });
 
+  group('promo emails', () {
+    const promo =
+        'Your hosting free trial ends soon. Your free trial expires in 7 days. '
+        'Renewal price: 2599.00 PKR for 1 month(s) (plus tax). Cancelling before renewal will affect '
+        'your services: your website(s) will go offline, search engine rankings could drop, associated '
+        'email mailboxes will not send or receive emails. Have any questions? Just reply to this email. '
+        'You have received this email because you are registered at Hostinger, to ensure the '
+        'implementation of our Terms of Service and (or) for other legitimate matters.';
+
+    test('a long newsletter from an email app is not a transaction', () {
+      expect(
+        parseNotification(packageName: 'com.google.android.gm', title: 'Hostinger', body: promo, timeMs: 1),
+        isNull,
+      );
+    });
+    test('and it is not offered for review either', () {
+      expect(
+        looksLikeMissedTransaction(packageName: 'com.google.android.gm', title: 'Hostinger', body: promo),
+        isFalse,
+      );
+    });
+    test('a short renewal reminder is not a transaction', () {
+      for (final body in [
+        'Your free trial ends soon. Renewal price: 2599.00 PKR',
+        'Your plan will renew automatically on 14 Dec for PKR 2,599',
+        'Your subscription renews in 3 days. PKR 1,500 will be charged',
+      ]) {
+        expect(parse(body, pkg: 'com.google.android.gm', title: 'Hostinger'), isNull, reason: body);
+      }
+    });
+    test('a real renewal charge is still a transaction', () {
+      expect(parse('Your subscription was renewed. PKR 1,500 charged to your card', title: 'Netflix')!.amount, 1500);
+    });
+    test('a short SMS alert from a non-bank app still works', () {
+      expect(
+        parse('PKR 1,200 received from Ali', pkg: 'com.google.android.apps.messaging', title: 'MEEZAN')!.amount,
+        1200,
+      );
+    });
+  });
+
   group('alerts that need a look', () {
     bool missed(String body, {String pkg = 'invo8.meezan.mb', String title = 'Meezan'}) =>
         looksLikeMissedTransaction(packageName: pkg, title: title, body: body);
@@ -404,6 +445,28 @@ void main() {
     test('OTP is never flagged', () => expect(missed('Your OTP for debit is 123456'), isFalse));
     test('a failed payment is never flagged', () => expect(missed('Payment of USD 10 failed'), isFalse));
     test('a bank promo with no money word is not flagged', () => expect(missed('Try our new app today'), isFalse));
+    test('an email that merely says "received" is never flagged', () {
+      expect(
+        missed(
+          'macOS received this profile info. You shared some data on December 4 at 7:46 PM',
+          pkg: 'com.google.android.gm',
+          title: 'Google',
+        ),
+        isFalse,
+      );
+    });
+    test('a foreign-currency debit from an unknown app is flagged', () {
+      expect(
+        missed('Your card was debited USD 12.50 at AMAZON', pkg: 'com.google.android.apps.messaging', title: 'HBL'),
+        isTrue,
+      );
+    });
+    test('a bank-app alert with digits but no rupee amount is flagged', () {
+      expect(missed('Your account was debited 12.50 at AMAZON'), isTrue);
+    });
+    test('a bank-app alert with no digits at all is not flagged', () {
+      expect(missed('Your account has been debited'), isFalse);
+    });
     test('chat apps are never flagged', () {
       expect(missed('I sent you 500 yesterday', pkg: 'com.whatsapp', title: 'Ali'), isFalse);
     });

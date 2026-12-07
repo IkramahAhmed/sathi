@@ -240,6 +240,10 @@ class NotificationTransaction {
 
 const _ownPackage = 'com.ikramah.saathi';
 
+// A bank or wallet alert is one or two lines. Anything much longer from a non-bank app
+// is a newsletter or promo email ("trial ends soon, renewal price PKR 2599"), not money moving.
+const _maxOtherAppLength = 400;
+
 /// Parse a raw notification into a transaction (or null if not a transaction).
 NotificationTransaction? parseNotification({
   required String packageName,
@@ -255,7 +259,7 @@ NotificationTransaction? parseNotification({
   if (_isNotATransaction(lower, isBankApp: isBankApp)) return null;
   // Bank apps only notify about money, but other apps (SMS, email) also carry
   // promos and chats with amounts, so they must name an actual money movement.
-  if (!isBankApp && !_hasMoneyVerb(lower)) return null;
+  if (!isBankApp && (combined.length > _maxOtherAppLength || !_hasMoneyVerb(lower))) return null;
 
   final amount = _extractAmount(combined);
   if (amount == null || amount <= 0) return null;
@@ -281,7 +285,8 @@ final _otpRe = RegExp(r'\botp\b|one[- ]time (?:password|pin|code)|verification c
 final _failedRe = RegExp(
     r'\b(?:failed|unsuccessful|declined|rejected|could not be processed|insufficient (?:funds|balance))\b');
 final _futureRe = RegExp(
-    r'will be (?:debited|deducted|charged|credited)|\bis due\b|\bdue (?:on|date)\b|payment reminder|\bupcoming\b');
+    r'will be (?:debited|deducted|charged|credited)|\bis due\b|\bdue (?:on|date)\b|payment reminder|\bupcoming\b|'
+    r'will (?:auto-?)?renew|\brenews? (?:on|in|automatically)\b|free trial|trial (?:ends|expires)|renewal (?:price|date|reminder)|expires in \d');
 // Bill-splitting summaries ("You owe PKR 350") are debts, not money movements.
 // A bank's own alert never says this, so it is only applied to other apps.
 final _debtRe = RegExp(r'\byou owe\b|\bowes you\b');
@@ -317,8 +322,19 @@ bool _isNotATransaction(String lower, {required bool isBankApp}) {
   return false;
 }
 
+// An amount in another currency ("USD 12.50", "$9.99", "20 EUR"): real money, but not one
+// the parser can add to a rupee list.
+final _foreignAmountRe = RegExp(
+  r'(?:\b(?:usd|eur|gbp|aed|sar|cad|aud|inr|cny)\b|[\$€£¥])\s*\d|\d\s*(?:usd|eur|gbp|aed|sar|cad|aud|inr|cny)\b',
+  caseSensitive: false,
+);
+
 /// Whether an alert looks like money moved but [parseNotification] rejected it only
-/// because no amount could be read. Such alerts are shown to the user to add by hand.
+/// because no rupee amount could be read. Such alerts are shown to the user to add by hand.
+///
+/// It must be clearly about money: a foreign-currency amount, or any digits in an alert
+/// from a known bank app. Email, chat and promo notifications that merely say "received"
+/// are not shown, so the list stays short and no private text is kept.
 bool looksLikeMissedTransaction({
   required String packageName,
   required String title,
@@ -327,11 +343,13 @@ bool looksLikeMissedTransaction({
   if (packageName == _ownPackage || _ignoredPackages.contains(packageName)) return false;
   final combined = '$title $body';
   final lower = combined.toLowerCase();
+  final isBankApp = _pkgToBank.containsKey(packageName);
   // OTPs, reminders, failed payments and debts are not missing transactions.
-  if (_isNotATransaction(lower, isBankApp: _pkgToBank.containsKey(packageName))) return false;
+  if (_isNotATransaction(lower, isBankApp: isBankApp)) return false;
+  if (!isBankApp && combined.length > _maxOtherAppLength) return false;
   if (!_hasMoneyVerb(lower)) return false;
-  final amount = _extractAmount(combined);
-  return amount == null;
+  if (_extractAmount(combined) != null) return false;
+  return _foreignAmountRe.hasMatch(lower) || (isBankApp && RegExp(r'\d').hasMatch(combined));
 }
 
 // ── Amount ────────────────────────────────────────────────────────────────────

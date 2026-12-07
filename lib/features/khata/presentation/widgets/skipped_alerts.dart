@@ -256,7 +256,12 @@ class _AlertCard extends StatelessWidget {
           children: [
             Text('${alert.bank} · $when', style: theme.textTheme.labelMedium),
             const SizedBox(height: 4),
-            Text(alert.text, style: theme.textTheme.bodyMedium),
+            Text(
+              alert.text,
+              maxLines: 6,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyMedium,
+            ),
             const SizedBox(height: 10),
             Row(
               children: [
