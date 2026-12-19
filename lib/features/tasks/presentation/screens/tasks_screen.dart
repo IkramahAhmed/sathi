@@ -1,3 +1,4 @@
+import 'repeating_tasks_screen.dart';
 import 'dart:async';
 
 import 'package:drift/drift.dart' show Value;
@@ -179,6 +180,9 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     );
 
     final l10n = AppLocalizations.of(context);
+    void openRepeating() => Navigator.of(context, rootNavigator: true).push(
+          MaterialPageRoute<void>(builder: (_) => const RepeatingTasksScreen()),
+        );
     final segmented = Padding(
       padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
       child: SizedBox(
@@ -218,12 +222,30 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
 
     return LargeTitleScaffold(
       title: l10n.navTasks,
-      trailing: IosBarButton(
-        icon: CupertinoIcons.add,
-        tooltip: l10n.taskNew,
-        onPressed: () => _showAddEditDialog(context, ref),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IosBarButton(
+            key: const ValueKey('repeating-tasks'),
+            icon: CupertinoIcons.calendar,
+            tooltip: l10n.repeatingTitle,
+            onPressed: openRepeating,
+          ),
+          IosBarButton(
+            icon: CupertinoIcons.add,
+            tooltip: l10n.taskNew,
+            onPressed: () => _showAddEditDialog(context, ref),
+          ),
+        ],
       ),
-      body: Column(children: [listChips, segmented, Expanded(child: body)]),
+      body: Column(
+        children: [
+          listChips,
+          RepeatingNudge(onOpen: openRepeating),
+          segmented,
+          Expanded(child: body),
+        ],
+      ),
     );
   }
 

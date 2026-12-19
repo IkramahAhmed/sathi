@@ -982,5 +982,123 @@
   "bankSkippedHelp": "یہ ادائیگی لگ رہے تھے مگر رقم پڑھی نہیں جا سکی۔ خود شامل کریں یا چھوڑ دیں۔",
   "bankSkippedAdd": "شامل کریں",
   "bankSkippedIgnore": "چھوڑیں",
-  "bankSkippedAmount": "رقم"
+  "bankSkippedAmount": "رقم",
+  "udhaarWaRecent": "حالیہ اندراجات:",
+  "udhaarWaGave": "{date}: Rs. {amount} دیے",
+  "@udhaarWaGave": {
+    "placeholders": {
+      "date": { "type": "String" },
+      "amount": { "type": "String" }
+    }
+  },
+  "udhaarWaReceived": "{date}: Rs. {amount} واپس ملے",
+  "@udhaarWaReceived": {
+    "placeholders": {
+      "date": { "type": "String" },
+      "amount": { "type": "String" }
+    }
+  },
+  "udhaarWaPayTo": "ادائیگی یہاں بھیجیں:",
+  "payInfoTitle": "مجھے ادائیگی کیسے کریں",
+  "payInfoEmpty": "سیٹ نہیں۔ جب کسی نے پیسے دینے ہوں تو واٹس ایپ یاد دہانی میں شامل ہو جاتا ہے۔",
+  "payInfoHint": "راست آئی ڈی، جیز کیش / ایزی پیسہ نمبر یا IBAN",
+  "payInfoDialogTitle": "ادائیگی کی تفصیل",
+  "bankSpentLabel": "خرچ",
+  "bankReceivedLabel": "موصول",
+  "bankPrevMonth": "پچھلا مہینہ",
+  "bankStatementTitle": "بینک اسٹیٹمنٹ",
+  "bankStatementHelp": "مدت چنیں۔ اس فون پر ساتھی نے جو بینک الرٹس پکڑے ان سے PDF بنتی ہے۔",
+  "bankStmt1": "اس مہینے",
+  "bankStmt3": "پچھلے 3 مہینے",
+  "bankStmt6": "پچھلے 6 مہینے",
+  "bankStmt12": "پچھلے 12 مہینے (1 سال)",
+  "bankStmtCustom": "تاریخیں چنیں",
+  "bankStmtEmpty": "اس مدت میں کوئی بینک ٹرانزیکشن نہیں۔",
+  "bankStmtBank": "صرف {bank}",
+  "@bankStmtBank": {
+    "placeholders": {
+      "bank": { "type": "String" }
+    }
+  },
+  "trackerPrevMonth": "پچھلا مہینہ",
+  "trackerNextMonth": "اگلا مہینہ",
+  "missedDaysTitle": "چھوٹے ہوئے دن",
+  "missedDaysMonth": "پورا مہینہ",
+  "udhaarLastGave": "آخری: {date} · Rs. {amount} دیے",
+  "@udhaarLastGave": {
+    "placeholders": {
+      "date": { "type": "String" },
+      "amount": { "type": "String" }
+    }
+  },
+  "udhaarLastReceived": "آخری: {date} · Rs. {amount} واپس ملے",
+  "@udhaarLastReceived": {
+    "placeholders": {
+      "date": { "type": "String" },
+      "amount": { "type": "String" }
+    }
+  },
+  "repeatingTitle": "دہرائے جانے والے ٹاسکس",
+  "repeatingEmpty": "ابھی کوئی دہرایا جانے والا ٹاسک نہیں۔ ٹاسک کو روزانہ، ہفتہ وار یا ماہانہ کر دیں تو یہاں نظر آئے گا۔",
+  "repeatingForgot": "ٹک نہیں ہوا",
+  "repeatingNudge": "دہرائے جانے والے ٹاسکس میں {count} دن ٹک نہیں ہوئے",
+  "@repeatingNudge": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "budgetSpentLine": "اس مہینے {thisMonth} · پچھلے مہینے {lastMonth}",
+  "@budgetSpentLine": {
+    "placeholders": {
+      "thisMonth": { "type": "String" },
+      "lastMonth": { "type": "String" }
+    }
+  },
+  "budgetOver": "بجٹ سے {amount} زیادہ",
+  "@budgetOver": {
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  },
+  "trackerLegendComplete": "پانچوں",
+  "trackerLegendPartial": "کچھ",
+  "trackerLegendNone": "کوئی نہیں",
+  "trackerLegendPaused": "رکا ہوا",
+  "locationDeniedForever": "ساتھی کے لیے لوکیشن بند ہے۔ فون کی سیٹنگز میں اجازت دیں، یا شہر چنیں۔",
+  "locationDenied": "آپ کا شہر ڈھونڈنے کے لیے ساتھی کو لوکیشن کی اجازت چاہیے۔ اجازت دیں، یا شہر چنیں۔",
+  "locationServiceOff": "اس فون پر لوکیشن بند ہے۔ اسے آن کریں، یا شہر چنیں۔",
+  "openSettings": "سیٹنگز کھولیں",
+  "quickLedgerGave": "{name} کو Rs {amount} دیے",
+  "@quickLedgerGave": {
+    "placeholders": { "amount": { "type": "String" }, "name": { "type": "String" } }
+  },
+  "quickLedgerGot": "{name} سے Rs {amount} لیے",
+  "@quickLedgerGot": {
+    "placeholders": { "amount": { "type": "String" }, "name": { "type": "String" } }
+  },
+  "quickLedgerNew": "نیا شخص — ادھار میں شامل ہوگا",
+  "quickLedgerPick": "کون سا {name}؟",
+  "@quickLedgerPick": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "quickLedgerNeedPick": "پہلے چنیں کون سا {name}",
+  "@quickLedgerNeedPick": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "quickLedgerSaved": "ادھار میں محفوظ ہو گیا · {line}",
+  "@quickLedgerSaved": {
+    "placeholders": { "line": { "type": "String" } }
+  },
+  "shareTitle": "ساتھی میں شامل کریں",
+  "shareTextLabel": "شیئر کیا گیا متن — آپ بدل سکتے ہیں",
+  "shareNoAmount": "رقم نہیں ملی۔ متن میں رقم لکھیں، جیسے 430 Ali کو دیے۔",
+  "shareBankSpent": "بینک الرٹ · Rs {amount} خرچ · {bank}",
+  "@shareBankSpent": {
+    "placeholders": { "amount": { "type": "String" }, "bank": { "type": "String" } }
+  },
+  "shareBankGot": "بینک الرٹ · Rs {amount} موصول · {bank}",
+  "@shareBankGot": {
+    "placeholders": { "amount": { "type": "String" }, "bank": { "type": "String" } }
+  },
+  "shareSaved": "محفوظ ہو گیا"
 }

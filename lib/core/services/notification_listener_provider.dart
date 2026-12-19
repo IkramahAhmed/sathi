@@ -9,7 +9,6 @@ import '../../app/providers.dart';
 import '../notifications/local_notification_scheduler.dart';
 import '../notifications/notification_channels.dart';
 import '../storage/app_database.dart';
-import '../../features/khata/background/budget_check.dart';
 import 'notification_capture_service.dart';
 
 part 'notification_listener_provider.g.dart';
@@ -38,18 +37,10 @@ Future<void> _drainOnce(AppDatabase db) async {
   final items = await NotificationCaptureService.peekQueue();
   if (items.isEmpty) return;
   final saved = <NotificationTransaction>[];
-  final handled = await processQueued(items, db.expensesDao, onSaved: (tx, category) {
-    saved.add(tx);
-    if (!tx.isCredit) {
-      final ym = DateFormat('yyyy-MM').format(tx.timestamp);
-      unawaited(checkBudgetAndNotify(
-        db: db,
-        yearMonth: ym,
-        categoryKey: category,
-        addedAmount: tx.amount,
-      ));
-    }
-  });
+  // Bank transactions do not count towards budgets (budgets follow the user's own entries),
+  // so saving one never triggers a budget alert. Before, it compared a bank amount with a
+  // total that did not include it and could fire a false "80% used" alert.
+  final handled = await processQueued(items, db.expensesDao, onSaved: (tx, category) => saved.add(tx));
   await NotificationCaptureService.ackQueue(handled);
   await _announceSaved(saved);
 }

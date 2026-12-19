@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../app/providers.dart';
 import '../../../../core/storage/app_database.dart';
+import '../../../../core/utils/text_format.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/overdue.dart';
 import 'udhaar_contact_screen.dart';
@@ -84,6 +85,11 @@ class _UdhaarListScreenState extends ConsumerState<UdhaarListScreen> {
           for (final e in entries) {
             balances[e.contactId] =
                 (balances[e.contactId] ?? 0) + (e.type == 'gave' ? e.amount : -e.amount);
+          }
+          final lastEntry = <int, UdhaarEntry>{};
+          for (final e in entries) {
+            final cur = lastEntry[e.contactId];
+            if (cur == null || e.createdAt.isAfter(cur.createdAt)) lastEntry[e.contactId] = e;
           }
           final allOverdue = overdueByContact(entries);
           return StreamBuilder<List<UdhaarContact>>(
@@ -192,6 +198,7 @@ class _UdhaarListScreenState extends ConsumerState<UdhaarListScreen> {
                         contact: rows[i],
                         balance: balances[rows[i].id] ?? 0,
                         late: overdue.containsKey(rows[i].id),
+                        last: lastEntry[rows[i].id],
                         l10n: l10n,
                         scheme: scheme,
                         onTap: () => Navigator.of(context, rootNavigator: true).push(
@@ -332,6 +339,7 @@ class _ContactTile extends StatelessWidget {
     required this.contact,
     required this.balance,
     required this.late,
+    required this.last,
     required this.l10n,
     required this.scheme,
     required this.onTap,
@@ -341,6 +349,9 @@ class _ContactTile extends StatelessWidget {
   final UdhaarContact contact;
   final double balance;
   final bool late;
+
+  /// The entry recorded most recently for this contact, or null if there is none.
+  final UdhaarEntry? last;
   final AppLocalizations l10n;
   final ColorScheme scheme;
   final VoidCallback onTap;
@@ -387,13 +398,22 @@ class _ContactTile extends StatelessWidget {
       ),
       title: Text(contact.name,
           style: const TextStyle(fontWeight: FontWeight.w600)),
-      subtitle: balance == 0
-          ? Text(l10n.udhaarSettled,
-              style: TextStyle(color: scheme.onSurfaceVariant))
-          : late
-              ? Text(l10n.udhaarLate,
-                  style: TextStyle(color: scheme.error, fontWeight: FontWeight.w700))
-              : Text(label, style: TextStyle(color: color)),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (balance == 0)
+            Text(l10n.udhaarSettled, style: TextStyle(color: scheme.onSurfaceVariant))
+          else if (late)
+            Text(l10n.udhaarLate, style: TextStyle(color: scheme.error, fontWeight: FontWeight.w700))
+          else
+            Text(label, style: TextStyle(color: color)),
+          if (last != null)
+            Text(
+              _lastChangeText(context, last!),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+        ],
+      ),
       trailing: balance == 0
           ? Icon(CupertinoIcons.checkmark_circle,
               color: scheme.onSurfaceVariant, size: 20)
@@ -404,6 +424,14 @@ class _ContactTile extends StatelessWidget {
             ),
     );
   }
+}
+
+/// "Last: 5 Dec · gave Rs. 500": when the latest entry was recorded and what it was.
+String _lastChangeText(BuildContext context, UdhaarEntry e) {
+  final l10n = AppLocalizations.of(context);
+  final when = DateFormat.MMMd(dateLocaleOf(context)).format(e.createdAt.toLocal());
+  final amount = NumberFormat('#,##0', 'en').format(e.amount);
+  return e.type == 'gave' ? l10n.udhaarLastGave(when, amount) : l10n.udhaarLastReceived(when, amount);
 }
 
 // ── Empty state ───────────────────────────────────────────────────────────────

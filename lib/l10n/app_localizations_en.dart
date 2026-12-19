@@ -2238,6 +2238,205 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bankSkippedAmount => 'Amount';
+
+  @override
+  String get udhaarWaRecent => 'Recent entries:';
+
+  @override
+  String udhaarWaGave(String date, String amount) {
+    return '$date: Rs. $amount diye';
+  }
+
+  @override
+  String udhaarWaReceived(String date, String amount) {
+    return '$date: Rs. $amount wapas mile';
+  }
+
+  @override
+  String get udhaarWaPayTo => 'Payment yahan bhejein:';
+
+  @override
+  String get payInfoTitle => 'How to pay me';
+
+  @override
+  String get payInfoEmpty =>
+      'Not set. Added to WhatsApp reminders when someone owes you.';
+
+  @override
+  String get payInfoHint => 'Raast ID, JazzCash / EasyPaisa number or IBAN';
+
+  @override
+  String get payInfoDialogTitle => 'Payment details';
+
+  @override
+  String get bankSpentLabel => 'Spent';
+
+  @override
+  String get bankReceivedLabel => 'Received';
+
+  @override
+  String get bankPrevMonth => 'Previous month';
+
+  @override
+  String get bankStatementTitle => 'Bank statement';
+
+  @override
+  String get bankStatementHelp =>
+      'Choose a period. A PDF is made from the bank alerts Saathi captured on this phone.';
+
+  @override
+  String get bankStmt1 => 'This month';
+
+  @override
+  String get bankStmt3 => 'Last 3 months';
+
+  @override
+  String get bankStmt6 => 'Last 6 months';
+
+  @override
+  String get bankStmt12 => 'Last 12 months (1 year)';
+
+  @override
+  String get bankStmtCustom => 'Pick dates';
+
+  @override
+  String get bankStmtEmpty => 'No bank transactions in this period.';
+
+  @override
+  String bankStmtBank(String bank) {
+    return 'Only $bank';
+  }
+
+  @override
+  String get trackerPrevMonth => 'Previous month';
+
+  @override
+  String get trackerNextMonth => 'Next month';
+
+  @override
+  String get missedDaysTitle => 'Missed days';
+
+  @override
+  String get missedDaysMonth => 'Whole month';
+
+  @override
+  String udhaarLastGave(String date, String amount) {
+    return 'Last: $date · gave Rs. $amount';
+  }
+
+  @override
+  String udhaarLastReceived(String date, String amount) {
+    return 'Last: $date · received Rs. $amount';
+  }
+
+  @override
+  String get repeatingTitle => 'Repeating tasks';
+
+  @override
+  String get repeatingEmpty =>
+      'No repeating tasks yet. Make a task repeat daily, weekly or monthly and it shows up here.';
+
+  @override
+  String get repeatingForgot => 'Not ticked';
+
+  @override
+  String repeatingNudge(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days not ticked in repeating tasks',
+      one: '1 day not ticked in repeating tasks',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String budgetSpentLine(String thisMonth, String lastMonth) {
+    return 'This month $thisMonth · Last month $lastMonth';
+  }
+
+  @override
+  String budgetOver(String amount) {
+    return 'Over budget by $amount';
+  }
+
+  @override
+  String get trackerLegendComplete => 'All five';
+
+  @override
+  String get trackerLegendPartial => 'Some';
+
+  @override
+  String get trackerLegendNone => 'None';
+
+  @override
+  String get trackerLegendPaused => 'Paused';
+
+  @override
+  String get locationDeniedForever =>
+      'Location is turned off for Saathi. Allow it in the phone settings, or choose a city.';
+
+  @override
+  String get locationDenied =>
+      'Saathi needs the location permission to find your city. Allow it, or choose a city.';
+
+  @override
+  String get locationServiceOff =>
+      'Location is switched off on this phone. Turn it on, or choose a city.';
+
+  @override
+  String get openSettings => 'Open settings';
+
+  @override
+  String quickLedgerGave(String amount, String name) {
+    return 'Gave Rs $amount to $name';
+  }
+
+  @override
+  String quickLedgerGot(String amount, String name) {
+    return 'Got Rs $amount from $name';
+  }
+
+  @override
+  String get quickLedgerNew => 'New person — will be added to Udhaar';
+
+  @override
+  String quickLedgerPick(String name) {
+    return 'Which $name?';
+  }
+
+  @override
+  String quickLedgerNeedPick(String name) {
+    return 'Pick which $name first';
+  }
+
+  @override
+  String quickLedgerSaved(String line) {
+    return 'Saved in Udhaar · $line';
+  }
+
+  @override
+  String get shareTitle => 'Add to Saathi';
+
+  @override
+  String get shareTextLabel => 'Shared text — you can edit it';
+
+  @override
+  String get shareNoAmount =>
+      'No amount found. Edit the text to include one, for example 430 lent to Ali.';
+
+  @override
+  String shareBankSpent(String amount, String bank) {
+    return 'Bank alert · spent Rs $amount · $bank';
+  }
+
+  @override
+  String shareBankGot(String amount, String bank) {
+    return 'Bank alert · received Rs $amount · $bank';
+  }
+
+  @override
+  String get shareSaved => 'Saved';
 }
 
 /// The translations for English, as used in Pakistan (`en_PK`).
@@ -4437,4 +4636,197 @@ class AppLocalizationsEnPk extends AppLocalizationsEn {
 
   @override
   String get bankSkippedAmount => 'Raqam';
+
+  @override
+  String get udhaarWaRecent => 'Haal ki entries:';
+
+  @override
+  String udhaarWaGave(String date, String amount) {
+    return '$date: Rs. $amount diye';
+  }
+
+  @override
+  String udhaarWaReceived(String date, String amount) {
+    return '$date: Rs. $amount wapas mile';
+  }
+
+  @override
+  String get udhaarWaPayTo => 'Payment yahan bhejein:';
+
+  @override
+  String get payInfoTitle => 'Mujhe payment kaise karein';
+
+  @override
+  String get payInfoEmpty =>
+      'Set nahi. Jab kisi ne paise dene hon to WhatsApp reminder mein lag jata hai.';
+
+  @override
+  String get payInfoHint => 'Raast ID, JazzCash / EasyPaisa number ya IBAN';
+
+  @override
+  String get payInfoDialogTitle => 'Payment ki tafseel';
+
+  @override
+  String get bankSpentLabel => 'Kharch';
+
+  @override
+  String get bankReceivedLabel => 'Mila';
+
+  @override
+  String get bankPrevMonth => 'Pichla mahina';
+
+  @override
+  String get bankStatementTitle => 'Bank statement';
+
+  @override
+  String get bankStatementHelp =>
+      'Muddat chunein. Saathi ne is phone par jo bank alerts pakde un se PDF banta hai.';
+
+  @override
+  String get bankStmt1 => 'Is mahine';
+
+  @override
+  String get bankStmt3 => 'Pichle 3 mahine';
+
+  @override
+  String get bankStmt6 => 'Pichle 6 mahine';
+
+  @override
+  String get bankStmt12 => 'Pichle 12 mahine (1 saal)';
+
+  @override
+  String get bankStmtCustom => 'Tareekh chunein';
+
+  @override
+  String get bankStmtEmpty => 'Is muddat mein koi bank transaction nahi.';
+
+  @override
+  String bankStmtBank(String bank) {
+    return 'Sirf $bank';
+  }
+
+  @override
+  String get trackerPrevMonth => 'Pichla mahina';
+
+  @override
+  String get trackerNextMonth => 'Agla mahina';
+
+  @override
+  String get missedDaysTitle => 'Chhoote hue din';
+
+  @override
+  String get missedDaysMonth => 'Poora mahina';
+
+  @override
+  String udhaarLastGave(String date, String amount) {
+    return 'Aakhri: $date · Rs. $amount diye';
+  }
+
+  @override
+  String udhaarLastReceived(String date, String amount) {
+    return 'Aakhri: $date · Rs. $amount wapas mile';
+  }
+
+  @override
+  String get repeatingTitle => 'Dohrane wale tasks';
+
+  @override
+  String get repeatingEmpty =>
+      'Abhi koi dohrane wala task nahi. Task ko daily, weekly ya monthly kar dein to yahan nazar aayega.';
+
+  @override
+  String get repeatingForgot => 'Tick nahi hua';
+
+  @override
+  String repeatingNudge(int count) {
+    return 'Dohrane wale tasks mein $count din tick nahi hue';
+  }
+
+  @override
+  String budgetSpentLine(String thisMonth, String lastMonth) {
+    return 'Is mahine $thisMonth · Pichle mahine $lastMonth';
+  }
+
+  @override
+  String budgetOver(String amount) {
+    return 'Budget se $amount zyada';
+  }
+
+  @override
+  String get trackerLegendComplete => 'Paanchon';
+
+  @override
+  String get trackerLegendPartial => 'Kuch';
+
+  @override
+  String get trackerLegendNone => 'Koi nahi';
+
+  @override
+  String get trackerLegendPaused => 'Ruka hua';
+
+  @override
+  String get locationDeniedForever =>
+      'Saathi ke liye location band hai. Phone settings mein allow karein, ya shehar chunein.';
+
+  @override
+  String get locationDenied =>
+      'Aap ka shehar dhoondne ke liye Saathi ko location ki ijazat chahiye. Allow karein, ya shehar chunein.';
+
+  @override
+  String get locationServiceOff =>
+      'Is phone par location band hai. Usay on karein, ya shehar chunein.';
+
+  @override
+  String get openSettings => 'Settings kholein';
+
+  @override
+  String quickLedgerGave(String amount, String name) {
+    return '$name ko Rs $amount diye';
+  }
+
+  @override
+  String quickLedgerGot(String amount, String name) {
+    return '$name se Rs $amount liye';
+  }
+
+  @override
+  String get quickLedgerNew => 'Naya shakhs — Udhaar mein add hoga';
+
+  @override
+  String quickLedgerPick(String name) {
+    return 'Kaunsa $name?';
+  }
+
+  @override
+  String quickLedgerNeedPick(String name) {
+    return 'Pehle chunein kaunsa $name';
+  }
+
+  @override
+  String quickLedgerSaved(String line) {
+    return 'Udhaar mein save ho gaya · $line';
+  }
+
+  @override
+  String get shareTitle => 'Saathi mein add karein';
+
+  @override
+  String get shareTextLabel => 'Share kiya hua text — aap badal sakte hain';
+
+  @override
+  String get shareNoAmount =>
+      'Raqam nahi mili. Text mein raqam likhein, jaise 430 Ali ko diye.';
+
+  @override
+  String shareBankSpent(String amount, String bank) {
+    return 'Bank alert · Rs $amount kharch · $bank';
+  }
+
+  @override
+  String shareBankGot(String amount, String bank) {
+    return 'Bank alert · Rs $amount mile · $bank';
+  }
+
+  @override
+  String get shareSaved => 'Save ho gaya';
 }

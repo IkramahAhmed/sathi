@@ -364,6 +364,20 @@ class ExpensesDao extends DatabaseAccessor<AppDatabase> with _$ExpensesDaoMixin 
             ]))
           .watch();
 
+  /// Bank-captured entries from [fromDate] to [toDate] (both `yyyy-MM-dd`, inclusive), oldest first.
+  /// Read-only: used to build the bank statement.
+  Future<List<Expense>> bankBetween(String fromDate, String toDate) =>
+      (select(expenses)
+            ..where((t) =>
+                t.source.equals('bank') &
+                t.date.isBiggerOrEqualValue(fromDate) &
+                t.date.isSmallerOrEqualValue(toDate))
+            ..orderBy([
+              (t) => OrderingTerm.asc(t.date),
+              (t) => OrderingTerm.asc(t.createdAt),
+            ]))
+          .get();
+
   /// Entries for a month from the given sources (`manual`, `bank`), for totals and budgets.
   Stream<List<Expense>> watchMonthFrom(String yearMonth, List<String> sources) =>
       (select(expenses)
@@ -440,7 +454,8 @@ class UdhaarDao extends DatabaseAccessor<AppDatabase> with _$UdhaarDaoMixin {
             ]))
           .watch();
 
-  Future<void> addEntry(UdhaarEntriesCompanion entry) =>
+  /// Adds an entry and returns its id (so a quick add can be undone).
+  Future<int> addEntry(UdhaarEntriesCompanion entry) =>
       into(udhaarEntries).insert(entry);
 
   Future<void> updateEntry(int id, UdhaarEntriesCompanion entry) =>
@@ -547,6 +562,11 @@ class TasksDao extends DatabaseAccessor<AppDatabase> with _$TasksDaoMixin {
           ..limit(50))
         .watch();
   }
+
+  /// All repeating tasks (daily, weekly, monthly), done or not: the copies of one task are
+  /// tied together to show its history.
+  Stream<List<Task>> watchRepeating() =>
+      (select(tasks)..where((t) => t.recurrence.equals('none').not())).watch();
 
   /// Overdue: due before today, not completed.
   Stream<List<Task>> watchOverdue(String todayStr, int? listId) {
@@ -737,4 +757,35 @@ class CustomCategoriesDao extends DatabaseAccessor<AppDatabase> with _$CustomCat
             .write(const TasksCompanion(billCategory: Value('other')));
         await (delete(customCategories)..where((t) => t.id.equals(id))).go();
       });
+}
+
+
+@DriftAccessor(tables: [TaskDoneDays])
+class TaskDoneDaysDao extends DatabaseAccessor<AppDatabase> with _$TaskDoneDaysDaoMixin {
+  TaskDoneDaysDao(super.db);
+
+  /// Records that [day] (`yyyy-MM-dd`) of a repeating task was done. Doing it twice is harmless.
+  Future<void> markDone(String seriesKey, String day, DateTime at) => into(taskDoneDays).insert(
+        TaskDoneDaysCompanion.insert(seriesKey: seriesKey, day: day, createdAt: at.toUtc()),
+        mode: InsertMode.insertOrIgnore,
+      );
+
+  /// Takes the tick off a day. Only this history row is removed.
+  Future<void> unmark(String seriesKey, String day) =>
+      (delete(taskDoneDays)..where((t) => t.seriesKey.equals(seriesKey) & t.day.equals(day))).go();
+
+  /// Every done day for every repeating task, from [fromDay] on, as `seriesKey -> days`.
+  Stream<Map<String, Set<String>>> watchSince(String fromDay) =>
+      (select(taskDoneDays)..where((t) => t.day.isBiggerOrEqualValue(fromDay))).watch().map((rows) {
+        final out = <String, Set<String>>{};
+        for (final r in rows) {
+          out.putIfAbsent(r.seriesKey, () => <String>{}).add(r.day);
+        }
+        return out;
+      });
+
+  Future<Set<String>> daysFor(String seriesKey) async {
+    final rows = await (select(taskDoneDays)..where((t) => t.seriesKey.equals(seriesKey))).get();
+    return {for (final r in rows) r.day};
+  }
 }

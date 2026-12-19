@@ -7,6 +7,7 @@ import 'package:intl/intl.dart' show DateFormat;
 
 import '../../../../core/backup/backup_restore_service.dart';
 import '../../../review/data/weekly_review_scheduler.dart';
+import '../../../udhaar/data/pay_info.dart';
 
 import '../../../../app/providers.dart';
 import '../../../../app/router.dart';
@@ -24,6 +25,7 @@ import '../widgets/city_picker.dart';
 import '../widgets/cloud_sync_section.dart';
 import '../widgets/end_reminder_section.dart';
 import '../widgets/jamaat_section.dart';
+import '../widgets/location_feedback.dart';
 import 'package:flutter/cupertino.dart' show CupertinoSlidingSegmentedControl;
 import '../../../../core/widgets/large_title_page.dart';
 import '../../../../core/widgets/grouped_list.dart';
@@ -265,6 +267,7 @@ class SettingsScreen extends ConsumerWidget {
           ]),
           const _BankSyncSection(),
           const _WeeklyReviewSection(),
+          const _PayInfoSection(),
           const _DataBackupSection(),
       ],
     );
@@ -274,12 +277,13 @@ class SettingsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final result = await ref.read(settingsControllerProvider.notifier).useCurrentLocation();
-    messenger.showSnackBar(SnackBar(
-      content: Text(result.when(
-        success: (fix) => l10n.locationUpdated(fix.cityName),
-        failure: (_) => l10n.locationFailed,
-      )),
-    ));
+    if (result.isSuccess) {
+      messenger.showSnackBar(SnackBar(
+        content: Text(result.when(success: (fix) => l10n.locationUpdated(fix.cityName), failure: (_) => '')),
+      ));
+    } else {
+      await showLocationFailure(ref, messenger, l10n);
+    }
   }
 
   Future<void> _preview(WidgetRef ref, AzanSound sound) async {
@@ -643,6 +647,76 @@ class _DataBackupSection extends ConsumerWidget {
 }
 
 // ── Weekly review ─────────────────────────────────────────────────────────────
+
+/// The "how to pay me" line that WhatsApp reminders carry when someone owes the user money.
+class _PayInfoSection extends StatefulWidget {
+  const _PayInfoSection();
+
+  @override
+  State<_PayInfoSection> createState() => _PayInfoSectionState();
+}
+
+class _PayInfoSectionState extends State<_PayInfoSection> {
+  String _value = '';
+
+  @override
+  void initState() {
+    super.initState();
+    PayInfo.load().then((v) {
+      if (mounted) setState(() => _value = v);
+    });
+  }
+
+  Future<void> _edit() async {
+    final l10n = AppLocalizations.of(context);
+    final ctrl = TextEditingController(text: _value);
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.payInfoDialogTitle),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          maxLines: 3,
+          maxLength: PayInfo.maxLength,
+          decoration: InputDecoration(hintText: l10n.payInfoHint),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text), child: Text(l10n.save)),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (result == null) return;
+    await PayInfo.save(result);
+    final saved = await PayInfo.load();
+    if (mounted) setState(() => _value = saved);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _Section(l10n.payInfoTitle),
+        GroupedSection(
+          inset: Space.l,
+          children: [
+            ListTile(
+              key: const ValueKey('pay-info'),
+              leading: const Icon(Icons.account_balance_wallet_outlined),
+              title: Text(_value.isEmpty ? l10n.payInfoEmpty : _value),
+              trailing: const Icon(Icons.edit_outlined, size: 20),
+              onTap: _edit,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
 
 class _WeeklyReviewSection extends ConsumerStatefulWidget {
   const _WeeklyReviewSection();

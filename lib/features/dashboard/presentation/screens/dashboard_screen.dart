@@ -25,7 +25,11 @@ import '../../../prayer/presentation/providers/tracker_providers.dart';
 import '../../../tasks/data/task_reminders.dart';
 import '../../../tasks/presentation/bill_prompt.dart';
 import '../../../tasks/presentation/task_providers.dart';
+import '../../../udhaar/data/quick_ledger_saver.dart';
 import '../../../udhaar/domain/dues.dart';
+import '../../../udhaar/domain/ledger_phrase.dart';
+import '../../../udhaar/domain/quick_entry.dart';
+import '../../../udhaar/presentation/udhaar_providers.dart';
 import '../../../../core/widgets/blurred_bar.dart' show TabBarInset;
 import '../../../../core/utils/text_format.dart';
 
@@ -138,7 +142,7 @@ class DashboardScreen extends ConsumerWidget {
                 ),
                 sliver: SliverList(
                   delegate: SliverChildListDelegate([
-                    const _QuickAddCard(),
+                    const QuickAddCard(),
                     const SizedBox(height: Space.m),
                     const _PrayerCard(),
                     const SizedBox(height: Space.m),
@@ -225,14 +229,14 @@ class DashboardScreen extends ConsumerWidget {
 
 // ── Quick add ─────────────────────────────────────────────────────────────────
 
-class _QuickAddCard extends ConsumerStatefulWidget {
-  const _QuickAddCard();
+class QuickAddCard extends ConsumerStatefulWidget {
+  const QuickAddCard({super.key});
 
   @override
-  ConsumerState<_QuickAddCard> createState() => _QuickAddCardState();
+  ConsumerState<QuickAddCard> createState() => _QuickAddCardState();
 }
 
-class _QuickAddCardState extends ConsumerState<_QuickAddCard> {
+class _QuickAddCardState extends ConsumerState<QuickAddCard> {
   final _controller = TextEditingController();
   final _focus = FocusNode();
   final _fmt = NumberFormat('#,##0.##', 'en');
@@ -283,24 +287,69 @@ class _QuickAddCardState extends ConsumerState<_QuickAddCard> {
       ? e.incomeSource.label(l10n)
       : ref.read(categoryCatalogProvider).resolve(e.categoryKey).label(l10n);
 
-  QuickEntry? _parse(String text) => parseQuickAdd(
+  /// The contact chosen when the typed name fits more than one.
+  int? _pickedId;
+  bool _wasChoosing = false;
+
+  QuickResolution? _resolve(String text) => resolveQuickText(
     text,
+    contacts: ref.read(udhaarContactsProvider).value ?? const [],
     custom: [
       for (final c in ref.read(categoryCatalogProvider).custom)
         (key: c.key, name: c.customName ?? ''),
     ],
   );
 
+  /// The line on the chip. A single matched contact is shown by its saved name.
+  String _ledgerLine(LedgerResolution r, AppLocalizations l10n) {
+    final p = r.phrase;
+    final name = r.only?.name ?? p.name;
+    return p.direction == LedgerDirection.gave
+        ? l10n.quickLedgerGave(_fmt.format(p.amount), name)
+        : l10n.quickLedgerGot(_fmt.format(p.amount), name);
+  }
+
+  Future<void> _submitLedger(LedgerResolution r) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    UdhaarContact? contact = r.only;
+    if (r.needsChoice) {
+      contact = r.matches.where((c) => c.id == _pickedId).firstOrNull;
+      if (contact == null) {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(l10n.quickLedgerNeedPick(r.phrase.name))));
+        return;
+      }
+    }
+    final db = ref.read(appDatabaseProvider);
+    final saved = await saveLedgerPhrase(db, r.phrase, contact: contact);
+    _controller.clear();
+    _pickedId = null;
+    if (!mounted) return;
+    setState(() {});
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l10n.quickLedgerSaved(_ledgerLine(r, l10n))),
+          action: SnackBarAction(label: l10n.undo, onPressed: () => undoLedgerSave(db, saved)),
+        ),
+      );
+  }
+
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final entry = _parse(_controller.text);
-    if (entry == null) {
+    final resolved = _resolve(_controller.text);
+    if (resolved == null) {
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.todayQuickAddNeedAmount)),
       );
       return;
     }
+    if (resolved is LedgerResolution) return _submitLedger(resolved);
+    final entry = (resolved as ExpenseResolution).entry;
     final db = ref.read(appDatabaseProvider);
     final now = DateTime.now();
     final id = await db.expensesDao.add(
@@ -343,11 +392,71 @@ class _QuickAddCardState extends ConsumerState<_QuickAddCard> {
       );
   }
 
+  /// The one-tap chip for a lending sentence, plus a choice when the name fits several people.
+  Widget _ledgerPreview(LedgerResolution r, AppLocalizations l10n, ColorScheme scheme) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 48, bottom: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ActionChip(
+            key: const Key('quick-ledger-chip'),
+            avatar: Icon(
+              r.phrase.direction == LedgerDirection.gave ? Icons.north_east : Icons.south_west,
+              size: 18,
+            ),
+            label: Text(_ledgerLine(r, l10n)),
+            onPressed: () => _submitLedger(r),
+          ),
+          if (r.isNewPerson)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                l10n.quickLedgerNew,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ),
+          if (r.needsChoice) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 2),
+              child: Text(
+                l10n.quickLedgerPick(r.phrase.name),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final c in r.matches)
+                  ChoiceChip(
+                    key: Key('quick-ledger-pick-${c.id}'),
+                    label: Text(c.phone.isEmpty ? '${c.name} · #${c.id}' : '${c.name} · ${c.phone}'),
+                    selected: _pickedId == c.id,
+                    onSelected: (_) => setState(() => _pickedId = c.id),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final entry = _parse(_controller.text);
+    ref.watch(udhaarContactsProvider);
+    final resolved = _resolve(_controller.text);
+    final choosing = resolved is LedgerResolution && resolved.needsChoice;
+    if (choosing && !_wasChoosing) {
+      // The keyboard leaves little room, so bring the choices into view once.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Scrollable.ensureVisible(context, duration: const Duration(milliseconds: 150));
+      });
+    }
+    _wasChoosing = choosing;
+    final entry = resolved is ExpenseResolution ? resolved.entry : null;
     ref.listen<bool>(quickAddFocusProvider, (_, wanted) {
       if (wanted)
         WidgetsBinding.instance.addPostFrameCallback(
@@ -358,7 +467,7 @@ class _QuickAddCardState extends ConsumerState<_QuickAddCard> {
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+        padding: const EdgeInsets.fromLTRB(12, 14, 10, 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -369,7 +478,7 @@ class _QuickAddCardState extends ConsumerState<_QuickAddCard> {
                     controller: _controller,
                     focusNode: _focus,
                     textInputAction: TextInputAction.done,
-                    onChanged: (_) => setState(() {}),
+                    onChanged: (_) => setState(() => _pickedId = null),
                     onSubmitted: (_) => _submit(),
                     decoration: InputDecoration(
                       hintText: l10n.todayQuickAddHint,
@@ -384,6 +493,7 @@ class _QuickAddCardState extends ConsumerState<_QuickAddCard> {
                 ),
               ],
             ),
+            if (resolved is LedgerResolution) _ledgerPreview(resolved, l10n, scheme),
             if (entry != null)
               Padding(
                 padding: const EdgeInsets.only(left: 48, bottom: 4),

@@ -965,5 +965,123 @@
   "bankSkippedHelp": "Ye payment lag rahe thay magar raqam parhi nahi ja saki. Khud shamil karein ya chhor dein.",
   "bankSkippedAdd": "Shamil karein",
   "bankSkippedIgnore": "Chhor dein",
-  "bankSkippedAmount": "Raqam"
+  "bankSkippedAmount": "Raqam",
+  "udhaarWaRecent": "Haal ki entries:",
+  "udhaarWaGave": "{date}: Rs. {amount} diye",
+  "@udhaarWaGave": {
+    "placeholders": {
+      "date": { "type": "String" },
+      "amount": { "type": "String" }
+    }
+  },
+  "udhaarWaReceived": "{date}: Rs. {amount} wapas mile",
+  "@udhaarWaReceived": {
+    "placeholders": {
+      "date": { "type": "String" },
+      "amount": { "type": "String" }
+    }
+  },
+  "udhaarWaPayTo": "Payment yahan bhejein:",
+  "payInfoTitle": "Mujhe payment kaise karein",
+  "payInfoEmpty": "Set nahi. Jab kisi ne paise dene hon to WhatsApp reminder mein lag jata hai.",
+  "payInfoHint": "Raast ID, JazzCash / EasyPaisa number ya IBAN",
+  "payInfoDialogTitle": "Payment ki tafseel",
+  "bankSpentLabel": "Kharch",
+  "bankReceivedLabel": "Mila",
+  "bankPrevMonth": "Pichla mahina",
+  "bankStatementTitle": "Bank statement",
+  "bankStatementHelp": "Muddat chunein. Saathi ne is phone par jo bank alerts pakde un se PDF banta hai.",
+  "bankStmt1": "Is mahine",
+  "bankStmt3": "Pichle 3 mahine",
+  "bankStmt6": "Pichle 6 mahine",
+  "bankStmt12": "Pichle 12 mahine (1 saal)",
+  "bankStmtCustom": "Tareekh chunein",
+  "bankStmtEmpty": "Is muddat mein koi bank transaction nahi.",
+  "bankStmtBank": "Sirf {bank}",
+  "@bankStmtBank": {
+    "placeholders": {
+      "bank": { "type": "String" }
+    }
+  },
+  "trackerPrevMonth": "Pichla mahina",
+  "trackerNextMonth": "Agla mahina",
+  "missedDaysTitle": "Chhoote hue din",
+  "missedDaysMonth": "Poora mahina",
+  "udhaarLastGave": "Aakhri: {date} · Rs. {amount} diye",
+  "@udhaarLastGave": {
+    "placeholders": {
+      "date": { "type": "String" },
+      "amount": { "type": "String" }
+    }
+  },
+  "udhaarLastReceived": "Aakhri: {date} · Rs. {amount} wapas mile",
+  "@udhaarLastReceived": {
+    "placeholders": {
+      "date": { "type": "String" },
+      "amount": { "type": "String" }
+    }
+  },
+  "repeatingTitle": "Dohrane wale tasks",
+  "repeatingEmpty": "Abhi koi dohrane wala task nahi. Task ko daily, weekly ya monthly kar dein to yahan nazar aayega.",
+  "repeatingForgot": "Tick nahi hua",
+  "repeatingNudge": "Dohrane wale tasks mein {count} din tick nahi hue",
+  "@repeatingNudge": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "budgetSpentLine": "Is mahine {thisMonth} · Pichle mahine {lastMonth}",
+  "@budgetSpentLine": {
+    "placeholders": {
+      "thisMonth": { "type": "String" },
+      "lastMonth": { "type": "String" }
+    }
+  },
+  "budgetOver": "Budget se {amount} zyada",
+  "@budgetOver": {
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  },
+  "trackerLegendComplete": "Paanchon",
+  "trackerLegendPartial": "Kuch",
+  "trackerLegendNone": "Koi nahi",
+  "trackerLegendPaused": "Ruka hua",
+  "locationDeniedForever": "Saathi ke liye location band hai. Phone settings mein allow karein, ya shehar chunein.",
+  "locationDenied": "Aap ka shehar dhoondne ke liye Saathi ko location ki ijazat chahiye. Allow karein, ya shehar chunein.",
+  "locationServiceOff": "Is phone par location band hai. Usay on karein, ya shehar chunein.",
+  "openSettings": "Settings kholein",
+  "quickLedgerGave": "{name} ko Rs {amount} diye",
+  "@quickLedgerGave": {
+    "placeholders": { "amount": { "type": "String" }, "name": { "type": "String" } }
+  },
+  "quickLedgerGot": "{name} se Rs {amount} liye",
+  "@quickLedgerGot": {
+    "placeholders": { "amount": { "type": "String" }, "name": { "type": "String" } }
+  },
+  "quickLedgerNew": "Naya shakhs — Udhaar mein add hoga",
+  "quickLedgerPick": "Kaunsa {name}?",
+  "@quickLedgerPick": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "quickLedgerNeedPick": "Pehle chunein kaunsa {name}",
+  "@quickLedgerNeedPick": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "quickLedgerSaved": "Udhaar mein save ho gaya · {line}",
+  "@quickLedgerSaved": {
+    "placeholders": { "line": { "type": "String" } }
+  },
+  "shareTitle": "Saathi mein add karein",
+  "shareTextLabel": "Share kiya hua text — aap badal sakte hain",
+  "shareNoAmount": "Raqam nahi mili. Text mein raqam likhein, jaise 430 Ali ko diye.",
+  "shareBankSpent": "Bank alert · Rs {amount} kharch · {bank}",
+  "@shareBankSpent": {
+    "placeholders": { "amount": { "type": "String" }, "bank": { "type": "String" } }
+  },
+  "shareBankGot": "Bank alert · Rs {amount} mile · {bank}",
+  "@shareBankGot": {
+    "placeholders": { "amount": { "type": "String" }, "bank": { "type": "String" } }
+  },
+  "shareSaved": "Save ho gaya"
 }

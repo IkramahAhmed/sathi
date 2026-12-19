@@ -391,6 +391,71 @@ void main() {
     });
   });
 
+  group('payments that did not go through', () {
+    test('a declined card payment for low balance is not a transaction', () {
+      expect(
+        parse(
+          "SadaPay: A payment to SFPY*Netflix Pakistan  Karachi       PAK of PKR1100.00 didn't go through due to low balance. Multiple declines may lead to card suspension!",
+          pkg: 'com.sadapay.app',
+          title: 'SadaPay',
+        ),
+        isNull,
+      );
+    });
+    test('other ways banks say it failed', () {
+      for (final body in [
+        'Your payment of Rs 500 did not go through',
+        'Payment of PKR 1,200 couldn’t be completed due to insufficient balance',
+        'Rs. 300 payment to Daraz was not enough funds',
+        'Your transaction of PKR 700 could not be processed',
+      ]) {
+        expect(parse(body, pkg: 'com.sadapay.app', title: 'SadaPay'), isNull, reason: body);
+      }
+    });
+    test('and they are not offered for review either', () {
+      expect(
+        looksLikeMissedTransaction(
+          packageName: 'com.sadapay.app',
+          title: 'SadaPay',
+          body: "A payment of USD 12 didn't go through due to low balance",
+        ),
+        isFalse,
+      );
+    });
+    test('a real payment is still saved', () {
+      expect(parse('SadaPay: You spent PKR 1,100.00 at Netflix', pkg: 'com.sadapay.app', title: 'SadaPay')!.amount, 1100);
+    });
+  });
+
+  group('payment-app marketing', () {
+    test('the SadaPay Messi card promo is not a Rs 500 spend', () {
+      const body =
+          'Your Meta and Google ad spends, Amazon orders and gaming purchases count. Pay with SadaPay (Rs. 500+) to unlock your Messi card.';
+      expect(parse(body, pkg: 'com.sadapay.app', title: 'SadaPay'), isNull);
+      expect(parse('SadaPay: $body', pkg: 'com.sadapay.app', title: 'SadaPay'), isNull);
+      expect(
+        looksLikeMissedTransaction(packageName: 'com.sadapay.app', title: 'SadaPay', body: body),
+        isFalse,
+      );
+    });
+    test('other offers are ignored too', () {
+      for (final body in [
+        'Get 10% off on your next order of Rs 2,000 with code SAVE10',
+        'Earn up to Rs 500 when you refer a friend',
+        'Limited time: pay Rs 1,000 or more and win a prize',
+      ]) {
+        expect(parse(body, pkg: 'com.nayapay.app', title: 'NayaPay'), isNull, reason: body);
+      }
+    });
+    test('real alerts that mention an offer are still saved', () {
+      expect(
+        parse('You spent Rs 1,250 at Daraz. Use code SAVE10 for a discount next time.', pkg: 'com.sadapay.app', title: 'SadaPay')!.amount,
+        1250,
+      );
+      expect(parse('PKR 500.00 has been debited from your account', pkg: 'invo8.meezan.mb', title: 'Meezan')!.amount, 500);
+    });
+  });
+
   group('promo emails', () {
     const promo =
         'Your hosting free trial ends soon. Your free trial expires in 7 days. '

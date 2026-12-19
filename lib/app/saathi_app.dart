@@ -11,10 +11,13 @@ import '../core/notifications/notification_tap_bus.dart';
 import '../core/services/notification_listener_provider.dart';
 import '../features/prayer/domain/usecases/handle_reminder_action.dart';
 import '../features/review/data/weekly_review_scheduler.dart';
+import '../features/share/data/share_intake.dart';
 import '../features/tasks/data/task_reminders.dart';
 import '../features/tasks/presentation/task_providers.dart';
 import '../features/udhaar/background/udhaar_overdue_check.dart';
+import '../features/udhaar/data/pay_info.dart';
 import '../features/udhaar/domain/phone.dart';
+import '../features/udhaar/domain/reminder_message.dart';
 import '../core/utils/logger.dart';
 import '../features/prayer/presentation/l10n_helpers.dart';
 import '../features/prayer/presentation/providers/permissions_controller.dart';
@@ -51,6 +54,8 @@ class _SaathiAppState extends ConsumerState<SaathiApp> with WidgetsBindingObserv
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (widget.launchPayload != null) _onTap(NotificationTap(widget.launchPayload));
       _refreshEverything();
+      // Text shared to Saathi from another app opens the confirm screen.
+      listenForSharedText((text) => ref.read(routerProvider).push(Routes.share, extra: text));
     });
   }
 
@@ -166,7 +171,12 @@ class _SaathiAppState extends ConsumerState<SaathiApp> with WidgetsBindingObserv
       if (balance <= 0) return;
 
       final amountStr = balance.toStringAsFixed(0);
-      final message = 'Assalam o Alaikum $name, $amountStr Rs wapis karne ka waqt aa gaya hai. Shukriya!';
+      final payInfo = await PayInfo.load();
+      final message = buildReminderMessage(
+        intro: 'Assalam o Alaikum $name, $amountStr Rs wapis karne ka waqt aa gaya hai. Shukriya!',
+        payInfo: payInfo,
+        payHeader: 'Payment yahan bhejein:',
+      );
 
       final number = whatsAppNumber(phone);
       if (number != null) {

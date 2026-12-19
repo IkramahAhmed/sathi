@@ -2231,4 +2231,197 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get bankSkippedAmount => 'رقم';
+
+  @override
+  String get udhaarWaRecent => 'حالیہ اندراجات:';
+
+  @override
+  String udhaarWaGave(String date, String amount) {
+    return '$date: Rs. $amount دیے';
+  }
+
+  @override
+  String udhaarWaReceived(String date, String amount) {
+    return '$date: Rs. $amount واپس ملے';
+  }
+
+  @override
+  String get udhaarWaPayTo => 'ادائیگی یہاں بھیجیں:';
+
+  @override
+  String get payInfoTitle => 'مجھے ادائیگی کیسے کریں';
+
+  @override
+  String get payInfoEmpty =>
+      'سیٹ نہیں۔ جب کسی نے پیسے دینے ہوں تو واٹس ایپ یاد دہانی میں شامل ہو جاتا ہے۔';
+
+  @override
+  String get payInfoHint => 'راست آئی ڈی، جیز کیش / ایزی پیسہ نمبر یا IBAN';
+
+  @override
+  String get payInfoDialogTitle => 'ادائیگی کی تفصیل';
+
+  @override
+  String get bankSpentLabel => 'خرچ';
+
+  @override
+  String get bankReceivedLabel => 'موصول';
+
+  @override
+  String get bankPrevMonth => 'پچھلا مہینہ';
+
+  @override
+  String get bankStatementTitle => 'بینک اسٹیٹمنٹ';
+
+  @override
+  String get bankStatementHelp =>
+      'مدت چنیں۔ اس فون پر ساتھی نے جو بینک الرٹس پکڑے ان سے PDF بنتی ہے۔';
+
+  @override
+  String get bankStmt1 => 'اس مہینے';
+
+  @override
+  String get bankStmt3 => 'پچھلے 3 مہینے';
+
+  @override
+  String get bankStmt6 => 'پچھلے 6 مہینے';
+
+  @override
+  String get bankStmt12 => 'پچھلے 12 مہینے (1 سال)';
+
+  @override
+  String get bankStmtCustom => 'تاریخیں چنیں';
+
+  @override
+  String get bankStmtEmpty => 'اس مدت میں کوئی بینک ٹرانزیکشن نہیں۔';
+
+  @override
+  String bankStmtBank(String bank) {
+    return 'صرف $bank';
+  }
+
+  @override
+  String get trackerPrevMonth => 'پچھلا مہینہ';
+
+  @override
+  String get trackerNextMonth => 'اگلا مہینہ';
+
+  @override
+  String get missedDaysTitle => 'چھوٹے ہوئے دن';
+
+  @override
+  String get missedDaysMonth => 'پورا مہینہ';
+
+  @override
+  String udhaarLastGave(String date, String amount) {
+    return 'آخری: $date · Rs. $amount دیے';
+  }
+
+  @override
+  String udhaarLastReceived(String date, String amount) {
+    return 'آخری: $date · Rs. $amount واپس ملے';
+  }
+
+  @override
+  String get repeatingTitle => 'دہرائے جانے والے ٹاسکس';
+
+  @override
+  String get repeatingEmpty =>
+      'ابھی کوئی دہرایا جانے والا ٹاسک نہیں۔ ٹاسک کو روزانہ، ہفتہ وار یا ماہانہ کر دیں تو یہاں نظر آئے گا۔';
+
+  @override
+  String get repeatingForgot => 'ٹک نہیں ہوا';
+
+  @override
+  String repeatingNudge(int count) {
+    return 'دہرائے جانے والے ٹاسکس میں $count دن ٹک نہیں ہوئے';
+  }
+
+  @override
+  String budgetSpentLine(String thisMonth, String lastMonth) {
+    return 'اس مہینے $thisMonth · پچھلے مہینے $lastMonth';
+  }
+
+  @override
+  String budgetOver(String amount) {
+    return 'بجٹ سے $amount زیادہ';
+  }
+
+  @override
+  String get trackerLegendComplete => 'پانچوں';
+
+  @override
+  String get trackerLegendPartial => 'کچھ';
+
+  @override
+  String get trackerLegendNone => 'کوئی نہیں';
+
+  @override
+  String get trackerLegendPaused => 'رکا ہوا';
+
+  @override
+  String get locationDeniedForever =>
+      'ساتھی کے لیے لوکیشن بند ہے۔ فون کی سیٹنگز میں اجازت دیں، یا شہر چنیں۔';
+
+  @override
+  String get locationDenied =>
+      'آپ کا شہر ڈھونڈنے کے لیے ساتھی کو لوکیشن کی اجازت چاہیے۔ اجازت دیں، یا شہر چنیں۔';
+
+  @override
+  String get locationServiceOff =>
+      'اس فون پر لوکیشن بند ہے۔ اسے آن کریں، یا شہر چنیں۔';
+
+  @override
+  String get openSettings => 'سیٹنگز کھولیں';
+
+  @override
+  String quickLedgerGave(String amount, String name) {
+    return '$name کو Rs $amount دیے';
+  }
+
+  @override
+  String quickLedgerGot(String amount, String name) {
+    return '$name سے Rs $amount لیے';
+  }
+
+  @override
+  String get quickLedgerNew => 'نیا شخص — ادھار میں شامل ہوگا';
+
+  @override
+  String quickLedgerPick(String name) {
+    return 'کون سا $name؟';
+  }
+
+  @override
+  String quickLedgerNeedPick(String name) {
+    return 'پہلے چنیں کون سا $name';
+  }
+
+  @override
+  String quickLedgerSaved(String line) {
+    return 'ادھار میں محفوظ ہو گیا · $line';
+  }
+
+  @override
+  String get shareTitle => 'ساتھی میں شامل کریں';
+
+  @override
+  String get shareTextLabel => 'شیئر کیا گیا متن — آپ بدل سکتے ہیں';
+
+  @override
+  String get shareNoAmount =>
+      'رقم نہیں ملی۔ متن میں رقم لکھیں، جیسے 430 Ali کو دیے۔';
+
+  @override
+  String shareBankSpent(String amount, String bank) {
+    return 'بینک الرٹ · Rs $amount خرچ · $bank';
+  }
+
+  @override
+  String shareBankGot(String amount, String bank) {
+    return 'بینک الرٹ · Rs $amount موصول · $bank';
+  }
+
+  @override
+  String get shareSaved => 'محفوظ ہو گیا';
 }

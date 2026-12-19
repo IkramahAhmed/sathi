@@ -6,8 +6,25 @@ import '../../../core/notifications/local_notification_scheduler.dart';
 import '../../../core/notifications/notification_channels.dart';
 import '../../../core/storage/app_database.dart';
 
-/// Call after every expense save. Fires a notification if the category just
-/// crossed its budget threshold (previous total was under, new total is over).
+enum BudgetAlert { none, warn80, exceeded, stillOver }
+
+/// Which alert (if any) a new expense of [added] should trigger, given the category's
+/// [budget] and the month's [total] already including it.
+/// - warn80: this entry took the category from under 80% to 80% or more, but under 100%.
+/// - exceeded: this entry took it from under 100% to 100% or more.
+/// - stillOver: it was already over budget and this entry adds more. The notification
+///   replaces the earlier one (same id), so the user sees the new overspend without a pile.
+BudgetAlert budgetAlertFor({required double budget, required double total, required double added}) {
+  if (budget <= 0 || added <= 0) return BudgetAlert.none;
+  final pct = total / budget;
+  final prevPct = (total - added) / budget;
+  if (prevPct < 1.0 && pct >= 1.0) return BudgetAlert.exceeded;
+  if (prevPct < 0.8 && pct >= 0.8) return BudgetAlert.warn80;
+  if (prevPct >= 1.0) return BudgetAlert.stillOver;
+  return BudgetAlert.none;
+}
+
+/// Fires the notification chosen by [budgetAlertFor].
 Future<void> checkBudgetAndNotify({
   required AppDatabase db,
   required String yearMonth,
@@ -24,14 +41,8 @@ Future<void> checkBudgetAndNotify({
       .where((e) => e.type != 'income' && e.category == categoryKey)
       .fold(0.0, (s, e) => s + e.amount);
 
-  final previousTotal = total - addedAmount;
-  final pct = total / budget;
-  final prevPct = previousTotal / budget;
-
-  // Fire at 80% crossing and at 100% crossing — one notification each.
-  final crossed80 = prevPct < 0.8 && pct >= 0.8 && pct < 1.0;
-  final crossed100 = prevPct < 1.0 && pct >= 1.0;
-  if (!crossed80 && !crossed100) return;
+  final alert = budgetAlertFor(budget: budget, total: total, added: addedAmount);
+  if (alert == BudgetAlert.none) return;
 
   final fmt = NumberFormat('#,##0', 'en');
   final plugin = FlutterLocalNotificationsPlugin();
@@ -41,7 +52,7 @@ Future<void> checkBudgetAndNotify({
   final ids = _notificationIds(categoryKey);
   final body = 'Rs ${fmt.format(total.round())} of Rs ${fmt.format(budget.round())} used';
 
-  if (crossed80) {
+  if (alert == BudgetAlert.warn80) {
     await plugin.show(
       id: ids.warn,
       title: '80% budget used — $label',
@@ -51,8 +62,8 @@ Future<void> checkBudgetAndNotify({
   } else {
     await plugin.show(
       id: ids.over,
-      title: 'Budget exceeded — $label',
-      body: body,
+      title: alert == BudgetAlert.exceeded ? 'Budget exceeded — $label' : 'Still over budget — $label',
+      body: total > budget ? '$body · Rs ${fmt.format((total - budget).round())} over' : body,
       notificationDetails: _details(),
     );
   }

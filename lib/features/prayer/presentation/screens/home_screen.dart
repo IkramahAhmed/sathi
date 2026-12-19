@@ -20,7 +20,8 @@ import '../widgets/next_prayer_countdown.dart';
 import '../widgets/prayer_row.dart';
 import '../widgets/ramadan_banner.dart';
 import '../widgets/status_banners.dart';
-import '../widgets/yesterday_card.dart';
+import '../widgets/location_feedback.dart';
+import '../widgets/missed_days_card.dart';
 import '../widgets/tasbeeh_counter.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/grouped_list.dart';
@@ -65,7 +66,6 @@ class HomeScreen extends ConsumerWidget {
       title: settings.cityName,
       titleKey: const ValueKey('city-title'),
       middle: l10n.prayerTimesTitle,
-      onRefresh: () => _refreshLocation(context, ref),
       trailing: IosBarButton(
         icon: CupertinoIcons.location,
         tooltip: l10n.locationRefresh,
@@ -121,7 +121,7 @@ class HomeScreen extends ConsumerWidget {
         const NextPrayerCountdown(),
         const SizedBox(height: Space.m),
         GroupedSection(children: rows),
-        YesterdayCard(now: now),
+        const MissedDaysCard(),
         const SizedBox(height: Space.m),
         GroupedSection(
           children: [
@@ -188,16 +188,13 @@ class HomeScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final result = await ref.read(settingsControllerProvider.notifier).useCurrentLocation();
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          result.when(
-            success: (fix) => l10n.locationUpdated(fix.cityName),
-            failure: (_) => l10n.locationFailed,
-          ),
-        ),
-      ),
-    );
+    if (result.isSuccess) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(result.when(success: (fix) => l10n.locationUpdated(fix.cityName), failure: (_) => ''))),
+      );
+    } else {
+      await showLocationFailure(ref, messenger, l10n);
+    }
   }
 }
 

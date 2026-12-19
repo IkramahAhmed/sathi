@@ -1,3 +1,4 @@
+import '../domain/task_series.dart';
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
@@ -208,6 +209,19 @@ Future<void> rescheduleAllTaskReminders(
   }
 }
 
+/// Keeps the history: the day [task] was due is done. Only repeating tasks have a history.
+Future<void> recordSeriesDay(AppDatabase db, Task task, {DateTime? now}) async {
+  if (task.recurrence == 'none') return;
+  final at = now ?? DateTime.now();
+  await db.taskDoneDaysDao.markDone(taskSeriesKey(task), task.dueDate ?? dayKeyOf(at), at);
+}
+
+/// Takes that day out of the history again (the task was reopened).
+Future<void> unrecordSeriesDay(AppDatabase db, Task task) async {
+  if (task.recurrence == 'none' || task.dueDate == null) return;
+  await db.taskDoneDaysDao.unmark(taskSeriesKey(task), task.dueDate!);
+}
+
 /// Marks [task] done, stops its reminder, and creates the next copy if it repeats.
 Future<void> completeTask(
   AppDatabase db,
@@ -219,6 +233,7 @@ Future<void> completeTask(
   await dao.completeTask(task.id);
   await cancelTaskReminder(task.id);
   if (task.recurrence == 'none') return;
+  await recordSeriesDay(db, task, now: now);
 
   final today = DateTime(
     (now ?? DateTime.now()).year,
@@ -255,6 +270,7 @@ Future<void> reopenTask(
   PrayerTimeResolver? prayerTime,
 }) async {
   final dao = db.tasksDao;
+  await unrecordSeriesDay(db, task);
   if (task.recurrence != 'none' && task.completedAt != null) {
     final completed = task.completedAt!.toLocal();
     final today = DateTime(completed.year, completed.month, completed.day);

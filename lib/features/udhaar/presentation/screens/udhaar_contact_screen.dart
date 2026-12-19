@@ -16,7 +16,9 @@ import '../../../../core/pdf/pdf_generator.dart';
 import '../../../../core/storage/app_database.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/overdue.dart';
+import '../../data/pay_info.dart';
 import '../../domain/phone.dart';
+import '../../domain/reminder_message.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/card_slice.dart';
 import '../../../../core/widgets/large_title_page.dart';
@@ -142,14 +144,28 @@ class _UdhaarContactScreenState extends ConsumerState<UdhaarContactScreen> {
         );
   }
 
-  Future<void> _sendWhatsApp(double balance) async {
+  Future<void> _sendWhatsApp(double balance, List<UdhaarEntry> entries) async {
     final l10n = AppLocalizations.of(context);
     final fmt = NumberFormat('#,##0', 'en');
     final amount = fmt.format(balance.abs());
     final isLena = balance > 0;
-    final message = isLena
+    final intro = isLena
         ? l10n.udhaarWhatsAppLena(_contact.name, amount)
         : l10n.udhaarWhatsAppDena(_contact.name, amount);
+    // How to pay is only useful when they owe me, not when I owe them.
+    final payInfo = isLena ? await PayInfo.load() : '';
+    final message = buildReminderMessage(
+      intro: intro,
+      entryLines: reminderEntryLines(
+        entries,
+        gave: l10n.udhaarWaGave,
+        received: l10n.udhaarWaReceived,
+      ),
+      recentHeader: l10n.udhaarWaRecent,
+      payInfo: payInfo,
+      payHeader: l10n.udhaarWaPayTo,
+    );
+    if (!mounted) return;
 
     // If a usable phone is saved, open WhatsApp directly; otherwise share
     final number = whatsAppNumber(_contact.phone);
@@ -310,7 +326,7 @@ class _UdhaarContactScreenState extends ConsumerState<UdhaarContactScreen> {
                 IosBarButton(
                   icon: CupertinoIcons.chat_bubble,
                   tooltip: l10n.udhaarWhatsAppReminder,
-                  onPressed: () => _sendWhatsApp(balance),
+                  onPressed: () => _sendWhatsApp(balance, entries),
                   child: Image.asset(
                     'assets/whatsapp.png',
                     width: 24,

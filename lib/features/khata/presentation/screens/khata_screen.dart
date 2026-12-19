@@ -18,6 +18,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../app/providers.dart';
+import '../../../prayer/presentation/providers/prayer_providers.dart' show todayDateProvider;
 import '../../../../core/pdf/pdf_generator.dart';
 import '../../../../core/services/skipped_alerts.dart';
 import '../../../../core/storage/app_database.dart';
@@ -29,6 +30,7 @@ import '../providers/khata_providers.dart';
 import '../../../../app/router.dart';
 import '../../background/recurring_check.dart';
 import 'add_expense_screen.dart';
+import '../widgets/bank_summary.dart';
 import '../widgets/skipped_alerts.dart';
 import 'budget_screen.dart';
 import 'recurring_screen.dart';
@@ -190,7 +192,9 @@ class _KhataScreenState extends ConsumerState<KhataScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final now = DateTime.now();
+    // Watching the date makes this screen redraw when the day changes, so it never keeps
+    // showing last month after midnight on the 1st.
+    final now = ref.watch(todayDateProvider);
     final month = _month ?? DateTime(now.year, now.month);
     final monthLabel = DateFormat.yMMMM(dateLocaleOf(context)).format(month);
     final expensesAsync = ref.watch(
@@ -1353,6 +1357,7 @@ class _BankFeedState extends ConsumerState<_BankFeed> {
                         _loadSkipped();
                       },
                     ),
+                  BankSummaryCard(month: widget.month, thisMonth: all, bank: _selectedBank),
                   // ── Search bar ────────────────────────────────────────
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),

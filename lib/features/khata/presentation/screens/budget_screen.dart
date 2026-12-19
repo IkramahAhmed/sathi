@@ -3,8 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:intl/intl.dart';
+
+import '../../../../core/utils/text_format.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../prayer/presentation/providers/prayer_providers.dart' show todayDateProvider;
 import 'categories_screen.dart';
+import '../../../../core/storage/app_database.dart';
 import '../providers/khata_providers.dart';
 import '../../../../core/widgets/large_title_page.dart';
 
@@ -61,6 +66,21 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final today = ref.watch(todayDateProvider);
+    final saved = ref.watch(budgetNotifierProvider);
+    final fmt = NumberFormat('#,##0', 'en');
+    Map<String, double> spentBy(Iterable<Expense> rows) {
+      final out = <String, double>{};
+      for (final e in rows) {
+        if (e.type == 'income') continue;
+        out[e.category] = (out[e.category] ?? 0) + e.amount;
+      }
+      return out;
+    }
+
+    final thisMonth = spentBy(ref.watch(monthSpendingProvider((today.year, today.month))).value ?? const []);
+    final prev = DateTime(today.year, today.month - 1); // January's previous month is December
+    final lastMonth = spentBy(ref.watch(monthSpendingProvider((prev.year, prev.month))).value ?? const []);
 
     return LargeTitleScaffold(
       title: l10n.khataBudget,
@@ -81,8 +101,11 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
           ),
           for (final cat in ref.watch(categoryCatalogProvider).all)
             Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Row(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+              Row(
                 children: [
                   CircleAvatar(
                     radius: 18,
@@ -116,11 +139,74 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
                   ),
                 ],
               ),
+              _SpendLine(
+                budget: saved[cat.key] ?? 0,
+                thisMonth: thisMonth[cat.key] ?? 0,
+                lastMonth: lastMonth[cat.key] ?? 0,
+                format: (v) => keepLtr('Rs ${fmt.format(v)}'),
+              ),
+                ],
+              ),
             ),
           const SizedBox(height: 32),
           FilledButton(
             onPressed: () => _save(l10n),
             child: Text(l10n.done),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+/// Under each category: how much of the budget is used this month (green, orange at 80%, red
+/// when over), and what was spent last month, to help choose next month's budget.
+class _SpendLine extends StatelessWidget {
+  const _SpendLine({required this.budget, required this.thisMonth, required this.lastMonth, required this.format});
+
+  final double budget;
+  final double thisMonth;
+  final double lastMonth;
+  final String Function(double) format;
+
+  @override
+  Widget build(BuildContext context) {
+    if (budget <= 0 && thisMonth <= 0 && lastMonth <= 0) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final used = budget > 0 ? thisMonth / budget : 0.0;
+    final color = used >= 1
+        ? scheme.error
+        : used >= 0.8
+            ? Colors.orange.shade800
+            : Colors.green.shade700;
+    return Padding(
+      padding: const EdgeInsets.only(left: 48, top: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (budget > 0)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                key: const ValueKey('budget-bar'),
+                value: used.clamp(0.0, 1.0),
+                minHeight: 8,
+                color: color,
+                backgroundColor: scheme.surfaceContainerHighest,
+              ),
+            ),
+          const SizedBox(height: 4),
+          Text(
+            budget > 0 && used >= 1
+                ? l10n.budgetOver(format(thisMonth - budget))
+                : l10n.budgetSpentLine(format(thisMonth), format(lastMonth)),
+            style: text.bodySmall?.copyWith(
+              color: budget > 0 && used >= 1 ? scheme.error : scheme.onSurfaceVariant,
+              fontWeight: budget > 0 && used >= 1 ? FontWeight.w700 : null,
+            ),
           ),
         ],
       ),

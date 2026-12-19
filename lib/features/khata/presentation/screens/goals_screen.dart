@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/providers.dart';
+import '../../../prayer/presentation/providers/prayer_providers.dart' show todayDateProvider;
 import '../../../../core/storage/app_database.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../tasks/data/task_reminders.dart';
@@ -38,6 +39,8 @@ class GoalsScreen extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final goals = ref.watch(_goalsProvider).value ?? const <SavingsGoal>[];
     final fmt = NumberFormat('#,##0', 'en');
+    // Watching the date redraws this screen when the day changes.
+    final today = ref.watch(todayDateProvider);
 
     return LargeTitleScaffold(
       title: l10n.goalsTitle,
@@ -66,7 +69,7 @@ class GoalsScreen extends ConsumerWidget {
                   target: g.target,
                   saved: g.saved,
                   deadline: g.deadline == null ? null : DateTime.tryParse(g.deadline!),
-                  today: DateTime.now(),
+                  today: today,
                 );
                 return Card(
                   child: InkWell(

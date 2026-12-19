@@ -171,6 +171,26 @@ class Tasks extends Table {
   DateTimeColumn get createdAt => dateTime()();
 }
 
+/// One day a repeating task was done. Finishing a repeating task creates a new copy of it, so the
+/// copies are tied together by [seriesKey] (title, repeat and list). This table is the history:
+/// it lets a forgotten day be ticked later, and shows the whole month for a task.
+class TaskDoneDays extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// `title|recurrence|listId`, see `taskSeriesKey`.
+  TextColumn get seriesKey => text()();
+
+  /// The day that was done, as `yyyy-MM-dd`.
+  TextColumn get day => text()();
+
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+        {seriesKey, day},
+      ];
+}
+
 /// A rule that auto-creates an [Expenses] row on a fixed schedule.
 class RecurringExpenses extends Table {
   IntColumn get id => integer().autoIncrement()();

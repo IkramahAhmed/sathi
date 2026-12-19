@@ -238,6 +238,21 @@ class NotificationTransaction {
   final DateTime timestamp;
 }
 
+/// Reads a bank or wallet alert the user pasted or shared (for example from MyPay or an
+/// SMS) the same way a captured notification is read. Null when it is not a money movement.
+NotificationTransaction? parseSharedAlert(String text, {DateTime? now}) {
+  final at = now ?? DateTime.now();
+  final lower = text.toLowerCase();
+  final banks = {..._pkgToBank.values, ..._smsSenderToBank.values, 'MyPay'};
+  final bank = banks.where((b) => lower.contains(b.toLowerCase())).firstOrNull ?? 'Shared alert';
+  return parseNotification(
+    packageName: 'shared.text',
+    title: bank,
+    body: text,
+    timeMs: at.millisecondsSinceEpoch,
+  );
+}
+
 const _ownPackage = 'com.ikramah.saathi';
 
 // A bank or wallet alert is one or two lines. Anything much longer from a non-bank app
@@ -283,7 +298,9 @@ NotificationTransaction? parseNotification({
 final _refundRe = RegExp(r'\b(?:refund(?:ed)?|revers(?:ed|al)|cash ?back)\b');
 final _otpRe = RegExp(r'\botp\b|one[- ]time (?:password|pin|code)|verification code|security code');
 final _failedRe = RegExp(
-    r'\b(?:failed|unsuccessful|declined|rejected|could not be processed|insufficient (?:funds|balance))\b');
+    r'\b(?:failed|unsuccessful|declines?|declined|rejected|could not be processed|insufficient (?:funds|balance)|'
+    r"(?:didn['’]?t|did not|does not|doesn['’]?t|could not|couldn['’]?t) (?:go through|get through|complete|succeed|be completed|be processed)|"
+    r'(?:due to|because of) (?:low|insufficient|not enough) (?:funds|balance)|not enough (?:funds|balance))\b');
 final _futureRe = RegExp(
     r'will be (?:debited|deducted|charged|credited)|\bis due\b|\bdue (?:on|date)\b|payment reminder|\bupcoming\b|'
     r'will (?:auto-?)?renew|\brenews? (?:on|in|automatically)\b|free trial|trial (?:ends|expires)|renewal (?:price|date|reminder)|expires in \d');
@@ -313,7 +330,18 @@ bool _hasMoneyVerb(String lower) =>
 final _otherMoneyWordRe = RegExp(
     r'\b(?:sent|transferred|transfer|txn|transaction|top-?up|recharged?|payment)\b');
 
+// Marketing wording from payment apps ("Pay with SadaPay (Rs. 500+) to unlock your Messi card").
+// It carries a rupee amount but no money moved.
+final _promoRe = RegExp(
+    r'\b(?:unlock|to win|you could win|win up to|use code|promo ?code|discounts?|\d+% off|limited[- ]time|'
+    r'earn up to|get up to|refer (?:a )?friends?)\b');
+// A real alert says the money already moved.
+final _settledRe = RegExp(
+    r'\b(?:debited|credited|you (?:spent|paid|sent|received)|(?:has|have) been (?:debited|credited)|'
+    r'was (?:debited|credited)|(?:sent|received) (?:pkr|rs\.?))');
+
 bool _isNotATransaction(String lower, {required bool isBankApp}) {
+  if (_promoRe.hasMatch(lower) && !_settledRe.hasMatch(lower)) return true;
   if (!isBankApp && _debtRe.hasMatch(lower)) return true;
   if (_otpRe.hasMatch(lower)) return true;
   if (_futureRe.hasMatch(lower)) return true;

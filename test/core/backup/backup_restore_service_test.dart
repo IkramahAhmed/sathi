@@ -49,13 +49,22 @@ void main() {
 
   test('a real Saathi database passes validation', () async {
     final file = await saathiDb();
-    expect(BackupRestoreService.validateDatabase(file, 17), isNull);
+    expect(BackupRestoreService.validateDatabase(file, 18), isNull);
+  });
+
+  test('a backup made by the previous app version (17) is still accepted by this one (18)', () async {
+    final file = await saathiDb();
+    final raw = sql.sqlite3.open(file.path);
+    raw.execute('DROP TABLE task_done_days');
+    raw.execute('PRAGMA user_version = 17');
+    raw.close();
+    expect(BackupRestoreService.validateDatabase(file, 18), isNull);
   });
 
   test('a backup from a newer app version is rejected', () async {
     final file = await saathiDb();
     expect(
-      BackupRestoreService.validateDatabase(file, 16),
+      BackupRestoreService.validateDatabase(file, 17),
       BackupProblem.newer,
     );
   });

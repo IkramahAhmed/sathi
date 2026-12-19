@@ -90,6 +90,21 @@ class QuickEntry {
   String get categoryKey => isIncome ? incomeSource.name : (customKey ?? category.name);
 }
 
+/// The biggest amount written in [lower] (already lower-case), with where it sits.
+/// Understands "1,500", "5k", "2 lac" and "1.5 lakh". Null when there is none.
+({double value, int start, int end})? findAmount(String lower) {
+  ({double value, int start, int end})? best;
+  for (final m in _number.allMatches(lower)) {
+    var value = double.tryParse(m.group(1)!.replaceAll(',', ''));
+    if (value == null) continue;
+    final unit = m.group(2);
+    if (unit == 'k') value *= 1000;
+    if (unit == 'lac' || unit == 'lakh' || unit == 'lakhs') value *= 100000;
+    if (value > 0 && (best == null || value > best.value)) best = (value: value, start: m.start, end: m.end);
+  }
+  return best;
+}
+
 final _number = RegExp(r'(\d[\d,]*(?:\.\d+)?)\s*(k|lac|lakh|lakhs)?(?![a-z0-9])');
 final _currency = RegExp(r'\b(rs\.?|pkr|rupees|rupay|rupaye)(?![a-z])|₨');
 const _incomeHints = {'salary', 'tankhwah', 'tankhah', 'income', 'bonus', 'freelance', 'received', 'mila', 'mili', 'commission', 'eidi'};
@@ -104,20 +119,10 @@ QuickEntry? parseQuickAdd(
   if (raw.isEmpty) return null;
   final lower = raw.toLowerCase();
 
-  RegExpMatch? best;
-  double bestValue = 0;
-  for (final m in _number.allMatches(lower)) {
-    var value = double.tryParse(m.group(1)!.replaceAll(',', ''));
-    if (value == null) continue;
-    final unit = m.group(2);
-    if (unit == 'k') value *= 1000;
-    if (unit == 'lac' || unit == 'lakh' || unit == 'lakhs') value *= 100000;
-    if (value > bestValue) {
-      best = m;
-      bestValue = value;
-    }
-  }
-  if (best == null || bestValue <= 0) return null;
+  final found = findAmount(lower);
+  if (found == null) return null;
+  final best = found;
+  final bestValue = found.value;
 
   final note = (lower.substring(0, best.start) + lower.substring(best.end))
       .replaceAll(_currency, ' ')

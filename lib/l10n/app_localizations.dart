@@ -4040,6 +4040,318 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Amount'**
   String get bankSkippedAmount;
+
+  /// No description provided for @udhaarWaRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent entries:'**
+  String get udhaarWaRecent;
+
+  /// No description provided for @udhaarWaGave.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}: Rs. {amount} diye'**
+  String udhaarWaGave(String date, String amount);
+
+  /// No description provided for @udhaarWaReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}: Rs. {amount} wapas mile'**
+  String udhaarWaReceived(String date, String amount);
+
+  /// No description provided for @udhaarWaPayTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment yahan bhejein:'**
+  String get udhaarWaPayTo;
+
+  /// No description provided for @payInfoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How to pay me'**
+  String get payInfoTitle;
+
+  /// No description provided for @payInfoEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set. Added to WhatsApp reminders when someone owes you.'**
+  String get payInfoEmpty;
+
+  /// No description provided for @payInfoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Raast ID, JazzCash / EasyPaisa number or IBAN'**
+  String get payInfoHint;
+
+  /// No description provided for @payInfoDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment details'**
+  String get payInfoDialogTitle;
+
+  /// No description provided for @bankSpentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent'**
+  String get bankSpentLabel;
+
+  /// No description provided for @bankReceivedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get bankReceivedLabel;
+
+  /// No description provided for @bankPrevMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get bankPrevMonth;
+
+  /// No description provided for @bankStatementTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank statement'**
+  String get bankStatementTitle;
+
+  /// No description provided for @bankStatementHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a period. A PDF is made from the bank alerts Saathi captured on this phone.'**
+  String get bankStatementHelp;
+
+  /// No description provided for @bankStmt1.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get bankStmt1;
+
+  /// No description provided for @bankStmt3.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 3 months'**
+  String get bankStmt3;
+
+  /// No description provided for @bankStmt6.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 6 months'**
+  String get bankStmt6;
+
+  /// No description provided for @bankStmt12.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 12 months (1 year)'**
+  String get bankStmt12;
+
+  /// No description provided for @bankStmtCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick dates'**
+  String get bankStmtCustom;
+
+  /// No description provided for @bankStmtEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No bank transactions in this period.'**
+  String get bankStmtEmpty;
+
+  /// No description provided for @bankStmtBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {bank}'**
+  String bankStmtBank(String bank);
+
+  /// No description provided for @trackerPrevMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get trackerPrevMonth;
+
+  /// No description provided for @trackerNextMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get trackerNextMonth;
+
+  /// No description provided for @missedDaysTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed days'**
+  String get missedDaysTitle;
+
+  /// No description provided for @missedDaysMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole month'**
+  String get missedDaysMonth;
+
+  /// No description provided for @udhaarLastGave.
+  ///
+  /// In en, this message translates to:
+  /// **'Last: {date} · gave Rs. {amount}'**
+  String udhaarLastGave(String date, String amount);
+
+  /// No description provided for @udhaarLastReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Last: {date} · received Rs. {amount}'**
+  String udhaarLastReceived(String date, String amount);
+
+  /// No description provided for @repeatingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeating tasks'**
+  String get repeatingTitle;
+
+  /// No description provided for @repeatingEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No repeating tasks yet. Make a task repeat daily, weekly or monthly and it shows up here.'**
+  String get repeatingEmpty;
+
+  /// No description provided for @repeatingForgot.
+  ///
+  /// In en, this message translates to:
+  /// **'Not ticked'**
+  String get repeatingForgot;
+
+  /// No description provided for @repeatingNudge.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day not ticked in repeating tasks} other{{count} days not ticked in repeating tasks}}'**
+  String repeatingNudge(int count);
+
+  /// No description provided for @budgetSpentLine.
+  ///
+  /// In en, this message translates to:
+  /// **'This month {thisMonth} · Last month {lastMonth}'**
+  String budgetSpentLine(String thisMonth, String lastMonth);
+
+  /// No description provided for @budgetOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Over budget by {amount}'**
+  String budgetOver(String amount);
+
+  /// No description provided for @trackerLegendComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'All five'**
+  String get trackerLegendComplete;
+
+  /// No description provided for @trackerLegendPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Some'**
+  String get trackerLegendPartial;
+
+  /// No description provided for @trackerLegendNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get trackerLegendNone;
+
+  /// No description provided for @trackerLegendPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get trackerLegendPaused;
+
+  /// No description provided for @locationDeniedForever.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is turned off for Saathi. Allow it in the phone settings, or choose a city.'**
+  String get locationDeniedForever;
+
+  /// No description provided for @locationDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Saathi needs the location permission to find your city. Allow it, or choose a city.'**
+  String get locationDenied;
+
+  /// No description provided for @locationServiceOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is switched off on this phone. Turn it on, or choose a city.'**
+  String get locationServiceOff;
+
+  /// No description provided for @openSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get openSettings;
+
+  /// No description provided for @quickLedgerGave.
+  ///
+  /// In en, this message translates to:
+  /// **'Gave Rs {amount} to {name}'**
+  String quickLedgerGave(String amount, String name);
+
+  /// No description provided for @quickLedgerGot.
+  ///
+  /// In en, this message translates to:
+  /// **'Got Rs {amount} from {name}'**
+  String quickLedgerGot(String amount, String name);
+
+  /// No description provided for @quickLedgerNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New person — will be added to Udhaar'**
+  String get quickLedgerNew;
+
+  /// No description provided for @quickLedgerPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Which {name}?'**
+  String quickLedgerPick(String name);
+
+  /// No description provided for @quickLedgerNeedPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick which {name} first'**
+  String quickLedgerNeedPick(String name);
+
+  /// No description provided for @quickLedgerSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved in Udhaar · {line}'**
+  String quickLedgerSaved(String line);
+
+  /// No description provided for @shareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to Saathi'**
+  String get shareTitle;
+
+  /// No description provided for @shareTextLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared text — you can edit it'**
+  String get shareTextLabel;
+
+  /// No description provided for @shareNoAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'No amount found. Edit the text to include one, for example 430 lent to Ali.'**
+  String get shareNoAmount;
+
+  /// No description provided for @shareBankSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank alert · spent Rs {amount} · {bank}'**
+  String shareBankSpent(String amount, String bank);
+
+  /// No description provided for @shareBankGot.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank alert · received Rs {amount} · {bank}'**
+  String shareBankGot(String amount, String bank);
+
+  /// No description provided for @shareSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get shareSaved;
 }
 
 class _AppLocalizationsDelegate

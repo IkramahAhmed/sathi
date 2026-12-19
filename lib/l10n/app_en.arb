@@ -1265,5 +1265,123 @@
   "bankSkippedHelp": "These looked like payments, but no amount could be read. Add them yourself, or ignore them.",
   "bankSkippedAdd": "Add",
   "bankSkippedIgnore": "Ignore",
-  "bankSkippedAmount": "Amount"
+  "bankSkippedAmount": "Amount",
+  "udhaarWaRecent": "Recent entries:",
+  "udhaarWaGave": "{date}: Rs. {amount} diye",
+  "@udhaarWaGave": {
+    "placeholders": {
+      "date": { "type": "String" },
+      "amount": { "type": "String" }
+    }
+  },
+  "udhaarWaReceived": "{date}: Rs. {amount} wapas mile",
+  "@udhaarWaReceived": {
+    "placeholders": {
+      "date": { "type": "String" },
+      "amount": { "type": "String" }
+    }
+  },
+  "udhaarWaPayTo": "Payment yahan bhejein:",
+  "payInfoTitle": "How to pay me",
+  "payInfoEmpty": "Not set. Added to WhatsApp reminders when someone owes you.",
+  "payInfoHint": "Raast ID, JazzCash / EasyPaisa number or IBAN",
+  "payInfoDialogTitle": "Payment details",
+  "bankSpentLabel": "Spent",
+  "bankReceivedLabel": "Received",
+  "bankPrevMonth": "Previous month",
+  "bankStatementTitle": "Bank statement",
+  "bankStatementHelp": "Choose a period. A PDF is made from the bank alerts Saathi captured on this phone.",
+  "bankStmt1": "This month",
+  "bankStmt3": "Last 3 months",
+  "bankStmt6": "Last 6 months",
+  "bankStmt12": "Last 12 months (1 year)",
+  "bankStmtCustom": "Pick dates",
+  "bankStmtEmpty": "No bank transactions in this period.",
+  "bankStmtBank": "Only {bank}",
+  "@bankStmtBank": {
+    "placeholders": {
+      "bank": { "type": "String" }
+    }
+  },
+  "trackerPrevMonth": "Previous month",
+  "trackerNextMonth": "Next month",
+  "missedDaysTitle": "Missed days",
+  "missedDaysMonth": "Whole month",
+  "udhaarLastGave": "Last: {date} · gave Rs. {amount}",
+  "@udhaarLastGave": {
+    "placeholders": {
+      "date": { "type": "String" },
+      "amount": { "type": "String" }
+    }
+  },
+  "udhaarLastReceived": "Last: {date} · received Rs. {amount}",
+  "@udhaarLastReceived": {
+    "placeholders": {
+      "date": { "type": "String" },
+      "amount": { "type": "String" }
+    }
+  },
+  "repeatingTitle": "Repeating tasks",
+  "repeatingEmpty": "No repeating tasks yet. Make a task repeat daily, weekly or monthly and it shows up here.",
+  "repeatingForgot": "Not ticked",
+  "repeatingNudge": "{count, plural, =1{1 day not ticked in repeating tasks} other{{count} days not ticked in repeating tasks}}",
+  "@repeatingNudge": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "budgetSpentLine": "This month {thisMonth} · Last month {lastMonth}",
+  "@budgetSpentLine": {
+    "placeholders": {
+      "thisMonth": { "type": "String" },
+      "lastMonth": { "type": "String" }
+    }
+  },
+  "budgetOver": "Over budget by {amount}",
+  "@budgetOver": {
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  },
+  "trackerLegendComplete": "All five",
+  "trackerLegendPartial": "Some",
+  "trackerLegendNone": "None",
+  "trackerLegendPaused": "Paused",
+  "locationDeniedForever": "Location is turned off for Saathi. Allow it in the phone settings, or choose a city.",
+  "locationDenied": "Saathi needs the location permission to find your city. Allow it, or choose a city.",
+  "locationServiceOff": "Location is switched off on this phone. Turn it on, or choose a city.",
+  "openSettings": "Open settings",
+  "quickLedgerGave": "Gave Rs {amount} to {name}",
+  "@quickLedgerGave": {
+    "placeholders": { "amount": { "type": "String" }, "name": { "type": "String" } }
+  },
+  "quickLedgerGot": "Got Rs {amount} from {name}",
+  "@quickLedgerGot": {
+    "placeholders": { "amount": { "type": "String" }, "name": { "type": "String" } }
+  },
+  "quickLedgerNew": "New person — will be added to Udhaar",
+  "quickLedgerPick": "Which {name}?",
+  "@quickLedgerPick": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "quickLedgerNeedPick": "Pick which {name} first",
+  "@quickLedgerNeedPick": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "quickLedgerSaved": "Saved in Udhaar · {line}",
+  "@quickLedgerSaved": {
+    "placeholders": { "line": { "type": "String" } }
+  },
+  "shareTitle": "Add to Saathi",
+  "shareTextLabel": "Shared text — you can edit it",
+  "shareNoAmount": "No amount found. Edit the text to include one, for example 430 lent to Ali.",
+  "shareBankSpent": "Bank alert · spent Rs {amount} · {bank}",
+  "@shareBankSpent": {
+    "placeholders": { "amount": { "type": "String" }, "bank": { "type": "String" } }
+  },
+  "shareBankGot": "Bank alert · received Rs {amount} · {bank}",
+  "@shareBankGot": {
+    "placeholders": { "amount": { "type": "String" }, "bank": { "type": "String" } }
+  },
+  "shareSaved": "Saved"
 }

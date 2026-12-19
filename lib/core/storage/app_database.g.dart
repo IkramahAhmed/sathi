@@ -6211,6 +6211,312 @@ class CustomCategoriesCompanion extends UpdateCompanion<CustomCategory> {
   }
 }
 
+class $TaskDoneDaysTable extends TaskDoneDays
+    with TableInfo<$TaskDoneDaysTable, TaskDoneDay> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TaskDoneDaysTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _seriesKeyMeta = const VerificationMeta(
+    'seriesKey',
+  );
+  @override
+  late final GeneratedColumn<String> seriesKey = GeneratedColumn<String>(
+    'series_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, seriesKey, day, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'task_done_days';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TaskDoneDay> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('series_key')) {
+      context.handle(
+        _seriesKeyMeta,
+        seriesKey.isAcceptableOrUnknown(data['series_key']!, _seriesKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_seriesKeyMeta);
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {seriesKey, day},
+  ];
+  @override
+  TaskDoneDay map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TaskDoneDay(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      seriesKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}series_key'],
+      )!,
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $TaskDoneDaysTable createAlias(String alias) {
+    return $TaskDoneDaysTable(attachedDatabase, alias);
+  }
+}
+
+class TaskDoneDay extends DataClass implements Insertable<TaskDoneDay> {
+  final int id;
+
+  /// `title|recurrence|listId`, see `taskSeriesKey`.
+  final String seriesKey;
+
+  /// The day that was done, as `yyyy-MM-dd`.
+  final String day;
+  final DateTime createdAt;
+  const TaskDoneDay({
+    required this.id,
+    required this.seriesKey,
+    required this.day,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['series_key'] = Variable<String>(seriesKey);
+    map['day'] = Variable<String>(day);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  TaskDoneDaysCompanion toCompanion(bool nullToAbsent) {
+    return TaskDoneDaysCompanion(
+      id: Value(id),
+      seriesKey: Value(seriesKey),
+      day: Value(day),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory TaskDoneDay.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TaskDoneDay(
+      id: serializer.fromJson<int>(json['id']),
+      seriesKey: serializer.fromJson<String>(json['seriesKey']),
+      day: serializer.fromJson<String>(json['day']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'seriesKey': serializer.toJson<String>(seriesKey),
+      'day': serializer.toJson<String>(day),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  TaskDoneDay copyWith({
+    int? id,
+    String? seriesKey,
+    String? day,
+    DateTime? createdAt,
+  }) => TaskDoneDay(
+    id: id ?? this.id,
+    seriesKey: seriesKey ?? this.seriesKey,
+    day: day ?? this.day,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  TaskDoneDay copyWithCompanion(TaskDoneDaysCompanion data) {
+    return TaskDoneDay(
+      id: data.id.present ? data.id.value : this.id,
+      seriesKey: data.seriesKey.present ? data.seriesKey.value : this.seriesKey,
+      day: data.day.present ? data.day.value : this.day,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TaskDoneDay(')
+          ..write('id: $id, ')
+          ..write('seriesKey: $seriesKey, ')
+          ..write('day: $day, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, seriesKey, day, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TaskDoneDay &&
+          other.id == this.id &&
+          other.seriesKey == this.seriesKey &&
+          other.day == this.day &&
+          other.createdAt == this.createdAt);
+}
+
+class TaskDoneDaysCompanion extends UpdateCompanion<TaskDoneDay> {
+  final Value<int> id;
+  final Value<String> seriesKey;
+  final Value<String> day;
+  final Value<DateTime> createdAt;
+  const TaskDoneDaysCompanion({
+    this.id = const Value.absent(),
+    this.seriesKey = const Value.absent(),
+    this.day = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  TaskDoneDaysCompanion.insert({
+    this.id = const Value.absent(),
+    required String seriesKey,
+    required String day,
+    required DateTime createdAt,
+  }) : seriesKey = Value(seriesKey),
+       day = Value(day),
+       createdAt = Value(createdAt);
+  static Insertable<TaskDoneDay> custom({
+    Expression<int>? id,
+    Expression<String>? seriesKey,
+    Expression<String>? day,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (seriesKey != null) 'series_key': seriesKey,
+      if (day != null) 'day': day,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  TaskDoneDaysCompanion copyWith({
+    Value<int>? id,
+    Value<String>? seriesKey,
+    Value<String>? day,
+    Value<DateTime>? createdAt,
+  }) {
+    return TaskDoneDaysCompanion(
+      id: id ?? this.id,
+      seriesKey: seriesKey ?? this.seriesKey,
+      day: day ?? this.day,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (seriesKey.present) {
+      map['series_key'] = Variable<String>(seriesKey.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TaskDoneDaysCompanion(')
+          ..write('id: $id, ')
+          ..write('seriesKey: $seriesKey, ')
+          ..write('day: $day, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -6234,6 +6540,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $CustomCategoriesTable customCategories = $CustomCategoriesTable(
     this,
   );
+  late final $TaskDoneDaysTable taskDoneDays = $TaskDoneDaysTable(this);
   late final PrayerLogsDao prayerLogsDao = PrayerLogsDao(this as AppDatabase);
   late final SettingsHistoryDao settingsHistoryDao = SettingsHistoryDao(
     this as AppDatabase,
@@ -6257,6 +6564,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final CustomCategoriesDao customCategoriesDao = CustomCategoriesDao(
     this as AppDatabase,
   );
+  late final TaskDoneDaysDao taskDoneDaysDao = TaskDoneDaysDao(
+    this as AppDatabase,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -6277,6 +6587,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     savingsGoals,
     fastLogs,
     customCategories,
+    taskDoneDays,
   ];
 }
 
@@ -9890,6 +10201,190 @@ typedef $$CustomCategoriesTableProcessedTableManager =
       CustomCategory,
       PrefetchHooks Function()
     >;
+typedef $$TaskDoneDaysTableCreateCompanionBuilder =
+    TaskDoneDaysCompanion Function({
+      Value<int> id,
+      required String seriesKey,
+      required String day,
+      required DateTime createdAt,
+    });
+typedef $$TaskDoneDaysTableUpdateCompanionBuilder =
+    TaskDoneDaysCompanion Function({
+      Value<int> id,
+      Value<String> seriesKey,
+      Value<String> day,
+      Value<DateTime> createdAt,
+    });
+
+class $$TaskDoneDaysTableFilterComposer
+    extends Composer<_$AppDatabase, $TaskDoneDaysTable> {
+  $$TaskDoneDaysTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get seriesKey => $composableBuilder(
+    column: $table.seriesKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TaskDoneDaysTableOrderingComposer
+    extends Composer<_$AppDatabase, $TaskDoneDaysTable> {
+  $$TaskDoneDaysTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get seriesKey => $composableBuilder(
+    column: $table.seriesKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TaskDoneDaysTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TaskDoneDaysTable> {
+  $$TaskDoneDaysTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get seriesKey =>
+      $composableBuilder(column: $table.seriesKey, builder: (column) => column);
+
+  GeneratedColumn<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$TaskDoneDaysTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TaskDoneDaysTable,
+          TaskDoneDay,
+          $$TaskDoneDaysTableFilterComposer,
+          $$TaskDoneDaysTableOrderingComposer,
+          $$TaskDoneDaysTableAnnotationComposer,
+          $$TaskDoneDaysTableCreateCompanionBuilder,
+          $$TaskDoneDaysTableUpdateCompanionBuilder,
+          (
+            TaskDoneDay,
+            BaseReferences<_$AppDatabase, $TaskDoneDaysTable, TaskDoneDay>,
+          ),
+          TaskDoneDay,
+          PrefetchHooks Function()
+        > {
+  $$TaskDoneDaysTableTableManager(_$AppDatabase db, $TaskDoneDaysTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TaskDoneDaysTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TaskDoneDaysTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TaskDoneDaysTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> seriesKey = const Value.absent(),
+                Value<String> day = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => TaskDoneDaysCompanion(
+                id: id,
+                seriesKey: seriesKey,
+                day: day,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String seriesKey,
+                required String day,
+                required DateTime createdAt,
+              }) => TaskDoneDaysCompanion.insert(
+                id: id,
+                seriesKey: seriesKey,
+                day: day,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TaskDoneDaysTable, TaskDoneDay>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $TaskDoneDaysTable,
+                    TaskDoneDay
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TaskDoneDaysTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TaskDoneDaysTable,
+      TaskDoneDay,
+      $$TaskDoneDaysTableFilterComposer,
+      $$TaskDoneDaysTableOrderingComposer,
+      $$TaskDoneDaysTableAnnotationComposer,
+      $$TaskDoneDaysTableCreateCompanionBuilder,
+      $$TaskDoneDaysTableUpdateCompanionBuilder,
+      (
+        TaskDoneDay,
+        BaseReferences<_$AppDatabase, $TaskDoneDaysTable, TaskDoneDay>,
+      ),
+      TaskDoneDay,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -9924,4 +10419,6 @@ class $AppDatabaseManager {
       $$FastLogsTableTableManager(_db, _db.fastLogs);
   $$CustomCategoriesTableTableManager get customCategories =>
       $$CustomCategoriesTableTableManager(_db, _db.customCategories);
+  $$TaskDoneDaysTableTableManager get taskDoneDays =>
+      $$TaskDoneDaysTableTableManager(_db, _db.taskDoneDays);
 }

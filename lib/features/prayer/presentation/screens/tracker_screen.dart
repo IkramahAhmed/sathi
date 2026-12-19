@@ -34,9 +34,11 @@ class TrackerScreen extends ConsumerWidget {
           SizedBox(height: 12),
           _WeekStrip(),
           SizedBox(height: 12),
-          _MonthStatsCard(),
+          _MonthCalendarCard(),
           SizedBox(height: 12),
           _DayDetail(),
+          SizedBox(height: 12),
+          _MonthStatsCard(),
           SizedBox(height: 12),
           _QazaCard(),
           SizedBox(height: 12),
@@ -404,14 +406,6 @@ class _MonthStatsCard extends ConsumerWidget {
     }
     final stats = computePrayerStats(doneByDate: done, pauses: pauses, today: today, start: start);
 
-    Color colorFor(DayStatus s) => switch (s) {
-          DayStatus.complete => scheme.primary,
-          DayStatus.partial => scheme.tertiary,
-          DayStatus.none => scheme.surfaceContainerHighest,
-          DayStatus.paused => scheme.secondaryContainer,
-          DayStatus.future => Colors.transparent,
-        };
-
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -420,26 +414,6 @@ class _MonthStatsCard extends ConsumerWidget {
           children: [
             Text(l10n.trackerMonth, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 4,
-              runSpacing: 4,
-              children: [
-                for (final entry in stats.statuses)
-                  InkWell(
-                    onTap: () => ref
-                        .read(selectedDayProvider.notifier)
-                        .select(entry.date == today ? null : entry.date),
-                    child: Container(
-                      width: 18,
-                      height: 18,
-                      decoration: BoxDecoration(
-                        color: colorFor(entry.status),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
             if (stats.days > 0) ...[
               const SizedBox(height: 12),
               Text(
@@ -481,6 +455,174 @@ class _MonthStatsCard extends ConsumerWidget {
                   ),
                 ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+/// A real calendar for one month: day numbers, coloured by how many prayers were ticked.
+/// Tap a day to see it and tick what was missed. The arrows go to other months.
+class _MonthCalendarCard extends ConsumerStatefulWidget {
+  const _MonthCalendarCard();
+
+  @override
+  ConsumerState<_MonthCalendarCard> createState() => _MonthCalendarCardState();
+}
+
+class _MonthCalendarCardState extends ConsumerState<_MonthCalendarCard> {
+  /// The month shown, as the first of the month. Null follows the current month.
+  DateTime? _shown;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final locale = dateLocale(Localizations.localeOf(context));
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final today = ref.watch(todayDateProvider);
+    final selected = _selected(ref);
+    final done = ref.watch(doneByDateProvider).value ?? const {};
+    final pauses = ref.watch(pausesProvider).value ?? const <PauseRange>[];
+
+    final thisMonth = DateTime(today.year, today.month);
+    final month = _shown ?? thisMonth;
+    final oldest = DateTime(today.year, today.month, today.day - kTrackerHistoryDays + 1);
+    final oldestMonth = DateTime(oldest.year, oldest.month);
+    final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
+    // Monday first: DateTime.weekday is 1 for Monday.
+    final leading = DateTime(month.year, month.month, 1).weekday - 1;
+
+    Color colorFor(DayStatus s) => switch (s) {
+          DayStatus.complete => scheme.primary,
+          DayStatus.partial => scheme.tertiary,
+          DayStatus.none => scheme.errorContainer,
+          DayStatus.paused => scheme.secondaryContainer,
+          DayStatus.future => Colors.transparent,
+        };
+    Color textFor(DayStatus s) => switch (s) {
+          DayStatus.complete => scheme.onPrimary,
+          DayStatus.partial => scheme.onTertiary,
+          DayStatus.none => scheme.onErrorContainer,
+          DayStatus.paused => scheme.onSecondaryContainer,
+          DayStatus.future => scheme.outline,
+        };
+
+    final cells = <Widget>[
+      for (var i = 0; i < leading; i++) const SizedBox.shrink(),
+      for (var d = 1; d <= daysInMonth; d++)
+        Builder(builder: (context) {
+          final day = DateTime(month.year, month.month, d);
+          final status = dayStatus(date: day, today: today, doneByDate: done, pauses: pauses);
+          final tooOld = day.isBefore(oldest);
+          final isSelected = day == selected;
+          return InkWell(
+            key: ValueKey('month-day-${dateKey(day)}'),
+            borderRadius: BorderRadius.circular(10),
+            onTap: status == DayStatus.future || tooOld
+                ? null
+                : () => ref.read(selectedDayProvider.notifier).select(day == today ? null : day),
+            child: Container(
+              margin: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                color: colorFor(status),
+                borderRadius: BorderRadius.circular(10),
+                border: isSelected ? Border.all(color: scheme.onSurface, width: 2) : null,
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                '$d',
+                style: text.bodyMedium?.copyWith(color: textFor(status), fontWeight: FontWeight.w600),
+              ),
+            ),
+          );
+        }),
+    ];
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                IconButton(
+                  key: const ValueKey('month-prev'),
+                  tooltip: l10n.trackerPrevMonth,
+                  icon: const Icon(Icons.chevron_left),
+                  onPressed: month.isAfter(oldestMonth)
+                      ? () => setState(() => _shown = DateTime(month.year, month.month - 1))
+                      : null,
+                ),
+                Expanded(
+                  child: Text(
+                    DateFormat.yMMMM(locale).format(month),
+                    key: const ValueKey('month-title'),
+                    style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                IconButton(
+                  key: const ValueKey('month-next'),
+                  tooltip: l10n.trackerNextMonth,
+                  icon: const Icon(Icons.chevron_right),
+                  onPressed: month.isBefore(thisMonth)
+                      ? () => setState(() => _shown = DateTime(month.year, month.month + 1))
+                      : null,
+                ),
+              ],
+            ),
+            Row(
+              children: [
+                for (var i = 0; i < 7; i++)
+                  Expanded(
+                    child: Center(
+                      child: Text(
+                        DateFormat.E(locale).format(DateTime(2024, 1, 1 + i)).substring(0, 1),
+                        style: text.labelSmall?.copyWith(color: scheme.outline),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            GridView.count(
+              crossAxisCount: 7,
+              shrinkWrap: true,
+              // No padding: inside a list the grid would otherwise add the status bar's height on top.
+              padding: EdgeInsets.zero,
+              physics: const NeverScrollableScrollPhysics(),
+              children: cells,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              key: const ValueKey('month-legend'),
+              alignment: WrapAlignment.center,
+              spacing: 14,
+              runSpacing: 4,
+              children: [
+                for (final (status, label) in [
+                  (DayStatus.complete, l10n.trackerLegendComplete),
+                  (DayStatus.partial, l10n.trackerLegendPartial),
+                  (DayStatus.none, l10n.trackerLegendNone),
+                  (DayStatus.paused, l10n.trackerLegendPaused),
+                ])
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 12,
+                        height: 12,
+                        decoration: BoxDecoration(color: colorFor(status), borderRadius: BorderRadius.circular(4)),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(label, style: text.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+                    ],
+                  ),
+              ],
+            ),
           ],
         ),
       ),

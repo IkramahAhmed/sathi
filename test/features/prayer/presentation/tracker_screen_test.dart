@@ -72,6 +72,54 @@ void main() {
     });
   });
 
+  group('month calendar', () {
+    testWidgets('shows the whole month with numbers and opens any past day to tick it', (tester) async {
+      final h = await pump(tester);
+      expect(textOf(tester, 'month-title').data, 'October 2026');
+      for (final d in ['01', '09', '15']) {
+        expect(find.byKey(ValueKey('month-day-2026-10-$d')), findsOneWidget);
+      }
+      final day3 = find.byKey(const ValueKey('month-day-2026-10-03'));
+      await tester.ensureVisible(day3);
+      await tester.tap(day3);
+      await Harness.settle(tester);
+      expect(textOf(tester, 'day-title').data, contains('3'));
+      await tester.tap(find.byKey(const ValueKey('tracker-fajr')));
+      await Harness.settle(tester);
+      expect(await h.db.prayerLogsDao.doneFor('2026-10-03'), {'fajr'});
+      expect(await h.db.prayerLogsDao.doneFor('2026-10-15'), isEmpty, reason: 'today is untouched');
+    });
+
+    testWidgets('future days cannot be opened', (tester) async {
+      await pump(tester);
+      final inkwell = tester.widget<InkWell>(find.byKey(const ValueKey('month-day-2026-10-20')));
+      expect(inkwell.onTap, isNull);
+    });
+
+    testWidgets('the arrows go to earlier months, and next stops at the current month', (tester) async {
+      final h = await pump(tester);
+      final next = find.byKey(const ValueKey('month-next'));
+      expect(tester.widget<IconButton>(next).onPressed, isNull);
+      final prev = find.byKey(const ValueKey('month-prev'));
+      await tester.ensureVisible(prev);
+      await tester.tap(prev);
+      await Harness.settle(tester);
+      expect(textOf(tester, 'month-title').data, 'September 2026');
+      expect(tester.widget<IconButton>(next).onPressed, isNotNull);
+      final day = find.byKey(const ValueKey('month-day-2026-09-20'));
+      await tester.ensureVisible(day);
+      await tester.tap(day);
+      await Harness.settle(tester);
+      await tester.tap(find.byKey(const ValueKey('tracker-isha')));
+      await Harness.settle(tester);
+      expect(await h.db.prayerLogsDao.doneFor('2026-09-20'), {'isha'});
+      await tester.ensureVisible(next);
+      await tester.tap(next);
+      await Harness.settle(tester);
+      expect(textOf(tester, 'month-title').data, 'October 2026');
+    });
+  });
+
   group('editing days', () {
     testWidgets('ticking a prayer today is saved and marked for syncing', (tester) async {
       final h = await pump(tester);

@@ -194,3 +194,15 @@ class CustomCategoriesDaoManager {
   $$TasksTableTableManager get tasks =>
       $$TasksTableTableManager(_db.attachedDatabase, _db.tasks);
 }
+
+mixin _$TaskDoneDaysDaoMixin on DatabaseAccessor<AppDatabase> {
+  $TaskDoneDaysTable get taskDoneDays => attachedDatabase.taskDoneDays;
+  TaskDoneDaysDaoManager get managers => TaskDoneDaysDaoManager(this);
+}
+
+class TaskDoneDaysDaoManager {
+  final _$TaskDoneDaysDaoMixin _db;
+  TaskDoneDaysDaoManager(this._db);
+  $$TaskDoneDaysTableTableManager get taskDoneDays =>
+      $$TaskDoneDaysTableTableManager(_db.attachedDatabase, _db.taskDoneDays);
+}

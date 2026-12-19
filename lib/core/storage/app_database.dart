@@ -7,15 +7,15 @@ import 'tables.dart';
 part 'app_database.g.dart';
 
 @DriftDatabase(
-  tables: [PrayerLogs, SettingsHistory, PauseRanges, QazaBalance, QazaHistory, Expenses, UdhaarContacts, UdhaarEntries, TaskLists, Tasks, RecurringExpenses, Accounts, SavingsGoals, FastLogs, CustomCategories],
-  daos: [PrayerLogsDao, SettingsHistoryDao, PauseRangesDao, QazaDao, ExpensesDao, UdhaarDao, TaskListsDao, TasksDao, RecurringExpensesDao, AccountsDao, SavingsGoalsDao, FastLogsDao, CustomCategoriesDao],
+  tables: [PrayerLogs, SettingsHistory, PauseRanges, QazaBalance, QazaHistory, Expenses, UdhaarContacts, UdhaarEntries, TaskLists, Tasks, RecurringExpenses, Accounts, SavingsGoals, FastLogs, CustomCategories, TaskDoneDays],
+  daos: [PrayerLogsDao, SettingsHistoryDao, PauseRangesDao, QazaDao, ExpensesDao, UdhaarDao, TaskListsDao, TasksDao, RecurringExpensesDao, AccountsDao, SavingsGoalsDao, FastLogsDao, CustomCategoriesDao, TaskDoneDaysDao],
 )
 class AppDatabase extends _$AppDatabase {
   /// Opens the on-device SQLite file, or [executor] when given (tests).
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'saathi'));
 
   @override
-  int get schemaVersion => 17;
+  int get schemaVersion => 18;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -97,6 +97,21 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 17) {
             await m.createTable(customCategories);
+          }
+          if (from < 18) {
+            // Only adds a table. Nothing that is already saved is changed or removed.
+            await m.createTable(taskDoneDays);
+            try {
+              // Carry over the days already finished, so the history is not empty on day one.
+              await customStatement(
+                'INSERT OR IGNORE INTO task_done_days (series_key, day, created_at) '
+                "SELECT lower(trim(title)) || '|' || recurrence || '|' || ifnull(list_id, ''), due_date, "
+                "strftime('%s', 'now') FROM tasks "
+                "WHERE recurrence != 'none' AND is_completed = 1 AND due_date IS NOT NULL",
+              );
+            } catch (_) {
+              // The history simply starts empty. The app and the saved tasks are not affected.
+            }
           }
         },
       );
