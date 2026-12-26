@@ -1083,5 +1083,12 @@
   "@shareBankGot": {
     "placeholders": { "amount": { "type": "String" }, "bank": { "type": "String" } }
   },
-  "shareSaved": "Save ho gaya"
+  "shareSaved": "Save ho gaya",
+  "newsTitle": "Tech khabrein",
+  "newsEmpty": "Abhi koi khabar nahi. Har subah nayi list aati hai.",
+  "newsUnavailable": "Khabrein nahi mil sakeen. Internet check kar ke dobara koshish karein.",
+  "newsSavedCopy": "Saved copy",
+  "newsOpenFailed": "Link nahi khul saka.",
+  "newsHoursAgo": "{count} ghante pehle",
+  "newsDaysAgo": "{count} din pehle"
 }

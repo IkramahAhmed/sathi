@@ -4352,6 +4352,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved'**
   String get shareSaved;
+
+  /// No description provided for @newsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tech news'**
+  String get newsTitle;
+
+  /// No description provided for @newsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No news yet. A new list arrives every morning.'**
+  String get newsEmpty;
+
+  /// No description provided for @newsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not get the news. Check your internet and try again.'**
+  String get newsUnavailable;
+
+  /// No description provided for @newsSavedCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved copy'**
+  String get newsSavedCopy;
+
+  /// No description provided for @newsOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the link.'**
+  String get newsOpenFailed;
+
+  /// No description provided for @newsHoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} h ago'**
+  String newsHoursAgo(String count);
+
+  /// No description provided for @newsDaysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} d ago'**
+  String newsDaysAgo(String count);
 }
 
 class _AppLocalizationsDelegate

@@ -124,6 +124,13 @@ licensed. If you add your own recordings:
 
 To rebuild the short clip from the full one: `python3 tool/make_short_azan.py azan_full.mp3`.
 
+## Tech news
+
+Home, Tools, "Tech news" shows a daily list of AI and tech stories from the Saathi server. It
+needs no setup. The app only downloads the list: nothing about you is
+sent with the request. The last list is kept on the phone for offline use. Tapping a story opens
+it in your browser.
+
 ## Cloud backup (optional)
 
 The prayed log can be backed up to the cloud and shared between your phones. It is

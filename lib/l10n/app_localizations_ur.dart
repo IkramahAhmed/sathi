@@ -2424,4 +2424,30 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get shareSaved => 'محفوظ ہو گیا';
+
+  @override
+  String get newsTitle => 'ٹیک خبریں';
+
+  @override
+  String get newsEmpty => 'ابھی کوئی خبر نہیں۔ ہر صبح نئی فہرست آتی ہے۔';
+
+  @override
+  String get newsUnavailable =>
+      'خبریں نہیں مل سکیں۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔';
+
+  @override
+  String get newsSavedCopy => 'محفوظ شدہ کاپی';
+
+  @override
+  String get newsOpenFailed => 'لنک نہیں کھل سکا۔';
+
+  @override
+  String newsHoursAgo(String count) {
+    return '$count گھنٹے پہلے';
+  }
+
+  @override
+  String newsDaysAgo(String count) {
+    return '$count دن پہلے';
+  }
 }

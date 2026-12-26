@@ -1383,5 +1383,18 @@
   "@shareBankGot": {
     "placeholders": { "amount": { "type": "String" }, "bank": { "type": "String" } }
   },
-  "shareSaved": "Saved"
+  "shareSaved": "Saved",
+  "newsTitle": "Tech news",
+  "newsEmpty": "No news yet. A new list arrives every morning.",
+  "newsUnavailable": "Could not get the news. Check your internet and try again.",
+  "newsSavedCopy": "Saved copy",
+  "newsOpenFailed": "Could not open the link.",
+  "newsHoursAgo": "{count} h ago",
+  "@newsHoursAgo": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "newsDaysAgo": "{count} d ago",
+  "@newsDaysAgo": {
+    "placeholders": { "count": { "type": "String" } }
+  }
 }

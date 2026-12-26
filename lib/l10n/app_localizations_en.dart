@@ -2437,6 +2437,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shareSaved => 'Saved';
+
+  @override
+  String get newsTitle => 'Tech news';
+
+  @override
+  String get newsEmpty => 'No news yet. A new list arrives every morning.';
+
+  @override
+  String get newsUnavailable =>
+      'Could not get the news. Check your internet and try again.';
+
+  @override
+  String get newsSavedCopy => 'Saved copy';
+
+  @override
+  String get newsOpenFailed => 'Could not open the link.';
+
+  @override
+  String newsHoursAgo(String count) {
+    return '$count h ago';
+  }
+
+  @override
+  String newsDaysAgo(String count) {
+    return '$count d ago';
+  }
 }
 
 /// The translations for English, as used in Pakistan (`en_PK`).
@@ -4829,4 +4855,30 @@ class AppLocalizationsEnPk extends AppLocalizationsEn {
 
   @override
   String get shareSaved => 'Save ho gaya';
+
+  @override
+  String get newsTitle => 'Tech khabrein';
+
+  @override
+  String get newsEmpty => 'Abhi koi khabar nahi. Har subah nayi list aati hai.';
+
+  @override
+  String get newsUnavailable =>
+      'Khabrein nahi mil sakeen. Internet check kar ke dobara koshish karein.';
+
+  @override
+  String get newsSavedCopy => 'Saved copy';
+
+  @override
+  String get newsOpenFailed => 'Link nahi khul saka.';
+
+  @override
+  String newsHoursAgo(String count) {
+    return '$count ghante pehle';
+  }
+
+  @override
+  String newsDaysAgo(String count) {
+    return '$count din pehle';
+  }
 }

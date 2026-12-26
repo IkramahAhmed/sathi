@@ -1100,5 +1100,12 @@
   "@shareBankGot": {
     "placeholders": { "amount": { "type": "String" }, "bank": { "type": "String" } }
   },
-  "shareSaved": "محفوظ ہو گیا"
+  "shareSaved": "محفوظ ہو گیا",
+  "newsTitle": "ٹیک خبریں",
+  "newsEmpty": "ابھی کوئی خبر نہیں۔ ہر صبح نئی فہرست آتی ہے۔",
+  "newsUnavailable": "خبریں نہیں مل سکیں۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔",
+  "newsSavedCopy": "محفوظ شدہ کاپی",
+  "newsOpenFailed": "لنک نہیں کھل سکا۔",
+  "newsHoursAgo": "{count} گھنٹے پہلے",
+  "newsDaysAgo": "{count} دن پہلے"
 }

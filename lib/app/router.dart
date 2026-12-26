@@ -26,6 +26,7 @@ import '../features/khata/presentation/screens/goals_screen.dart';
 import '../features/prayer/presentation/screens/roza_screen.dart';
 import '../features/vault/presentation/screens/vault_screen.dart';
 import '../features/share/presentation/share_screen.dart';
+import '../features/news/presentation/news_screen.dart';
 import 'app_shell.dart';
 
 part 'router.g.dart';
@@ -54,6 +55,7 @@ abstract final class Routes {
   static const review = '/review';
   static const quickAdd = '/quick-add';
   static const share = '/share';
+  static const news = '/news';
 }
 
 /// The first route to show. Overridden in `main()` once onboarding state is known.
@@ -86,6 +88,7 @@ GoRouter router(Ref ref) {
         path: Routes.share,
         builder: (_, state) => ShareScreen(text: state.extra is String ? state.extra! as String : ''),
       ),
+      GoRoute(path: Routes.news, builder: (_, _) => const NewsScreen()),
       GoRoute(path: Routes.review, builder: (_, _) => const WeeklyReviewScreen()),
       GoRoute(path: Routes.settings, builder: (_, _) => const SettingsScreen()),
       GoRoute(
