@@ -4394,6 +4394,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} d ago'**
   String newsDaysAgo(String count);
+
+  /// No description provided for @visaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Visa Guard'**
+  String get visaTitle;
+
+  /// No description provided for @visaAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add shift'**
+  String get visaAdd;
+
+  /// No description provided for @visaJob.
+  ///
+  /// In en, this message translates to:
+  /// **'Job name'**
+  String get visaJob;
+
+  /// No description provided for @visaHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours worked'**
+  String get visaHours;
+
+  /// No description provided for @visaRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay per hour in euro (optional)'**
+  String get visaRate;
+
+  /// No description provided for @visaEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No shifts this week.'**
+  String get visaEmpty;
+
+  /// No description provided for @visaDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift deleted'**
+  String get visaDeleted;
+
+  /// No description provided for @visaFull.
+  ///
+  /// In en, this message translates to:
+  /// **'You have reached the limit. Don\'t take more shifts this week.'**
+  String get visaFull;
+
+  /// No description provided for @visaOfficial.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the official rules'**
+  String get visaOfficial;
+
+  /// No description provided for @visaNote.
+  ///
+  /// In en, this message translates to:
+  /// **'For students in Ireland on Stamp 2: 20 hours a week in term, and 40 hours from June to September and from 15 December to 15 January. All jobs count together. Saathi counts Monday to Sunday, and uses 20 hours when a week is only partly in the holidays. Stamp 2A does not allow work. Rules can change, so always check the official page.'**
+  String get visaNote;
+
+  /// No description provided for @visaHoursShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String visaHoursShort(String hours);
+
+  /// No description provided for @visaUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} of {limit} hours'**
+  String visaUsed(String used, String limit);
+
+  /// No description provided for @visaLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'You can work {hours} more hours this week.'**
+  String visaLeft(String hours);
+
+  /// No description provided for @visaOver.
+  ///
+  /// In en, this message translates to:
+  /// **'You are {hours} hours over the limit this week.'**
+  String visaOver(String hours);
+
+  /// No description provided for @visaPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected pay before tax: €{amount}'**
+  String visaPay(String amount);
+
+  /// No description provided for @visaWouldBe.
+  ///
+  /// In en, this message translates to:
+  /// **'This makes {total} of {limit} hours that week.'**
+  String visaWouldBe(String total, String limit);
+
+  /// No description provided for @visaWouldBeOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Careful: this makes {total} hours. The limit that week is {limit}.'**
+  String visaWouldBeOver(String total, String limit);
 }
 
 class _AppLocalizationsDelegate

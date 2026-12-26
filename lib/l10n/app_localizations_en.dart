@@ -2463,6 +2463,73 @@ class AppLocalizationsEn extends AppLocalizations {
   String newsDaysAgo(String count) {
     return '$count d ago';
   }
+
+  @override
+  String get visaTitle => 'Visa Guard';
+
+  @override
+  String get visaAdd => 'Add shift';
+
+  @override
+  String get visaJob => 'Job name';
+
+  @override
+  String get visaHours => 'Hours worked';
+
+  @override
+  String get visaRate => 'Pay per hour in euro (optional)';
+
+  @override
+  String get visaEmpty => 'No shifts this week.';
+
+  @override
+  String get visaDeleted => 'Shift deleted';
+
+  @override
+  String get visaFull =>
+      'You have reached the limit. Don\'t take more shifts this week.';
+
+  @override
+  String get visaOfficial => 'Check the official rules';
+
+  @override
+  String get visaNote =>
+      'For students in Ireland on Stamp 2: 20 hours a week in term, and 40 hours from June to September and from 15 December to 15 January. All jobs count together. Saathi counts Monday to Sunday, and uses 20 hours when a week is only partly in the holidays. Stamp 2A does not allow work. Rules can change, so always check the official page.';
+
+  @override
+  String visaHoursShort(String hours) {
+    return '$hours h';
+  }
+
+  @override
+  String visaUsed(String used, String limit) {
+    return '$used of $limit hours';
+  }
+
+  @override
+  String visaLeft(String hours) {
+    return 'You can work $hours more hours this week.';
+  }
+
+  @override
+  String visaOver(String hours) {
+    return 'You are $hours hours over the limit this week.';
+  }
+
+  @override
+  String visaPay(String amount) {
+    return 'Expected pay before tax: €$amount';
+  }
+
+  @override
+  String visaWouldBe(String total, String limit) {
+    return 'This makes $total of $limit hours that week.';
+  }
+
+  @override
+  String visaWouldBeOver(String total, String limit) {
+    return 'Careful: this makes $total hours. The limit that week is $limit.';
+  }
 }
 
 /// The translations for English, as used in Pakistan (`en_PK`).
@@ -4880,5 +4947,71 @@ class AppLocalizationsEnPk extends AppLocalizationsEn {
   @override
   String newsDaysAgo(String count) {
     return '$count din pehle';
+  }
+
+  @override
+  String get visaTitle => 'Visa Guard';
+
+  @override
+  String get visaAdd => 'Shift add karein';
+
+  @override
+  String get visaJob => 'Job ka naam';
+
+  @override
+  String get visaHours => 'Kitne ghante kaam kiya';
+
+  @override
+  String get visaRate => 'Ek ghante ki pay, euro mein (optional)';
+
+  @override
+  String get visaEmpty => 'Is hafte koi shift nahi.';
+
+  @override
+  String get visaDeleted => 'Shift delete ho gayi';
+
+  @override
+  String get visaFull => 'Limit poori ho gayi. Is hafte aur shift na lein.';
+
+  @override
+  String get visaOfficial => 'Official rules dekhein';
+
+  @override
+  String get visaNote =>
+      'Ireland mein Stamp 2 students ke liye: term mein hafte ke 20 ghante, aur June se September aur 15 December se 15 January tak 40 ghante. Sab jobs ke ghante mila kar gine jate hain. Saathi Monday se Sunday tak ginta hai, aur jo hafta sirf thora sa chuttiyon mein ho us mein 20 ghante rakhta hai. Stamp 2A par kaam ki ijazat nahi. Rules badal sakte hain, is liye official page zaroor dekhein.';
+
+  @override
+  String visaHoursShort(String hours) {
+    return '$hours ghante';
+  }
+
+  @override
+  String visaUsed(String used, String limit) {
+    return '$limit mein se $used ghante';
+  }
+
+  @override
+  String visaLeft(String hours) {
+    return 'Aap is hafte $hours ghante aur kaam kar sakte hain.';
+  }
+
+  @override
+  String visaOver(String hours) {
+    return 'Aap is hafte limit se $hours ghante upar hain.';
+  }
+
+  @override
+  String visaPay(String amount) {
+    return 'Tax se pehle pay: €$amount';
+  }
+
+  @override
+  String visaWouldBe(String total, String limit) {
+    return 'Is se us hafte $limit mein se $total ghante ho jayenge.';
+  }
+
+  @override
+  String visaWouldBeOver(String total, String limit) {
+    return 'Khayal karein: is se $total ghante ho jayenge. Us hafte ki limit $limit hai.';
   }
 }

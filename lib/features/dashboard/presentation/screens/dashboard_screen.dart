@@ -213,6 +213,12 @@ class DashboardScreen extends ConsumerWidget {
                           label: l10n.newsTitle,
                           onTap: () => context.push(Routes.news),
                         ),
+                        GroupedRow(
+                          icon: CupertinoIcons.shield,
+                          tint: t.tasksTint,
+                          label: l10n.visaTitle,
+                          onTap: () => context.push(Routes.visa),
+                        ),
                       ],
                     ),
                   ]),

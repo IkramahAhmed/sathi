@@ -1396,5 +1396,43 @@
   "newsDaysAgo": "{count} d ago",
   "@newsDaysAgo": {
     "placeholders": { "count": { "type": "String" } }
+  },
+  "visaTitle": "Visa Guard",
+  "visaAdd": "Add shift",
+  "visaJob": "Job name",
+  "visaHours": "Hours worked",
+  "visaRate": "Pay per hour in euro (optional)",
+  "visaEmpty": "No shifts this week.",
+  "visaDeleted": "Shift deleted",
+  "visaFull": "You have reached the limit. Don't take more shifts this week.",
+  "visaOfficial": "Check the official rules",
+  "visaNote": "For students in Ireland on Stamp 2: 20 hours a week in term, and 40 hours from June to September and from 15 December to 15 January. All jobs count together. Saathi counts Monday to Sunday, and uses 20 hours when a week is only partly in the holidays. Stamp 2A does not allow work. Rules can change, so always check the official page.",
+  "visaHoursShort": "{hours} h",
+  "@visaHoursShort": {
+    "placeholders": { "hours": { "type": "String" } }
+  },
+  "visaUsed": "{used} of {limit} hours",
+  "@visaUsed": {
+    "placeholders": { "used": { "type": "String" }, "limit": { "type": "String" } }
+  },
+  "visaLeft": "You can work {hours} more hours this week.",
+  "@visaLeft": {
+    "placeholders": { "hours": { "type": "String" } }
+  },
+  "visaOver": "You are {hours} hours over the limit this week.",
+  "@visaOver": {
+    "placeholders": { "hours": { "type": "String" } }
+  },
+  "visaPay": "Expected pay before tax: €{amount}",
+  "@visaPay": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "visaWouldBe": "This makes {total} of {limit} hours that week.",
+  "@visaWouldBe": {
+    "placeholders": { "total": { "type": "String" }, "limit": { "type": "String" } }
+  },
+  "visaWouldBeOver": "Careful: this makes {total} hours. The limit that week is {limit}.",
+  "@visaWouldBeOver": {
+    "placeholders": { "total": { "type": "String" }, "limit": { "type": "String" } }
   }
 }

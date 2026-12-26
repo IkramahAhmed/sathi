@@ -2450,4 +2450,70 @@ class AppLocalizationsUr extends AppLocalizations {
   String newsDaysAgo(String count) {
     return '$count دن پہلے';
   }
+
+  @override
+  String get visaTitle => 'ویزا گارڈ';
+
+  @override
+  String get visaAdd => 'شفٹ شامل کریں';
+
+  @override
+  String get visaJob => 'کام کی جگہ کا نام';
+
+  @override
+  String get visaHours => 'کتنے گھنٹے کام کیا';
+
+  @override
+  String get visaRate => 'فی گھنٹہ اجرت، یورو میں (اختیاری)';
+
+  @override
+  String get visaEmpty => 'اس ہفتے کوئی شفٹ نہیں۔';
+
+  @override
+  String get visaDeleted => 'شفٹ حذف ہو گئی';
+
+  @override
+  String get visaFull => 'حد پوری ہو گئی۔ اس ہفتے مزید شفٹ نہ لیں۔';
+
+  @override
+  String get visaOfficial => 'سرکاری قواعد دیکھیں';
+
+  @override
+  String get visaNote =>
+      'آئرلینڈ میں Stamp 2 طلبہ کے لیے: پڑھائی کے دنوں میں ہفتے کے 20 گھنٹے، اور جون سے ستمبر اور 15 دسمبر سے 15 جنوری تک 40 گھنٹے۔ تمام ملازمتوں کے گھنٹے ملا کر گنے جاتے ہیں۔ ساتھی پیر سے اتوار تک گنتا ہے، اور جو ہفتہ صرف کچھ چھٹیوں میں ہو اس میں 20 گھنٹے رکھتا ہے۔ Stamp 2A پر کام کی اجازت نہیں۔ قواعد بدل سکتے ہیں، اس لیے سرکاری صفحہ ضرور دیکھیں۔';
+
+  @override
+  String visaHoursShort(String hours) {
+    return '$hours گھنٹے';
+  }
+
+  @override
+  String visaUsed(String used, String limit) {
+    return '$limit میں سے $used گھنٹے';
+  }
+
+  @override
+  String visaLeft(String hours) {
+    return 'آپ اس ہفتے مزید $hours گھنٹے کام کر سکتے ہیں۔';
+  }
+
+  @override
+  String visaOver(String hours) {
+    return 'آپ اس ہفتے حد سے $hours گھنٹے اوپر ہیں۔';
+  }
+
+  @override
+  String visaPay(String amount) {
+    return 'ٹیکس سے پہلے اجرت: €$amount';
+  }
+
+  @override
+  String visaWouldBe(String total, String limit) {
+    return 'اس سے اس ہفتے $limit میں سے $total گھنٹے ہو جائیں گے۔';
+  }
+
+  @override
+  String visaWouldBeOver(String total, String limit) {
+    return 'خیال رکھیں: اس سے $total گھنٹے ہو جائیں گے۔ اس ہفتے کی حد $limit ہے۔';
+  }
 }
