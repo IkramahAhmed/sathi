@@ -4496,6 +4496,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Careful: this makes {total} hours. The limit that week is {limit}.'**
   String visaWouldBeOver(String total, String limit);
+
+  /// No description provided for @modelsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AI model scores'**
+  String get modelsTitle;
+
+  /// No description provided for @modelsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'New models and the version before. Higher is better.'**
+  String get modelsHint;
+
+  /// No description provided for @modelsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not get the scores. Check your internet and try again.'**
+  String get modelsUnavailable;
+
+  /// No description provided for @modelsBetter.
+  ///
+  /// In en, this message translates to:
+  /// **'{points} better'**
+  String modelsBetter(String points);
+
+  /// No description provided for @modelsWorse.
+  ///
+  /// In en, this message translates to:
+  /// **'{points} lower'**
+  String modelsWorse(String points);
+
+  /// No description provided for @modelsSame.
+  ///
+  /// In en, this message translates to:
+  /// **'About the same'**
+  String get modelsSame;
+
+  /// No description provided for @modelsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get modelsNew;
+
+  /// No description provided for @modelsBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Before: {name}, {score}'**
+  String modelsBefore(String name, String score);
+
+  /// No description provided for @modelsSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Scores by Epoch AI (CC BY 4.0)'**
+  String get modelsSource;
+
+  /// No description provided for @articleOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Open original'**
+  String get articleOriginal;
+
+  /// No description provided for @articleBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Saathi could not show the full article from this website. Open the original to read it.'**
+  String get articleBlocked;
+
+  /// No description provided for @articleNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple view made by Saathi from the website. Pictures and some parts may be missing. Open the original to check.'**
+  String get articleNote;
+
+  /// No description provided for @termsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AI terms'**
+  String get termsTitle;
+
+  /// No description provided for @termsProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{learned} of {total} learned · {points} points'**
+  String termsProgress(String learned, String total, String points);
+
+  /// No description provided for @termsLearned.
+  ///
+  /// In en, this message translates to:
+  /// **'Learned'**
+  String get termsLearned;
+
+  /// No description provided for @termsToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s term'**
+  String get termsToday;
+
+  /// No description provided for @termsStartQuiz.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the quiz'**
+  String get termsStartQuiz;
+
+  /// No description provided for @termsQuiz.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiz'**
+  String get termsQuiz;
+
+  /// No description provided for @termsReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick review'**
+  String get termsReview;
+
+  /// No description provided for @termsQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'What does \"{term}\" mean?'**
+  String termsQuestion(String term);
+
+  /// No description provided for @termsRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Right! +{points} points'**
+  String termsRight(String points);
+
+  /// No description provided for @termsWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet. Read it again, then try once more.'**
+  String get termsWrong;
+
+  /// No description provided for @termsContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get termsContinue;
+
+  /// No description provided for @termsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done for today'**
+  String get termsDone;
+
+  /// No description provided for @termsTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Your next term arrives tomorrow.'**
+  String get termsTomorrow;
+
+  /// No description provided for @termsAllDone.
+  ///
+  /// In en, this message translates to:
+  /// **'You learned every term. Reviews will still come back.'**
+  String get termsAllDone;
+
+  /// No description provided for @termsBasics.
+  ///
+  /// In en, this message translates to:
+  /// **'Basics'**
+  String get termsBasics;
+
+  /// No description provided for @termsModels.
+  ///
+  /// In en, this message translates to:
+  /// **'How models work'**
+  String get termsModels;
+
+  /// No description provided for @termsKnowledge.
+  ///
+  /// In en, this message translates to:
+  /// **'Using your own data'**
+  String get termsKnowledge;
+
+  /// No description provided for @termsAgents.
+  ///
+  /// In en, this message translates to:
+  /// **'Agents'**
+  String get termsAgents;
+
+  /// No description provided for @termsProduction.
+  ///
+  /// In en, this message translates to:
+  /// **'Real projects'**
+  String get termsProduction;
+
+  /// No description provided for @newsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} stories'**
+  String newsCount(String count);
+
+  /// No description provided for @newsOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'Older day'**
+  String get newsOlder;
+
+  /// No description provided for @newsNewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Newer day'**
+  String get newsNewer;
 }
 
 class _AppLocalizationsDelegate

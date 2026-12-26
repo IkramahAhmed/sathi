@@ -124,12 +124,24 @@ licensed. If you add your own recordings:
 
 To rebuild the short clip from the full one: `python3 tool/make_short_azan.py azan_full.mp3`.
 
+## AI terms
+
+Home, Tools, "AI terms" teaches one AI term a day with a three-option quiz. A term comes back after
+1, 3, 7, 14 and 30 days, at most five a day. It works offline; the terms are in
+`lib/features/terms/domain/all_terms.dart`.
+
 ## Tech news
 
-Home, Tools, "Tech news" shows a daily list of AI and tech stories from the Saathi server. It
-needs no setup. The app only downloads the list: nothing about you is
-sent with the request. The last list is kept on the phone for offline use. Tapping a story opens
-it in your browser.
+Home, Tools, "Tech news" shows every important AI and tech story of the last seven days, day by
+day, from the Saathi server. It needs no setup. The app only downloads the list: nothing about you
+is sent with the request. The last list is kept on the phone for offline use.
+
+Tapping a story shows the whole article in simple form. The phone reads it from the website itself;
+it is not saved or sent through the Saathi server. Sites that block apps show the summary and the
+"Open original" button.
+
+"AI model scores" shows new AI models next to the version before. The scores are Epoch AI's
+(CC BY 4.0), so the credit at the bottom of that screen must stay.
 
 ## Cloud backup (optional)
 

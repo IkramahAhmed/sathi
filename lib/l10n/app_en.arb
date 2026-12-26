@@ -1434,5 +1434,60 @@
   "visaWouldBeOver": "Careful: this makes {total} hours. The limit that week is {limit}.",
   "@visaWouldBeOver": {
     "placeholders": { "total": { "type": "String" }, "limit": { "type": "String" } }
-  }
+  },
+  "modelsTitle": "AI model scores",
+  "modelsHint": "New models and the version before. Higher is better.",
+  "modelsUnavailable": "Could not get the scores. Check your internet and try again.",
+  "modelsBetter": "{points} better",
+  "@modelsBetter": {
+    "placeholders": { "points": { "type": "String" } }
+  },
+  "modelsWorse": "{points} lower",
+  "@modelsWorse": {
+    "placeholders": { "points": { "type": "String" } }
+  },
+  "modelsSame": "About the same",
+  "modelsNew": "New",
+  "modelsBefore": "Before: {name}, {score}",
+  "@modelsBefore": {
+    "placeholders": { "name": { "type": "String" }, "score": { "type": "String" } }
+  },
+  "modelsSource": "Scores by Epoch AI (CC BY 4.0)",
+  "articleOriginal": "Open original",
+  "articleBlocked": "Saathi could not show the full article from this website. Open the original to read it.",
+  "articleNote": "Simple view made by Saathi from the website. Pictures and some parts may be missing. Open the original to check.",
+  "termsTitle": "AI terms",
+  "termsProgress": "{learned} of {total} learned · {points} points",
+  "@termsProgress": {
+    "placeholders": { "learned": { "type": "String" }, "total": { "type": "String" }, "points": { "type": "String" } }
+  },
+  "termsLearned": "Learned",
+  "termsToday": "Today's term",
+  "termsStartQuiz": "Take the quiz",
+  "termsQuiz": "Quiz",
+  "termsReview": "Quick review",
+  "termsQuestion": "What does \"{term}\" mean?",
+  "@termsQuestion": {
+    "placeholders": { "term": { "type": "String" } }
+  },
+  "termsRight": "Right! +{points} points",
+  "@termsRight": {
+    "placeholders": { "points": { "type": "String" } }
+  },
+  "termsWrong": "Not yet. Read it again, then try once more.",
+  "termsContinue": "Continue",
+  "termsDone": "Done for today",
+  "termsTomorrow": "Your next term arrives tomorrow.",
+  "termsAllDone": "You learned every term. Reviews will still come back.",
+  "termsBasics": "Basics",
+  "termsModels": "How models work",
+  "termsKnowledge": "Using your own data",
+  "termsAgents": "Agents",
+  "termsProduction": "Real projects",
+  "newsCount": "{count} stories",
+  "@newsCount": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "newsOlder": "Older day",
+  "newsNewer": "Newer day"
 }

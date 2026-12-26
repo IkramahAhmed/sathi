@@ -2530,6 +2530,127 @@ class AppLocalizationsEn extends AppLocalizations {
   String visaWouldBeOver(String total, String limit) {
     return 'Careful: this makes $total hours. The limit that week is $limit.';
   }
+
+  @override
+  String get modelsTitle => 'AI model scores';
+
+  @override
+  String get modelsHint =>
+      'New models and the version before. Higher is better.';
+
+  @override
+  String get modelsUnavailable =>
+      'Could not get the scores. Check your internet and try again.';
+
+  @override
+  String modelsBetter(String points) {
+    return '$points better';
+  }
+
+  @override
+  String modelsWorse(String points) {
+    return '$points lower';
+  }
+
+  @override
+  String get modelsSame => 'About the same';
+
+  @override
+  String get modelsNew => 'New';
+
+  @override
+  String modelsBefore(String name, String score) {
+    return 'Before: $name, $score';
+  }
+
+  @override
+  String get modelsSource => 'Scores by Epoch AI (CC BY 4.0)';
+
+  @override
+  String get articleOriginal => 'Open original';
+
+  @override
+  String get articleBlocked =>
+      'Saathi could not show the full article from this website. Open the original to read it.';
+
+  @override
+  String get articleNote =>
+      'Simple view made by Saathi from the website. Pictures and some parts may be missing. Open the original to check.';
+
+  @override
+  String get termsTitle => 'AI terms';
+
+  @override
+  String termsProgress(String learned, String total, String points) {
+    return '$learned of $total learned · $points points';
+  }
+
+  @override
+  String get termsLearned => 'Learned';
+
+  @override
+  String get termsToday => 'Today\'s term';
+
+  @override
+  String get termsStartQuiz => 'Take the quiz';
+
+  @override
+  String get termsQuiz => 'Quiz';
+
+  @override
+  String get termsReview => 'Quick review';
+
+  @override
+  String termsQuestion(String term) {
+    return 'What does \"$term\" mean?';
+  }
+
+  @override
+  String termsRight(String points) {
+    return 'Right! +$points points';
+  }
+
+  @override
+  String get termsWrong => 'Not yet. Read it again, then try once more.';
+
+  @override
+  String get termsContinue => 'Continue';
+
+  @override
+  String get termsDone => 'Done for today';
+
+  @override
+  String get termsTomorrow => 'Your next term arrives tomorrow.';
+
+  @override
+  String get termsAllDone =>
+      'You learned every term. Reviews will still come back.';
+
+  @override
+  String get termsBasics => 'Basics';
+
+  @override
+  String get termsModels => 'How models work';
+
+  @override
+  String get termsKnowledge => 'Using your own data';
+
+  @override
+  String get termsAgents => 'Agents';
+
+  @override
+  String get termsProduction => 'Real projects';
+
+  @override
+  String newsCount(String count) {
+    return '$count stories';
+  }
+
+  @override
+  String get newsOlder => 'Older day';
+
+  @override
+  String get newsNewer => 'Newer day';
 }
 
 /// The translations for English, as used in Pakistan (`en_PK`).
@@ -5014,4 +5135,125 @@ class AppLocalizationsEnPk extends AppLocalizationsEn {
   String visaWouldBeOver(String total, String limit) {
     return 'Khayal karein: is se $total ghante ho jayenge. Us hafte ki limit $limit hai.';
   }
+
+  @override
+  String get modelsTitle => 'AI model scores';
+
+  @override
+  String get modelsHint =>
+      'Naye models aur un se pehle wala version. Zyada score behtar hai.';
+
+  @override
+  String get modelsUnavailable =>
+      'Scores nahi mil sake. Internet check kar ke dobara koshish karein.';
+
+  @override
+  String modelsBetter(String points) {
+    return '$points behtar';
+  }
+
+  @override
+  String modelsWorse(String points) {
+    return '$points kam';
+  }
+
+  @override
+  String get modelsSame => 'Taqreeban barabar';
+
+  @override
+  String get modelsNew => 'Naya';
+
+  @override
+  String modelsBefore(String name, String score) {
+    return 'Pehle: $name, $score';
+  }
+
+  @override
+  String get modelsSource => 'Scores: Epoch AI (CC BY 4.0)';
+
+  @override
+  String get articleOriginal => 'Asal page kholein';
+
+  @override
+  String get articleBlocked =>
+      'Saathi is website ka poora article nahi dikha saka. Parhne ke liye asal page kholein.';
+
+  @override
+  String get articleNote =>
+      'Yeh saada view Saathi ne website se banaya hai. Tasveerein aur kuch hissay reh sakte hain. Check karne ke liye asal page kholein.';
+
+  @override
+  String get termsTitle => 'AI terms';
+
+  @override
+  String termsProgress(String learned, String total, String points) {
+    return '$total mein se $learned seekh liye · $points points';
+  }
+
+  @override
+  String get termsLearned => 'Seekhe hue';
+
+  @override
+  String get termsToday => 'Aaj ka term';
+
+  @override
+  String get termsStartQuiz => 'Quiz dein';
+
+  @override
+  String get termsQuiz => 'Quiz';
+
+  @override
+  String get termsReview => 'Jaldi se dohrayein';
+
+  @override
+  String termsQuestion(String term) {
+    return '\"$term\" ka matlab kya hai?';
+  }
+
+  @override
+  String termsRight(String points) {
+    return 'Sahi! +$points points';
+  }
+
+  @override
+  String get termsWrong => 'Abhi nahi. Dobara parhein, phir koshish karein.';
+
+  @override
+  String get termsContinue => 'Aage';
+
+  @override
+  String get termsDone => 'Aaj ka kaam mukammal';
+
+  @override
+  String get termsTomorrow => 'Agla term kal aayega.';
+
+  @override
+  String get termsAllDone =>
+      'Aap ne saare terms seekh liye. Dohrana jaari rahega.';
+
+  @override
+  String get termsBasics => 'Bunyadi baatein';
+
+  @override
+  String get termsModels => 'Model kaise kaam karte hain';
+
+  @override
+  String get termsKnowledge => 'Apna data istemal karna';
+
+  @override
+  String get termsAgents => 'Agents';
+
+  @override
+  String get termsProduction => 'Asal projects';
+
+  @override
+  String newsCount(String count) {
+    return '$count khabrein';
+  }
+
+  @override
+  String get newsOlder => 'Pichla din';
+
+  @override
+  String get newsNewer => 'Agla din';
 }

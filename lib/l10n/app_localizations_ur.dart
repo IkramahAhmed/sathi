@@ -2516,4 +2516,125 @@ class AppLocalizationsUr extends AppLocalizations {
   String visaWouldBeOver(String total, String limit) {
     return 'خیال رکھیں: اس سے $total گھنٹے ہو جائیں گے۔ اس ہفتے کی حد $limit ہے۔';
   }
+
+  @override
+  String get modelsTitle => 'AI ماڈلز کے اسکور';
+
+  @override
+  String get modelsHint =>
+      'نئے ماڈل اور ان سے پہلے والا ورژن۔ زیادہ اسکور بہتر ہے۔';
+
+  @override
+  String get modelsUnavailable =>
+      'اسکور نہیں مل سکے۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔';
+
+  @override
+  String modelsBetter(String points) {
+    return '$points بہتر';
+  }
+
+  @override
+  String modelsWorse(String points) {
+    return '$points کم';
+  }
+
+  @override
+  String get modelsSame => 'تقریباً برابر';
+
+  @override
+  String get modelsNew => 'نیا';
+
+  @override
+  String modelsBefore(String name, String score) {
+    return 'پہلے: $name، $score';
+  }
+
+  @override
+  String get modelsSource => 'اسکور: Epoch AI (CC BY 4.0)';
+
+  @override
+  String get articleOriginal => 'اصل صفحہ کھولیں';
+
+  @override
+  String get articleBlocked =>
+      'ساتھی اس ویب سائٹ کا پورا مضمون نہیں دکھا سکا۔ پڑھنے کے لیے اصل صفحہ کھولیں۔';
+
+  @override
+  String get articleNote =>
+      'یہ سادہ شکل ساتھی نے ویب سائٹ سے بنائی ہے۔ تصویریں اور کچھ حصے رہ سکتے ہیں۔ جانچنے کے لیے اصل صفحہ کھولیں۔';
+
+  @override
+  String get termsTitle => 'AI اصطلاحات';
+
+  @override
+  String termsProgress(String learned, String total, String points) {
+    return '$total میں سے $learned سیکھ لیں · $points پوائنٹس';
+  }
+
+  @override
+  String get termsLearned => 'سیکھی ہوئی';
+
+  @override
+  String get termsToday => 'آج کی اصطلاح';
+
+  @override
+  String get termsStartQuiz => 'کوئز دیں';
+
+  @override
+  String get termsQuiz => 'کوئز';
+
+  @override
+  String get termsReview => 'جلدی سے دہرائیں';
+
+  @override
+  String termsQuestion(String term) {
+    return '\"$term\" کا مطلب کیا ہے؟';
+  }
+
+  @override
+  String termsRight(String points) {
+    return 'درست! +$points پوائنٹس';
+  }
+
+  @override
+  String get termsWrong => 'ابھی نہیں۔ دوبارہ پڑھیں، پھر کوشش کریں۔';
+
+  @override
+  String get termsContinue => 'آگے';
+
+  @override
+  String get termsDone => 'آج کا کام مکمل';
+
+  @override
+  String get termsTomorrow => 'اگلی اصطلاح کل آئے گی۔';
+
+  @override
+  String get termsAllDone =>
+      'آپ نے تمام اصطلاحات سیکھ لیں۔ دہرائی جاری رہے گی۔';
+
+  @override
+  String get termsBasics => 'بنیادی باتیں';
+
+  @override
+  String get termsModels => 'ماڈل کیسے کام کرتے ہیں';
+
+  @override
+  String get termsKnowledge => 'اپنا ڈیٹا استعمال کرنا';
+
+  @override
+  String get termsAgents => 'ایجنٹس';
+
+  @override
+  String get termsProduction => 'اصل پروجیکٹس';
+
+  @override
+  String newsCount(String count) {
+    return '$count خبریں';
+  }
+
+  @override
+  String get newsOlder => 'پچھلا دن';
+
+  @override
+  String get newsNewer => 'اگلا دن';
 }

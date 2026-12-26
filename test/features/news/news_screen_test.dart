@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:saathi/core/net/saved_download.dart';
 import 'package:saathi/core/sync/sync_config.dart';
 import 'package:saathi/features/news/data/news_repository.dart';
+import 'package:saathi/features/news/presentation/article_screen.dart';
 import 'package:saathi/features/news/presentation/news_providers.dart';
 import 'package:saathi/features/news/presentation/news_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -57,7 +59,7 @@ void main() {
         return _ok(_body());
       });
       final result = await repository.load(Uri.parse('https://api.example.dev/base/'));
-      expect(seen.url.toString(), 'https://api.example.dev/base/v1/news');
+      expect(seen.url.toString(), 'https://api.example.dev/base/v1/news?days=7');
       expect(seen.headers.keys, isNot(contains('authorization')));
       expect(result.savedCopy, isFalse);
       expect(result.list.items.first.summary, 'It is faster — and cheaper.');
@@ -88,7 +90,7 @@ void main() {
 
     test('fails when offline without a saved list', () async {
       final repository = await _repository((_) async => throw http.ClientException('offline'));
-      await expectLater(repository.load(_server), throwsA(isA<NewsException>()));
+      await expectLater(repository.load(_server), throwsA(isA<DownloadException>()));
     });
   });
 
@@ -119,11 +121,42 @@ void main() {
       expect(find.text('OpenAI · 3 h ago'), findsOneWidget);
       expect(find.text('AI models'), findsOneWidget);
       expect(find.text('Hacker News · 2 d ago'), findsOneWidget);
-      expect(find.text('December 26'), findsOneWidget);
+      expect(find.text('Today'), findsOneWidget);
+      expect(find.text('2 stories'), findsOneWidget);
 
       await tester.tap(find.text('Robots learn to fold'));
+      await Harness.settle(tester);
+      expect(find.byType(ArticleScreen), findsOneWidget);
+      await tester.tap(find.text('Open original').last);
       await tester.pump();
       expect(opened, [Uri.parse('https://b.com/robots')]);
+    });
+
+    testWidgets('switches between days', (tester) async {
+      Map<String, Object?> story(String title, String date) =>
+          {'title': title, 'url': 'https://a.com/$title', 'source': 's', 'date': date};
+      await pump(tester, (_) async => _ok(_body(items: [
+            story('New', '2026-12-26'),
+            story('Old', '2026-12-25'),
+            story('Oldest', '2026-12-23'),
+          ])));
+      Future<void> go(String tooltip) async {
+        await tester.tap(find.byTooltip(tooltip));
+        await tester.pump();
+      }
+
+      expect((find.text('New').evaluate().length, find.text('Old').evaluate().length), (1, 0));
+      await go('Older day');
+      expect(find.text('Yesterday'), findsOneWidget);
+      expect((find.text('New').evaluate().length, find.text('Old').evaluate().length), (0, 1));
+      await go('Older day');
+      expect(find.text('December 23'), findsOneWidget);
+      expect(find.text('Oldest'), findsOneWidget);
+      await go('Older day');
+      expect(find.text('Oldest'), findsOneWidget, reason: 'there is no older day');
+      await go('Newer day');
+      await go('Newer day');
+      expect(find.text('Today'), findsOneWidget);
     });
 
     testWidgets('shows an empty message before the first list', (tester) async {
@@ -147,7 +180,7 @@ void main() {
         requests.add(request);
         return _ok(_body());
       });
-      expect(requests.single.url, newsServer.replace(path: '/v1/news'));
+      expect(requests.single.url, newsServer.replace(path: '/v1/news', queryParameters: {'days': '7'}));
       expect(requests.single.headers.keys, isNot(contains('authorization')));
       expect(find.text('A new model is out'), findsOneWidget);
     });

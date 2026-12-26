@@ -26,7 +26,9 @@ import '../features/khata/presentation/screens/goals_screen.dart';
 import '../features/prayer/presentation/screens/roza_screen.dart';
 import '../features/vault/presentation/screens/vault_screen.dart';
 import '../features/share/presentation/share_screen.dart';
+import '../features/models/presentation/models_screen.dart';
 import '../features/news/presentation/news_screen.dart';
+import '../features/terms/presentation/terms_screen.dart';
 import '../features/visa/presentation/visa_screen.dart';
 import 'app_shell.dart';
 
@@ -57,6 +59,8 @@ abstract final class Routes {
   static const quickAdd = '/quick-add';
   static const share = '/share';
   static const news = '/news';
+  static const models = '/models';
+  static const terms = '/terms';
   static const visa = '/visa';
 }
 
@@ -91,6 +95,8 @@ GoRouter router(Ref ref) {
         builder: (_, state) => ShareScreen(text: state.extra is String ? state.extra! as String : ''),
       ),
       GoRoute(path: Routes.news, builder: (_, _) => const NewsScreen()),
+      GoRoute(path: Routes.models, builder: (_, _) => const ModelsScreen()),
+      GoRoute(path: Routes.terms, builder: (_, _) => const TermsScreen()),
       GoRoute(path: Routes.visa, builder: (_, _) => const VisaScreen()),
       GoRoute(path: Routes.review, builder: (_, _) => const WeeklyReviewScreen()),
       GoRoute(path: Routes.settings, builder: (_, _) => const SettingsScreen()),
