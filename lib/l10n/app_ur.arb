@@ -1091,7 +1091,7 @@
   },
   "shareTitle": "ساتھی میں شامل کریں",
   "shareTextLabel": "شیئر کیا گیا متن — آپ بدل سکتے ہیں",
-  "shareNoAmount": "رقم نہیں ملی۔ متن میں رقم لکھیں، جیسے 430 Ali کو دیے۔",
+  "shareNoAmount": "اس متن سے کچھ محفوظ نہیں ہوگا۔ ناکام ادائیگی یا آفر محفوظ نہیں ہوتی۔ کچھ شامل کرنا ہو تو رقم لکھیں، جیسے 430 Ali کو دیے۔",
   "shareBankSpent": "بینک الرٹ · Rs {amount} خرچ · {bank}",
   "@shareBankSpent": {
     "placeholders": { "amount": { "type": "String" }, "bank": { "type": "String" } }

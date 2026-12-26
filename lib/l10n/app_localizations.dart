@@ -4332,7 +4332,7 @@ abstract class AppLocalizations {
   /// No description provided for @shareNoAmount.
   ///
   /// In en, this message translates to:
-  /// **'No amount found. Edit the text to include one, for example 430 lent to Ali.'**
+  /// **'Nothing to save from this text. A failed payment or an offer is not saved. To add something, include an amount, for example 430 lent to Ali.'**
   String get shareNoAmount;
 
   /// No description provided for @shareBankSpent.

@@ -2423,7 +2423,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shareNoAmount =>
-      'No amount found. Edit the text to include one, for example 430 lent to Ali.';
+      'Nothing to save from this text. A failed payment or an offer is not saved. To add something, include an amount, for example 430 lent to Ali.';
 
   @override
   String shareBankSpent(String amount, String bank) {
@@ -4815,7 +4815,7 @@ class AppLocalizationsEnPk extends AppLocalizationsEn {
 
   @override
   String get shareNoAmount =>
-      'Raqam nahi mili. Text mein raqam likhein, jaise 430 Ali ko diye.';
+      'Is text se kuch save nahi hoga. Nakaam payment ya offer save nahi hota. Kuch add karna ho to raqam likhein, jaise 430 Ali ko diye.';
 
   @override
   String shareBankSpent(String amount, String bank) {

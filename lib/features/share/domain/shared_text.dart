@@ -29,5 +29,7 @@ QuickResolution? resolveSharedText(
   }
   final alert = parseSharedAlert(text, now: now);
   if (alert != null) return BankAlertResolution(alert);
+  // "Payment of Rs 1,100 didn't go through" or a promo: nothing was spent, so offer nothing.
+  if (quick is ExpenseResolution && looksLikeNonPayment(text)) return null;
   return quick;
 }

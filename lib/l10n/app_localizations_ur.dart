@@ -2410,7 +2410,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get shareNoAmount =>
-      'رقم نہیں ملی۔ متن میں رقم لکھیں، جیسے 430 Ali کو دیے۔';
+      'اس متن سے کچھ محفوظ نہیں ہوگا۔ ناکام ادائیگی یا آفر محفوظ نہیں ہوتی۔ کچھ شامل کرنا ہو تو رقم لکھیں، جیسے 430 Ali کو دیے۔';
 
   @override
   String shareBankSpent(String amount, String bank) {

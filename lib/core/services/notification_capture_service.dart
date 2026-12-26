@@ -350,6 +350,10 @@ bool _isNotATransaction(String lower, {required bool isBankApp}) {
   return false;
 }
 
+/// True for text that is clearly not a completed payment: a failed or declined one, an
+/// OTP, an upcoming charge, or a promo. Used so a shared message is not saved as spending.
+bool looksLikeNonPayment(String text) => _isNotATransaction(text.toLowerCase(), isBankApp: true);
+
 // An amount in another currency ("USD 12.50", "$9.99", "20 EUR"): real money, but not one
 // the parser can add to a rupee list.
 final _foreignAmountRe = RegExp(

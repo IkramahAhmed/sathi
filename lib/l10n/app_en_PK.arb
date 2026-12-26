@@ -1074,7 +1074,7 @@
   },
   "shareTitle": "Saathi mein add karein",
   "shareTextLabel": "Share kiya hua text — aap badal sakte hain",
-  "shareNoAmount": "Raqam nahi mili. Text mein raqam likhein, jaise 430 Ali ko diye.",
+  "shareNoAmount": "Is text se kuch save nahi hoga. Nakaam payment ya offer save nahi hota. Kuch add karna ho to raqam likhein, jaise 430 Ali ko diye.",
   "shareBankSpent": "Bank alert · Rs {amount} kharch · {bank}",
   "@shareBankSpent": {
     "placeholders": { "amount": { "type": "String" }, "bank": { "type": "String" } }

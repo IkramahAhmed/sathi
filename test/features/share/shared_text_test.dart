@@ -57,6 +57,14 @@ void main() {
       expect(resolveSharedText('Win up to Rs 5000 cashback! Use code SAVE', now: at), isNot(isA<BankAlertResolution>()));
     });
 
+    test('a failed payment message offers nothing to save', () {
+      expect(
+        resolveSharedText("SadaPay: A payment to SFPY*Netflix Pakistan Karachi PAK of PKR1100.00 didn't go through due to low balance. Multiple declines may lead to card suspension!", now: at),
+        isNull,
+      );
+      expect(resolveSharedText('Win up to Rs 5000 cashback! Use code SAVE', now: at), isNull);
+    });
+
     test('text with no amount resolves to nothing', () {
       expect(resolveSharedText('hello how are you', now: at), isNull);
     });

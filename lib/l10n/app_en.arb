@@ -1374,7 +1374,7 @@
   },
   "shareTitle": "Add to Saathi",
   "shareTextLabel": "Shared text — you can edit it",
-  "shareNoAmount": "No amount found. Edit the text to include one, for example 430 lent to Ali.",
+  "shareNoAmount": "Nothing to save from this text. A failed payment or an offer is not saved. To add something, include an amount, for example 430 lent to Ali.",
   "shareBankSpent": "Bank alert · spent Rs {amount} · {bank}",
   "@shareBankSpent": {
     "placeholders": { "amount": { "type": "String" }, "bank": { "type": "String" } }
