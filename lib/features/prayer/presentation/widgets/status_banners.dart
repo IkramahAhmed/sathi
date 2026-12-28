@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/widgets/sky_button.dart';
 import '../../../../core/notifications/permission_service.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../providers/permissions_controller.dart';
@@ -99,7 +100,7 @@ class _Banner extends StatelessWidget {
                           .bodyMedium
                           ?.copyWith(color: scheme.onErrorContainer)),
                   const SizedBox(height: 8),
-                  FilledButton.tonal(onPressed: onAction, child: Text(action)),
+                  FilledButton(style: quietButton(context), onPressed: onAction, child: Text(action)),
                 ],
               ),
             ),

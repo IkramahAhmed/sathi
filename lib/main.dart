@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show LicenseEntryWithLineBreaks, LicenseRegistry;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -22,6 +24,9 @@ import 'features/prayer/data/datasources/settings_local_data_source.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   setupLogging();
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(const ['Figtree'], await rootBundle.loadString('assets/fonts/Figtree-OFL.txt'));
+  });
 
   // Run the three blocking inits in parallel — timezone load is the biggest
   // culprit (~1-2 s). SharedPreferences is fast and needed for the route

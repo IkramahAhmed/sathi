@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/widgets/sky_button.dart';
 import '../../../../app/providers.dart';
 import '../../../../core/storage/app_database.dart';
 import '../../domain/entities/category.dart';
@@ -62,8 +63,6 @@ class RecurringScreen extends ConsumerWidget {
               return CardSlice(
                 key: ValueKey(r.id),
                 index: i,
-                count: items.length,
-                dividerIndent: 72,
                 child: _RecurringTile(
                 catalog: ref.watch(categoryCatalogProvider),
                 item: r,
@@ -129,7 +128,7 @@ class _RecurringTile extends StatelessWidget {
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
               style:
-                  FilledButton.styleFrom(backgroundColor: scheme.error),
+                  FilledButton.styleFrom(backgroundBuilder: plainButtonBackground, backgroundColor: scheme.error),
               child: Text(AppLocalizations.of(context).recurringStop),
             ),
           ],

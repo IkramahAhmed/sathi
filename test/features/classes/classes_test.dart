@@ -235,21 +235,21 @@ void main() {
       final harness = await pump(tester);
       await harness.container.read(classPlanProvider.notifier).addAll([_class(_at(9), _at(13))]);
       await Harness.settle(tester);
-      await tester.tap(find.text('Networks'));
+      await tester.tap(find.text('Networks').last);
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('class-name')), 'Security');
       await tester.pump();
       await tester.tap(find.widgetWithText(FilledButton, 'Save'));
       await tester.pumpAndSettle();
       expect(find.text('Networks'), findsNothing);
-      expect(find.text('Security'), findsOneWidget);
+      expect(find.text('Security'), findsNWidgets(2), reason: 'on the path and in the list');
 
       await tester.tap(find.byTooltip('Delete'));
       await tester.pumpAndSettle();
       expect(find.text('Security'), findsNothing);
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
-      expect(find.text('Security'), findsOneWidget);
+      expect(find.text('Security'), findsNWidgets(2), reason: 'on the path and in the list');
     });
 
     testWidgets('holiday hides the plan, and a place can be added', (tester) async {

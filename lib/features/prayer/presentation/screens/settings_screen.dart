@@ -5,11 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
+import '../../../../core/widgets/sky_button.dart';
 import '../../../backup/backup_reminder.dart';
 import '../../../../core/backup/backup_restore_service.dart';
 import '../../../review/data/weekly_review_scheduler.dart';
 import '../../../udhaar/data/pay_info.dart';
 
+import '../../../../app/look_picker.dart';
 import '../../../../app/providers.dart';
 import '../../../../app/router.dart';
 import '../../../../core/notifications/notification_channels.dart';
@@ -51,8 +53,13 @@ class SettingsScreen extends ConsumerWidget {
       showBack: true,
       horizontalPadding: 0,
       children: [
+          _Section(l10n.secLook),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: Space.xl),
+            child: LookPicker(),
+          ),
           _Section(l10n.secLocation),
-          GroupedSection(inset: Space.l, children: [
+          GroupedSection(inset: Space.xl, children: [
           ListTile(
             leading: const Icon(Icons.location_on_outlined),
             title: Text(l10n.currentLocation(settings.cityName, settings.countryCode)),
@@ -84,7 +91,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
           ]),
           _Section(l10n.secCalculation),
-          GroupedSection(inset: Space.l, children: [
+          GroupedSection(inset: Space.xl, children: [
           ListTile(
             key: const ValueKey('method-tile'),
             leading: const Icon(Icons.calculate_outlined),
@@ -150,7 +157,7 @@ class SettingsScreen extends ConsumerWidget {
           const JamaatSection(),
           const EndReminderSection(),
           _Section(l10n.azanSound),
-          GroupedSection(inset: Space.l, children: [
+          GroupedSection(inset: Space.xl, children: [
           for (final sound in AzanSound.values)
             ListTile(
               key: ValueKey('sound-${sound.name}'),
@@ -231,7 +238,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: Space.xxl),
-          GroupedSection(inset: Space.l, children: [
+          GroupedSection(inset: Space.xl, children: [
           ListTile(
             key: const ValueKey('test-notification'),
             leading: const Icon(Icons.notifications_active_outlined),
@@ -343,8 +350,8 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(Space.xxl + Space.s, Space.xxl, Space.l, Space.s),
-        child: Text(title, style: Theme.of(context).textTheme.labelMedium),
+        padding: const EdgeInsets.fromLTRB(Space.xl, Space.m, Space.xl, 0),
+        child: SectionTitle(title),
       );
 }
 
@@ -421,24 +428,24 @@ class _BankSyncSectionState extends ConsumerState<_BankSyncSection> {
       CaptureHealth(hasAccess: false) => (
           null,
           l10n.bankSyncEnableHint,
-          FilledButton.tonal(onPressed: _enableNotifAccess, child: Text(l10n.bankSyncEnable)),
+          FilledButton(style: quietButton(context), onPressed: _enableNotifAccess, child: Text(l10n.bankSyncEnable)),
           _enableNotifAccess,
         ),
       CaptureHealth(connected: false) => (
           scheme.error,
           l10n.bankSyncPaused,
-          FilledButton.tonal(onPressed: _restart, child: Text(l10n.bankSyncRestart)),
+          FilledButton(style: quietButton(context), onPressed: _restart, child: Text(l10n.bankSyncRestart)),
           _restart,
         ),
       _ => (
-          Colors.green.shade700,
+          AppTokens.of(context).positive,
           [
             h.lastCandidateAt == null
                 ? l10n.bankSyncWaiting
                 : l10n.bankSyncLast(_ago(l10n, h.lastCandidateAt!)),
             if (h.pending > 0) l10n.bankSyncPending('${h.pending}'),
           ].join(' · '),
-          Icon(Icons.check_circle, color: Colors.green.shade700, size: 20),
+          Icon(Icons.check_circle, color: AppTokens.of(context).positive, size: 20),
           _check,
         ),
     };
@@ -702,7 +709,6 @@ class _PayInfoSectionState extends State<_PayInfoSection> {
         ],
       ),
     );
-    ctrl.dispose();
     if (result == null) return;
     await PayInfo.save(result);
     final saved = await PayInfo.load();

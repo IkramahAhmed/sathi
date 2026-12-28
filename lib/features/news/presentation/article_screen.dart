@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/large_title_page.dart';
+import '../../../core/widgets/sky_button.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/article.dart';
 import '../domain/news.dart';
@@ -18,9 +20,12 @@ Future<void> openArticle(BuildContext context, NewsItem item) => Navigator.of(
 
 /// The star and pin buttons of a story.
 class StoryActions extends ConsumerWidget {
-  const StoryActions({required this.item, super.key});
+  const StoryActions({required this.item, this.color, super.key});
 
   final NewsItem item;
+
+  /// For the sky bar, where the buttons are white.
+  final Color? color;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -43,13 +48,13 @@ class StoryActions extends ConsumerWidget {
         button(
           starred ? CupertinoIcons.star_fill : CupertinoIcons.star,
           starred ? l10n.newsUnstar : l10n.newsStar,
-          starred ? t.rozaTint : t.secondaryLabel,
+          starred ? t.sun : (color ?? t.secondaryLabel),
           () => notifier.toggleStar(item),
         ),
         button(
           pinned ? CupertinoIcons.pin_fill : CupertinoIcons.pin,
           pinned ? l10n.newsUnpin : l10n.newsPin,
-          pinned ? t.accent : t.secondaryLabel,
+          pinned ? (color ?? t.accent) : (color ?? t.secondaryLabel),
           () => notifier.togglePin(item),
         ),
       ],
@@ -87,7 +92,8 @@ class _ArticleScreenState extends ConsumerState<ArticleScreen> {
 
     final original = Padding(
       padding: const EdgeInsets.symmetric(vertical: Space.l),
-      child: FilledButton.tonalIcon(
+      child: FilledButton.icon(
+        style: quietButton(context),
         onPressed: () => openLink(context, ref, item.url),
         icon: const Icon(CupertinoIcons.globe, size: 18),
         label: Text(l10n.articleOriginal),
@@ -108,7 +114,17 @@ class _ArticleScreenState extends ConsumerState<ArticleScreen> {
     return LargeTitlePage(
       title: l10n.newsTitle,
       showBack: true,
-      trailing: StoryActions(item: item),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IosBarButton(
+            icon: CupertinoIcons.share,
+            tooltip: l10n.newsShare,
+            onPressed: () => ref.read(shareStoryProvider)(item),
+          ),
+          StoryActions(item: item, color: Colors.white),
+        ],
+      ),
       // Stories are English, so they read left to right in every app language.
       children: [
         Directionality(
@@ -155,7 +171,7 @@ class _Block extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final t = AppTokens.of(context);
-    final body = text.bodyLarge?.copyWith(height: 1.5);
+    final body = text.bodyLarge?.copyWith(height: 1.5, fontFeatures: AppTypography.reading);
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.l),
       child: switch (block.kind) {

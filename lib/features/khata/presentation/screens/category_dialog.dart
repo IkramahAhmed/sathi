@@ -98,7 +98,6 @@ Future<String?> showCategoryEditor(
   );
 
   final value = name.text.trim();
-  name.dispose();
   if (ok != true || value.isEmpty) return null;
 
   if (existing != null) {

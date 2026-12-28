@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 
-/// Height of the bottom tab bar: its 64 plus the hairline on top.
-const double kTabBarHeight = 64.5;
+import '../sky/sky.dart';
+
+/// Height of the floating tab bar itself.
+const double kTabBarBody = 66;
+
+/// Space the floating tab bar takes at the bottom of a page, with its margins.
+const double kTabBarHeight = kTabBarBody + 16;
 
 /// Spacing on a 4/8-point grid. Screen side padding is [l] to [xl].
 abstract final class Space {
@@ -16,10 +21,13 @@ abstract final class Space {
 
 /// Corner radii. Use [AppShape] to get the continuous iOS corner.
 abstract final class Radii {
-  static const double chip = 10;
-  static const double button = 12;
-  static const double card = 14;
-  static const double sheet = 16;
+  static const double chip = 14;
+  static const double button = 16;
+  static const double card = 22;
+  static const double sheet = 28;
+
+  /// The one big card at the top of a page.
+  static const double hero = 28;
 }
 
 /// iOS-style continuous ("squircle") corners.
@@ -34,6 +42,7 @@ abstract final class AppShape {
 
   static RoundedSuperellipseBorder get card => rounded(Radii.card);
   static RoundedSuperellipseBorder get button => rounded(Radii.button);
+  static RoundedSuperellipseBorder get hero => rounded(Radii.hero);
   static RoundedSuperellipseBorder get chip => rounded(Radii.chip);
 
   static RoundedSuperellipseBorder get sheet => const RoundedSuperellipseBorder(
@@ -55,15 +64,19 @@ class AppTokens extends ThemeExtension<AppTokens> {
     required this.secondaryLabel,
     required this.tertiaryLabel,
     required this.accent,
+    required this.onAccent,
+    required this.link,
+    required this.buttonStart,
+    required this.buttonEnd,
+    required this.skyTop,
+    required this.skyBottom,
+    required this.skySoft,
+    required this.skyGold,
+    required this.night,
+    required this.sun,
+    required this.onSun,
     required this.positive,
     required this.negative,
-    required this.prayerTint,
-    required this.moneyTint,
-    required this.udhaarTint,
-    required this.tasksTint,
-    required this.rozaTint,
-    required this.reviewTint,
-    required this.vaultTint,
   });
 
   /// Page background (iOS "grouped background").
@@ -89,62 +102,123 @@ class AppTokens extends ThemeExtension<AppTokens> {
   /// For hints and decoration only, not for text that must be read.
   final Color tertiaryLabel;
 
+  /// Selected states, links and small buttons: a colour of the sky above the page.
   final Color accent;
+
+  /// Text and icons on a plain [accent] background.
+  final Color onAccent;
+
+  /// Text that opens something. At night it is soft gold, like a lamp.
+  final Color link;
+
+  /// Main buttons are a small piece of the sky on the same screen: these two colours
+  /// from left to right, always with white text.
+  final Color buttonStart;
+  final Color buttonEnd;
+
+  /// The sky at the top of every page. Always dark enough for white text.
+  final Color skyTop;
+  final Color skyBottom;
+
+  /// Small words in the sky: softer than the white number beside them.
+  final Color skySoft;
+
+  /// The name under a shape that is done.
+  final Color skyGold;
+
+  /// 0 by day and 1 at night. Stars show when it is dark.
+  final double night;
+
+  /// Gold: something is done.
+  final Color sun;
+
+  /// Text and icons on [sun].
+  final Color onSun;
   final Color positive;
   final Color negative;
 
-  /// Soft icon tint per module, like the icons in iOS Settings. White icons sit on
-  /// these, so they are the same in light and dark mode.
-  final Color prayerTint;
-  final Color moneyTint;
-  final Color udhaarTint;
-  final Color tasksTint;
-  final Color rozaTint;
-  final Color reviewTint;
-  final Color vaultTint;
-
-  static const AppTokens light = AppTokens(
-    groupedBackground: Color(0xFFF2F2F7),
-    card: Color(0xFFFFFFFF),
-    fill: Color(0xFFE5E5EA),
-    thumb: Color(0xFFFFFFFF),
-    separator: Color(0xFFC6C6C8),
-    label: Color(0xFF1C1C1E),
-    secondaryLabel: Color(0xFF636366),
-    tertiaryLabel: Color(0xFF8E8E93),
-    accent: Color(0xFF0B6E4F),
-    positive: Color(0xFF1B7F3B),
-    negative: Color(0xFFC62828),
-    prayerTint: Color(0xFF2E9E6B),
-    moneyTint: Color(0xFFC77400),
-    udhaarTint: Color(0xFF2F6FDE),
-    tasksTint: Color(0xFF7B55D6),
-    rozaTint: Color(0xFF4B4FC4),
-    reviewTint: Color(0xFFD6457A),
-    vaultTint: Color(0xFF6E6E73),
+  /// The button's sky colours as a gradient.
+  Gradient get button => LinearGradient(
+    begin: const Alignment(-1, -0.5),
+    end: const Alignment(1, 0.5),
+    colors: [buttonStart, buttonEnd],
+    stops: const [0.1, 0.95],
   );
 
-  /// Dark mode uses iOS greys, not pure black.
-  static const AppTokens dark = AppTokens(
-    groupedBackground: Color(0xFF1C1C1E),
-    card: Color(0xFF2C2C2E),
-    fill: Color(0xFF3A3A3C),
-    thumb: Color(0xFF636366),
-    separator: Color(0xFF48484A),
-    label: Color(0xFFFFFFFF),
-    secondaryLabel: Color(0xFFAEAEB2),
-    tertiaryLabel: Color(0xFF8E8E93),
-    accent: Color(0xFF5CCB9E),
-    positive: Color(0xFF5FD38A),
-    negative: Color(0xFFFF8A80),
-    prayerTint: Color(0xFF2E9E6B),
-    moneyTint: Color(0xFFC77400),
-    udhaarTint: Color(0xFF2F6FDE),
-    tasksTint: Color(0xFF7B55D6),
-    rozaTint: Color(0xFF4B4FC4),
-    reviewTint: Color(0xFFD6457A),
-    vaultTint: Color(0xFF6E6E73),
-  );
+  /// Builds all colours from the sky, so no screen has a colour its sky does not have.
+  factory AppTokens.forSky(Sky sky, {required bool dark}) {
+    Color mix(Color a, Color b, double t) => Color.lerp(a, b, t)!;
+    const white = Color(0xFFFFFFFF);
+    const black = Color(0xFF000000);
+    const lamp = Color(0xFFFFD98E);
+    // Lightened only as far as this sky needs for easy reading.
+    final skySoft = _readable(mix(sky.bottom, white, 0.86), sky.bottom);
+    final skyGold = _readable(lamp, sky.bottom);
+    if (dark) {
+      const page = Color(0xFF0C0F1C);
+      return AppTokens(
+        groupedBackground: page,
+        card: mix(page, sky.bottom, 0.26),
+        fill: mix(page, sky.bottom, 0.42),
+        thumb: mix(const Color(0xFF3A4468), sky.bottom, 0.3),
+        separator: const Color(0xFF262C46),
+        label: const Color(0xFFF6F1E6),
+        secondaryLabel: const Color(0xFFB2B4C4),
+        tertiaryLabel: const Color(0xFF7D859C),
+        accent: mix(sky.bottom, const Color(0xFFC6D2FF), 0.92),
+        onAccent: const Color(0xFF0B1026),
+        link: lamp,
+        buttonStart: mix(sky.top, const Color(0xFF4B5CC4), 0.72),
+        buttonEnd: mix(sky.bottom, const Color(0xFF6F62C9), 0.62),
+        skyTop: sky.top,
+        skyBottom: sky.bottom,
+        skySoft: skySoft,
+        skyGold: skyGold,
+        night: sky.night,
+        sun: const Color(0xFFF5B942),
+        onSun: const Color(0xFF2A1C00),
+        positive: const Color(0xFF7FD8A8),
+        negative: const Color(0xFFFF9A8C),
+      );
+    }
+    return AppTokens(
+      groupedBackground: const Color(0xFFFFFFFF),
+      card: mix(const Color(0xFFFFFFFF), sky.bottom, 0.06),
+      fill: mix(const Color(0xFFFFFFFF), sky.bottom, 0.11),
+      thumb: const Color(0xFFFFFFFF),
+      separator: const Color(0xFFE4E8F0),
+      // The sky's own colour, made as dark as ink.
+      label: mix(sky.top, black, 0.52),
+      secondaryLabel: mix(mix(sky.top, const Color(0xFF6E707D), 0.62), black, 0.12),
+      tertiaryLabel: const Color(0xFF868DA0),
+      accent: sky.top,
+      onAccent: const Color(0xFFFFFFFF),
+      link: sky.top,
+      buttonStart: sky.top,
+      buttonEnd: sky.bottom,
+      skyTop: sky.top,
+      skyBottom: sky.bottom,
+      skySoft: skySoft,
+      skyGold: skyGold,
+      night: sky.night,
+      sun: const Color(0xFFF5B942),
+      onSun: const Color(0xFF2A1C00),
+      positive: const Color(0xFF1B6E47),
+      negative: const Color(0xFFB23A2E),
+    );
+  }
+
+  /// [color] made lighter until small text in it is easy to read on [background] (4.6:1).
+  static Color _readable(Color color, Color background) {
+    var c = color;
+    for (var i = 0; i < 40 && (c.computeLuminance() + 0.05) / (background.computeLuminance() + 0.05) < 4.6; i++) {
+      c = Color.lerp(c, const Color(0xFFFFFFFF), 0.06)!;
+    }
+    return c;
+  }
+
+  static final AppTokens light = AppTokens.forSky(Sky.noon, dark: false);
+  static final AppTokens dark = AppTokens.forSky(Sky.midnight, dark: true);
 
   static AppTokens of(BuildContext context) =>
       Theme.of(context).extension<AppTokens>() ?? light;
@@ -160,15 +234,19 @@ class AppTokens extends ThemeExtension<AppTokens> {
     Color? secondaryLabel,
     Color? tertiaryLabel,
     Color? accent,
+    Color? onAccent,
+    Color? link,
+    Color? buttonStart,
+    Color? buttonEnd,
+    Color? skyTop,
+    Color? skyBottom,
+    Color? skySoft,
+    Color? skyGold,
+    double? night,
+    Color? sun,
+    Color? onSun,
     Color? positive,
     Color? negative,
-    Color? prayerTint,
-    Color? moneyTint,
-    Color? udhaarTint,
-    Color? tasksTint,
-    Color? rozaTint,
-    Color? reviewTint,
-    Color? vaultTint,
   }) => AppTokens(
     groupedBackground: groupedBackground ?? this.groupedBackground,
     card: card ?? this.card,
@@ -179,15 +257,19 @@ class AppTokens extends ThemeExtension<AppTokens> {
     secondaryLabel: secondaryLabel ?? this.secondaryLabel,
     tertiaryLabel: tertiaryLabel ?? this.tertiaryLabel,
     accent: accent ?? this.accent,
+    onAccent: onAccent ?? this.onAccent,
+    link: link ?? this.link,
+    buttonStart: buttonStart ?? this.buttonStart,
+    buttonEnd: buttonEnd ?? this.buttonEnd,
+    skyTop: skyTop ?? this.skyTop,
+    skyBottom: skyBottom ?? this.skyBottom,
+    skySoft: skySoft ?? this.skySoft,
+    skyGold: skyGold ?? this.skyGold,
+    night: night ?? this.night,
+    sun: sun ?? this.sun,
+    onSun: onSun ?? this.onSun,
     positive: positive ?? this.positive,
     negative: negative ?? this.negative,
-    prayerTint: prayerTint ?? this.prayerTint,
-    moneyTint: moneyTint ?? this.moneyTint,
-    udhaarTint: udhaarTint ?? this.udhaarTint,
-    tasksTint: tasksTint ?? this.tasksTint,
-    rozaTint: rozaTint ?? this.rozaTint,
-    reviewTint: reviewTint ?? this.reviewTint,
-    vaultTint: vaultTint ?? this.vaultTint,
   );
 
   @override
@@ -204,15 +286,19 @@ class AppTokens extends ThemeExtension<AppTokens> {
       secondaryLabel: mix(secondaryLabel, other.secondaryLabel),
       tertiaryLabel: mix(tertiaryLabel, other.tertiaryLabel),
       accent: mix(accent, other.accent),
+      onAccent: mix(onAccent, other.onAccent),
+      link: mix(link, other.link),
+      buttonStart: mix(buttonStart, other.buttonStart),
+      buttonEnd: mix(buttonEnd, other.buttonEnd),
+      skyTop: mix(skyTop, other.skyTop),
+      skyBottom: mix(skyBottom, other.skyBottom),
+      skySoft: mix(skySoft, other.skySoft),
+      skyGold: mix(skyGold, other.skyGold),
+      night: night + (other.night - night) * t,
+      sun: mix(sun, other.sun),
+      onSun: mix(onSun, other.onSun),
       positive: mix(positive, other.positive),
       negative: mix(negative, other.negative),
-      prayerTint: mix(prayerTint, other.prayerTint),
-      moneyTint: mix(moneyTint, other.moneyTint),
-      udhaarTint: mix(udhaarTint, other.udhaarTint),
-      tasksTint: mix(tasksTint, other.tasksTint),
-      rozaTint: mix(rozaTint, other.rozaTint),
-      reviewTint: mix(reviewTint, other.reviewTint),
-      vaultTint: mix(vaultTint, other.vaultTint),
     );
   }
 }

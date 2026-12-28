@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 /// The iOS text styles, mapped onto Material's text roles so every existing
-/// widget picks them up. The phone's own font is used on purpose: it has Urdu
-/// letters and adds nothing to the app size.
+/// widget picks them up. The font is Figtree: round and even, like the line in the
+/// sky. It has no Urdu letters, so Urdu keeps Android's own Urdu font.
 ///
 ///   Large Title 34 bold    -> headlineLarge / displayLarge
 ///   Title 1 28 bold        -> headlineMedium / displayMedium
@@ -15,15 +15,25 @@ import 'package:flutter/material.dart';
 ///   Footnote 13            -> bodySmall, labelMedium
 ///   Caption 12             -> labelSmall
 abstract final class AppTypography {
+  static const String family = 'Figtree';
+
+  /// For paragraphs, where digits read better at their natural width.
+  static const List<FontFeature> reading = [FontFeature.proportionalFigures()];
+
   static TextStyle _s(
     double size,
     double line,
     FontWeight weight,
     Color color,
   ) => TextStyle(
+    fontFamily: family,
+    // Every digit has the same width, so amounts and times stand in straight columns.
+    fontFeatures: const [FontFeature.tabularFigures()],
     fontSize: size,
     height: line / size,
     fontWeight: weight,
+    // Big text is set tighter; Material's own wide spacing is switched off.
+    letterSpacing: size >= 28 ? -0.6 : size >= 20 ? -0.2 : 0,
     color: color,
   );
 

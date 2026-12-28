@@ -73,6 +73,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
   }
 
+  Finder clock(String time) =>
+      find.descendant(of: find.byKey(const ValueKey('next-prayer-clock')), matching: find.text(time));
+
   /// Disposes the tree so the one-second ticker is cancelled.
   Future<void> dispose(WidgetTester tester) => tester.pumpWidget(const SizedBox());
 
@@ -84,9 +87,7 @@ void main() {
       expect(find.byKey(ValueKey('prayer-time-${prayer.name}')), findsOneWidget);
     }
     expect(find.byKey(const ValueKey('prayer-row-sunrise')), findsNothing);
-    // The city is the large title; the nav bar builds it only when it is on screen,
-    // so it is checked on the phone. The small title is always there.
-    expect(find.text('Prayer times'), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const ValueKey('city-title'))).data, 'Karachi');
     // Karachi, 2026-10-12: Fajr 5:13 AM, Maghrib 6:08 PM.
     expect(tester.widget<Text>(find.byKey(const ValueKey('prayer-time-fajr'))).data, '5:13 AM');
     expect(tester.widget<Text>(find.byKey(const ValueKey('prayer-time-maghrib'))).data, '6:08 PM');
@@ -99,8 +100,8 @@ void main() {
     await pumpHome(tester, now: mondayAfternoon);
 
     // 15:00 PKT -> Asr at 16:30 PKT is 1 h 30 min away.
-    expect(find.text('Next: Asr in 1 h 30 min'), findsOneWidget);
-    expect(tester.widget<Text>(find.byKey(const ValueKey('next-prayer-clock'))).data, '01:30:00');
+    expect(find.text('until Asr, 4:30 PM'), findsOneWidget);
+    expect(clock('1:30:00'), findsOneWidget);
     await dispose(tester);
   });
 
@@ -132,11 +133,11 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(tester.widget<Text>(find.byKey(const ValueKey('next-prayer-clock'))).data, '01:30:00');
+    expect(clock('1:30:00'), findsOneWidget);
 
     now = now.add(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
-    expect(tester.widget<Text>(find.byKey(const ValueKey('next-prayer-clock'))).data, '01:29:59');
+    expect(clock('1:29:59'), findsOneWidget);
     await dispose(tester);
   });
 
@@ -147,7 +148,7 @@ void main() {
     expect(find.descendant(of: dhuhrRow, matching: find.text('Jumma')), findsOneWidget);
     expect(find.descendant(of: dhuhrRow, matching: find.text('Dhuhr')), findsNothing);
     // 12:00 PKT on a Friday: the next prayer is Jumma.
-    expect(find.textContaining('Next: Jumma in'), findsOneWidget);
+    expect(find.textContaining('until Jumma, '), findsOneWidget);
     await dispose(tester);
   });
 
@@ -163,8 +164,7 @@ void main() {
   testWidgets('Roman Urdu strings are used for the en_PK locale', (tester) async {
     await pumpHome(tester, now: mondayAfternoon, localeTag: 'en_PK');
 
-    expect(find.text('Namaz ka waqt'), findsOneWidget);
-    expect(find.textContaining('Agli namaz: Asr'), findsOneWidget);
+    expect(find.text('Asr tak, 4:30 PM'), findsOneWidget);
     await dispose(tester);
   });
 

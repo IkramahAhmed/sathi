@@ -1,5 +1,6 @@
 import 'repeating_tasks_screen.dart';
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/cupertino.dart'
@@ -26,7 +27,10 @@ import '../task_providers.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/blurred_bar.dart';
 import '../../../../core/widgets/card_slice.dart';
+import '../../../../core/sky/examples.dart';
+import '../../../../core/widgets/grouped_list.dart';
 import '../../../../core/widgets/large_title_page.dart';
+import '../../../../core/widgets/sky_button.dart';
 import '../../../../core/utils/text_format.dart';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -140,7 +144,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
       height: 48,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+        padding: const EdgeInsets.fromLTRB(20, 6, 20, 6),
         children: [
           FilterChip(
             label: Text(AppLocalizations.of(context).filterAll),
@@ -184,7 +188,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
           MaterialPageRoute<void>(builder: (_) => const RepeatingTasksScreen()),
         );
     final segmented = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+      padding: const EdgeInsets.fromLTRB(20, 2, 20, 8),
       child: SizedBox(
         width: double.infinity,
         child: CupertinoSlidingSegmentedControl<_TaskTab>(
@@ -222,6 +226,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
 
     return LargeTitleScaffold(
       title: l10n.navTasks,
+      top: _sky(l10n),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -238,16 +243,67 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          listChips,
-          RepeatingNudge(onOpen: openRepeating),
-          segmented,
-          Expanded(child: body),
-        ],
-      ),
+      headerSlivers: [
+        SliverToBoxAdapter(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(Space.xl, Space.xs, Space.xl, Space.s),
+                child: _QuickTask(onAdd: _quickAdd),
+              ),
+              listChips,
+              RepeatingNudge(onOpen: openRepeating),
+              segmented,
+            ],
+          ),
+        ),
+      ],
+      body: body,
     );
   }
+
+  /// Today's tasks as kites: the ones still to do first, then the finished ones.
+  SkyTop _sky(AppLocalizations l10n) {
+    final today = ref.watch(_todayKeyProvider);
+    final open = [...?ref.watch(_overdueTasksProvider).value, ...?ref.watch(_todayTasksProvider).value];
+    final done = [
+      for (final task in ref.watch(_completedTasksProvider).value ?? const <Task>[])
+        if (task.completedAt case final at? when dateKey(at.toLocal()) == today) task,
+    ];
+    // Keep room for a finished one, so finishing a task always shows its kite flying.
+    final waiting = open.take(done.isEmpty ? 5 : math.max(5 - done.length, 3)).toList();
+    final shown = [...waiting, ...done.take(5 - waiting.length)];
+    return SkyTop(
+      figure: BigFigure.of('${open.length}', after: l10n.tasksUnit),
+      sentence: Text(
+        open.isNotEmpty
+            ? l10n.tasksKites(done.length, open.length)
+            : done.isEmpty
+            ? l10n.tasksNoneToday
+            : l10n.tasksAllFlying,
+      ),
+      scene: KitesScene([for (final task in shown) task.isCompleted]),
+      labels: [
+        for (final task in shown)
+          SkyLabel(firstWord(task.title), task.isCompleted ? l10n.done : l10n.taskWaiting),
+      ],
+      rule: l10n.ruleTasks,
+      example: SkyExamples.tasks(l10n),
+    );
+  }
+
+  /// A task for today, from one line of text.
+  Future<void> _quickAdd(String title) => ref
+      .read(appDatabaseProvider)
+      .tasksDao
+      .addTask(
+        TasksCompanion.insert(
+          title: title,
+          dueDate: Value(ref.read(_todayKeyProvider)),
+          listId: Value(ref.read(_selectedListIdProvider)),
+          createdAt: DateTime.now().toUtc(),
+        ),
+      );
 
   Future<void> _showAddEditDialog(BuildContext context, WidgetRef ref,
       {Task? existing}) async {
@@ -356,6 +412,60 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
   }
 }
 
+/// One line to add a task for today. The + button has every choice.
+class _QuickTask extends StatefulWidget {
+  const _QuickTask({required this.onAdd});
+
+  final Future<void> Function(String title) onAdd;
+
+  @override
+  State<_QuickTask> createState() => _QuickTaskState();
+}
+
+class _QuickTaskState extends State<_QuickTask> {
+  final _text = TextEditingController();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _add() {
+    final title = _text.text.trim();
+    if (title.isEmpty) return;
+    HapticFeedback.lightImpact();
+    _text.clear();
+    widget.onAdd(title);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return DecoratedBox(
+      decoration: ShapeDecoration(color: AppTokens.of(context).fill, shape: const StadiumBorder()),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(Space.xl, 5, 5, 5),
+        child: Row(
+          children: [
+            Expanded(
+              child: TextField(
+                key: const ValueKey('quick-task'),
+                controller: _text,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _add(),
+                decoration: InputDecoration(hintText: l10n.taskQuickHint, border: InputBorder.none),
+              ),
+            ),
+            SkyRoundButton(icon: CupertinoIcons.arrow_up, tooltip: l10n.taskNew, onPressed: _add),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 // ── Aaj tab (Overdue + Today + Tomorrow) ─────────────────────────────────────
 
 class _AajTab extends ConsumerStatefulWidget {
@@ -410,7 +520,7 @@ class _AajTabState extends ConsumerState<_AajTab> {
           _group([for (final t in today) _buildTile(t)]),
         ] else if (overdue.isNotEmpty) ...[
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
             child: Text(
               AppLocalizations.of(context).taskNoneToday,
               style: Theme.of(context)
@@ -428,7 +538,7 @@ class _AajTabState extends ConsumerState<_AajTab> {
             onTap: () =>
                 setState(() => _tomorrowExpanded = !_tomorrowExpanded),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
               child: Row(
                 children: [
                   Icon(Icons.upcoming_outlined,
@@ -463,7 +573,7 @@ class _AajTabState extends ConsumerState<_AajTab> {
   /// One rounded card holding a section's rows, with hairlines between them.
   Widget _group(List<Widget> tiles) => Column(
         children: [
-          for (var i = 0; i < tiles.length; i++) CardSlice(index: i, count: tiles.length, child: tiles[i]),
+          for (var i = 0; i < tiles.length; i++) CardSlice(index: i, child: tiles[i]),
         ],
       );
 
@@ -488,7 +598,7 @@ class _SectionHeader extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final c = color ?? scheme.primary;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
       child: Row(
         children: [
           Icon(icon, size: 16, color: c),
@@ -538,7 +648,6 @@ class _TaskList extends ConsumerWidget {
           itemBuilder: (ctx, i) => CardSlice(
             key: ValueKey(tasks[i].id),
             index: i,
-            count: tasks.length,
             child: _TaskTile(
             task: tasks[i],
             showReopen: showReopen,
@@ -657,7 +766,9 @@ class _TaskTile extends ConsumerWidget {
         await cancelTaskReminder(task.id);
       },
       child: ListTile(
-        leading: Checkbox(
+        minLeadingWidth: 34,
+        horizontalTitleGap: Space.s,
+        leading: EdgeCheckbox(
           value: task.isCompleted,
           onChanged: (_) async {
             HapticFeedback.lightImpact();
@@ -669,7 +780,6 @@ class _TaskTile extends ConsumerWidget {
               if (context.mounted) await offerBillToKhata(context, ref, task);
             }
           },
-          shape: const CircleBorder(),
         ),
         title: Text(
           task.title,
@@ -719,7 +829,7 @@ class _SegmentLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-        child: Text(text, style: Theme.of(context).textTheme.labelLarge),
+        child: FittedBox(fit: BoxFit.scaleDown, child: Text(text, style: Theme.of(context).textTheme.labelLarge)),
       );
 }
 

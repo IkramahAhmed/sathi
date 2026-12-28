@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/widgets/sky_button.dart';
 import '../../../../app/providers.dart';
 import '../../../../core/notifications/notification_channels.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -143,7 +144,7 @@ class _SetupCheckScreenState extends ConsumerState<SetupCheckScreen> with Widget
               title: Text(c.title),
               subtitle: c.ok == false && c.help != null ? Text(c.help!) : null,
               trailing: c.ok == false && c.onFix != null
-                  ? FilledButton.tonal(
+                  ? FilledButton(style: quietButton(context), 
                       key: ValueKey('${c.key}-fix'),
                       onPressed: () async {
                         await c.onFix!();

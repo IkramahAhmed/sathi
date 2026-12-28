@@ -26,6 +26,9 @@ class UpcomingPrayer {
 
   /// The calendar date of the day the prayer belongs to.
   final DateTime date;
+
+  /// Friday's Dhuhr is Jumma.
+  bool get isJumma => prayer == PrayerName.dhuhr && date.weekday == DateTime.friday;
 }
 
 /// Finds the next obligatory prayer strictly after [now] across [days].

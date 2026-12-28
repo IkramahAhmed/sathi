@@ -9,6 +9,9 @@ import '../domain/weekly_review.dart';
 import 'review_providers.dart';
 import '../../../core/widgets/large_title_page.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/grouped_list.dart';
+import '../../prayer/presentation/providers/prayer_providers.dart' show todayDateProvider;
+import '../../stars/stars.dart';
 
 class WeeklyReviewScreen extends ConsumerWidget {
   const WeeklyReviewScreen({super.key});
@@ -17,10 +20,24 @@ class WeeklyReviewScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final review = ref.watch(weeklyReviewProvider);
+    final stars = ref.watch(weekStarsProvider);
+    final total = stars.fold(0, (a, b) => a + b);
+    final today = ref.watch(todayDateProvider);
+    final dayName = DateFormat.E(dateLocale(Localizations.localeOf(context)));
 
     return LargeTitleScaffold(
       title: l10n.reviewTitle,
       showBack: true,
+      top: SkyTop(
+        figure: BigFigure.of('$total', after: l10n.starsUnit(total)),
+        sentence: Text(l10n.starsWeek),
+        scene: WavesScene(stars),
+        labels: [
+          for (final (i, count) in stars.indexed)
+            SkyLabel(dayName.format(DateTime(today.year, today.month, today.day - 6 + i)), '$count'),
+        ],
+        rule: '${l10n.starsHint}.',
+      ),
       body: review.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, __) => Center(child: Text(l10n.genericError)),
@@ -45,24 +62,13 @@ class _Review extends ConsumerWidget {
     final day = DateFormat.MMMd(locale);
     final r = review;
 
-    Widget section(IconData icon, String title, List<Widget> children) => Card(
-          margin: const EdgeInsets.only(bottom: 12),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(children: [
-                  Icon(icon, color: scheme.primary),
-                  const SizedBox(width: 8),
-                  Text(title, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                ]),
-                const SizedBox(height: 10),
-                ...children,
-              ],
-            ),
-          ),
-        );
+    Widget section(String title, List<Widget> children) => Padding(
+      padding: const EdgeInsets.only(bottom: Space.m),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [SectionTitle(title), ...children],
+      ),
+    );
 
     Widget line(String value, {Color? color, bool bold = false}) => Padding(
           padding: const EdgeInsets.only(bottom: 4),
@@ -102,7 +108,7 @@ class _Review extends ConsumerWidget {
         vsLast = up ? l10n.reviewMoreThanBefore(amount, '$percent') : l10n.reviewLessThanBefore(amount, '$percent');
       }
       final catalog = ref.watch(categoryCatalogProvider);
-      children.add(section(Icons.account_balance_wallet_outlined, l10n.todayMoney, [
+      children.add(section(l10n.todayMoney, [
         line(l10n.reviewSpent(fmt.format(r.spent)), bold: true),
         line(vsLast, color: r.change == 0 ? scheme.onSurfaceVariant : up ? scheme.error : AppTokens.of(context).positive),
         if (r.biggestRiseKey != null)
@@ -112,7 +118,7 @@ class _Review extends ConsumerWidget {
     }
 
     if (r.hasPrayers) {
-      children.add(section(Icons.mosque_outlined, l10n.reviewPrayers, [
+      children.add(section(l10n.reviewPrayers, [
         line(l10n.reviewPrayed('${r.prayed}', '${r.possible}'), bold: true),
         LinearProgressIndicator(
           value: r.possible == 0 ? 0 : r.prayed / r.possible,
@@ -130,7 +136,7 @@ class _Review extends ConsumerWidget {
     }
 
     if (r.hasTasks) {
-      children.add(section(Icons.checklist, l10n.navTasks, [
+      children.add(section(l10n.navTasks, [
         line(l10n.reviewTasksDone('${r.tasksDone}'), bold: true),
         line(
           r.tasksOverdue == 0 ? l10n.reviewNoOverdue : l10n.reviewTasksOverdue('${r.tasksOverdue}'),
@@ -140,13 +146,13 @@ class _Review extends ConsumerWidget {
     }
 
     if (r.hasFasts) {
-      children.add(section(Icons.nights_stay_outlined, l10n.toolRoza, [
+      children.add(section(l10n.toolRoza, [
         line(l10n.reviewFastsKept('${r.fastsKept}', '${r.fastsMissed}'), bold: true),
       ]));
     }
 
     if (r.hasDebts) {
-      children.add(section(Icons.handshake_outlined, l10n.reviewDebts, [
+      children.add(section(l10n.reviewDebts, [
         if (r.owedToMe > 0) line(l10n.reviewOwedToMe(fmt.format(r.owedToMe)), color: AppTokens.of(context).positive, bold: true),
         if (r.iOwe > 0) line(l10n.reviewIOwe(fmt.format(r.iOwe)), color: scheme.error, bold: true),
         for (final d in r.dues)
@@ -158,6 +164,6 @@ class _Review extends ConsumerWidget {
       ]));
     }
 
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: children);
+    return ListView(padding: const EdgeInsets.fromLTRB(Space.xl, 0, Space.xl, 32), children: children);
   }
 }

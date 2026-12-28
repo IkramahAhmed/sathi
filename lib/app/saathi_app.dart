@@ -32,9 +32,9 @@ import '../features/prayer/presentation/providers/settings_controller.dart';
 import '../features/prayer/presentation/providers/sync_controller.dart';
 import '../features/prayer/presentation/providers/tracker_providers.dart';
 import '../l10n/app_localizations.dart';
+import 'look.dart';
 import 'providers.dart';
 import 'router.dart';
-import 'theme.dart';
 
 class SaathiApp extends ConsumerStatefulWidget {
   const SaathiApp({this.launchPayload, super.key});
@@ -265,9 +265,7 @@ class _SaathiAppState extends ConsumerState<SaathiApp> with WidgetsBindingObserv
     return MaterialApp.router(
       title: 'Saathi',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
-      themeMode: ThemeMode.system,
+      theme: ref.watch(themeProvider),
       routerConfig: ref.watch(routerProvider),
       locale: localeFromTag(settings.localeTag),
       supportedLocales: AppLocalizations.supportedLocales,

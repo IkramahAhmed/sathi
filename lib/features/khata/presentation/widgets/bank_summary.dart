@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../../app/providers.dart';
 import '../../../../core/pdf/pdf_generator.dart';
 import '../../../../core/storage/app_database.dart';
+import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/text_format.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/bank_statement.dart';
@@ -42,7 +43,7 @@ class BankSummaryCard extends ConsumerWidget {
           Expanded(
             child: Text(
               '${l10n.bankReceivedLabel}  ${keepLtr('Rs ${fmt.format(t.received)}')}',
-              style: style?.copyWith(color: Colors.green.shade700, fontWeight: FontWeight.w700),
+              style: style?.copyWith(color: AppTokens.of(context).positive, fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -50,7 +51,7 @@ class BankSummaryCard extends ConsumerWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
       child: Card(
         margin: EdgeInsets.zero,
         child: Padding(

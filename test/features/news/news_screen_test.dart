@@ -197,7 +197,7 @@ void main() {
       Map<String, Object?> story(String title, String date) =>
           {'title': title, 'url': 'https://a.com/$title', 'source': 's', 'date': date};
       await pump(tester, (_) async => _ok(_body(items: [
-            story('New', '2026-12-26'),
+            story('Newest', '2026-12-26'),
             story('Old', '2026-12-25'),
             story('Oldest', '2026-12-23'),
           ])));
@@ -206,10 +206,10 @@ void main() {
         await tester.pump();
       }
 
-      expect((find.text('New').evaluate().length, find.text('Old').evaluate().length), (1, 0));
+      expect((find.text('Newest').evaluate().length, find.text('Old').evaluate().length), (1, 0));
       await go('Older day');
       expect(find.text('Yesterday'), findsOneWidget);
-      expect((find.text('New').evaluate().length, find.text('Old').evaluate().length), (0, 1));
+      expect((find.text('Newest').evaluate().length, find.text('Old').evaluate().length), (0, 1));
       await go('Older day');
       expect(find.text('December 23'), findsOneWidget);
       expect(find.text('Oldest'), findsOneWidget);

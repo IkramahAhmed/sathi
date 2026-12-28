@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/widgets/sky_button.dart';
 import '../../../../app/providers.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/end_reminder.dart';
@@ -138,7 +139,7 @@ class _TestReminderTileState extends ConsumerState<_TestReminderTile> {
       subtitle: Text(l10n.endTestHelp),
       trailing: _sending
           ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
-          : FilledButton.tonal(
+          : FilledButton(style: quietButton(context), 
               key: const ValueKey('end-test-send'),
               onPressed: _send,
               child: Text(l10n.endTestSend),

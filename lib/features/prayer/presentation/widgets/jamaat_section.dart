@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/widgets/sky_button.dart';
 import '../../../../app/providers.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/prayer_name.dart';
@@ -272,7 +273,7 @@ class _SilentAccessTileState extends ConsumerState<_SilentAccessTile> with Widge
       key: const ValueKey('jamaat-silent-access'),
       leading: Icon(Icons.warning_amber_rounded, color: Theme.of(context).colorScheme.error),
       title: Text(l10n.silentGrantAccess),
-      trailing: FilledButton.tonal(
+      trailing: FilledButton(style: quietButton(context), 
         key: const ValueKey('jamaat-silent-grant'),
         onPressed: () => ref.read(nativeBridgeProvider).openSilentAccessSettings(),
         child: Text(l10n.checkFix),

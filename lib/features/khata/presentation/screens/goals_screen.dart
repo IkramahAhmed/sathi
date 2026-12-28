@@ -4,12 +4,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/widgets/sky_button.dart';
 import '../../../../app/providers.dart';
 import '../../../prayer/presentation/providers/prayer_providers.dart' show todayDateProvider;
 import '../../../../core/storage/app_database.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../tasks/data/task_reminders.dart';
+import '../../../../core/sky/examples.dart';
+import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/large_title_page.dart';
+import '../../../stars/stars.dart';
 import '../../../../core/utils/text_format.dart';
 
 final _goalsProvider = StreamProvider<List<SavingsGoal>>(
@@ -45,11 +49,22 @@ class GoalsScreen extends ConsumerWidget {
     return LargeTitleScaffold(
       title: l10n.goalsTitle,
       showBack: true,
-      floatingActionButton: FloatingActionButton.extended(
+      top: SkyTop(
+        figure: BigFigure.of(
+          goals.isEmpty ? '0' : '${(goals.fold(0.0, (s, g) => s + _progress(g)) / goals.length * 100).round()}',
+          after: '%',
+        ),
+        sentence: Text(goals.isEmpty ? l10n.goalsNone : l10n.goalsTop),
+        scene: PeaksScene([for (final g in goals.take(5)) _progress(g)]),
+        labels: [for (final g in goals.take(5)) SkyLabel(firstWord(g.name), '${(_progress(g) * 100).round()}%')],
+        rule: l10n.ruleGoals,
+        example: SkyExamples.goals(l10n),
+      ),
+      floatingActionButton: SkyFab(child: FloatingActionButton.extended(
         icon: const Icon(Icons.add),
         label: Text(l10n.goalAdd),
         onPressed: () => _editGoal(context, ref),
-      ),
+      )),
       body: goals.isEmpty
           ? Center(
               child: Padding(
@@ -59,53 +74,72 @@ class GoalsScreen extends ConsumerWidget {
                     style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant)),
               ),
             )
-          : ListView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+          : ListView.separated(
+              padding: const EdgeInsets.fromLTRB(Space.xl, 0, Space.xl, 100),
               itemCount: goals.length,
+              separatorBuilder: (_, _) => const Divider(height: 1),
               itemBuilder: (context, i) {
                 final g = goals[i];
-                final progress = g.target <= 0 ? 0.0 : (g.saved / g.target).clamp(0.0, 1.0);
                 final perMonth = monthlySavingNeeded(
                   target: g.target,
                   saved: g.saved,
                   deadline: g.deadline == null ? null : DateTime.tryParse(g.deadline!),
                   today: today,
                 );
-                return Card(
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => _actions(context, ref, g),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(g.name, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                          const SizedBox(height: 8),
-                          LinearProgressIndicator(value: progress, minHeight: 8),
-                          const SizedBox(height: 8),
-                          Text(
-                            g.saved >= g.target
-                                ? l10n.goalReached
-                                : l10n.goalSaved(fmt.format(g.saved), fmt.format(g.target)),
-                            style: text.bodyMedium,
-                          ),
-                          if (perMonth != null)
-                            Text(
-                              l10n.goalPerMonth(
-                                fmt.format(perMonth.ceil()),
-                                DateFormat.yMMM(dateLocaleOf(context)).format(DateTime.parse(g.deadline!)),
+                return InkWell(
+                  onTap: () => _actions(context, ref, g),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: Space.m),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(g.name, style: text.titleMedium),
+                              const SizedBox(height: 2),
+                              Text(
+                                g.saved >= g.target
+                                    ? l10n.goalReached
+                                    : l10n.goalSaved(fmt.format(g.saved), fmt.format(g.target)),
+                                style: text.bodySmall,
                               ),
-                              style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-                            ),
-                        ],
-                      ),
+                              if (perMonth != null)
+                                Text(
+                                  l10n.goalPerMonth(
+                                    fmt.format(perMonth.ceil()),
+                                    DateFormat.yMMM(dateLocaleOf(context)).format(DateTime.parse(g.deadline!)),
+                                  ),
+                                  style: text.bodySmall,
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: Space.m),
+                        FilledButton(
+                          style: quietButton(context),
+                          onPressed: () => _addMoney(context, ref, g),
+                          child: Text(l10n.goalAddShort),
+                        ),
+                      ],
                     ),
                   ),
                 );
               },
             ),
     );
+  }
+
+  static double _progress(SavingsGoal g) => g.target <= 0 ? 0 : (g.saved / g.target).clamp(0.0, 1.0);
+
+  Future<void> _addMoney(BuildContext context, WidgetRef ref, SavingsGoal goal) async {
+    final dao = ref.read(appDatabaseProvider).savingsGoalsDao;
+    final days = ref.read(savingDaysProvider.notifier);
+    final amount = await _askAmount(context, AppLocalizations.of(context).goalAddMoney);
+    if (amount == null) return;
+    await dao.addMoney(goal.id, amount);
+    // Saving money is one of the good things that becomes a star.
+    await days.add(DateTime.now());
   }
 
   Future<void> _actions(BuildContext context, WidgetRef ref, SavingsGoal goal) {
@@ -120,10 +154,9 @@ class GoalsScreen extends ConsumerWidget {
             ListTile(
               leading: const Icon(Icons.add_circle_outline),
               title: Text(l10n.goalAddMoney),
-              onTap: () async {
+              onTap: () {
                 Navigator.pop(sheet);
-                final amount = await _askAmount(context, l10n.goalAddMoney);
-                if (amount != null) await dao.addMoney(goal.id, amount);
+                _addMoney(context, ref, goal);
               },
             ),
             ListTile(
@@ -190,7 +223,6 @@ class GoalsScreen extends ConsumerWidget {
         ],
       ),
     );
-    controller.dispose();
     return result != null && result > 0 ? result : null;
   }
 
@@ -258,8 +290,6 @@ class GoalsScreen extends ConsumerWidget {
 
     final title = name.text.trim();
     final amount = double.tryParse(target.text);
-    name.dispose();
-    target.dispose();
     if (ok != true || title.isEmpty || amount == null || amount <= 0) return;
 
     final deadlineKey = deadline == null ? null : dateKey(deadline!);

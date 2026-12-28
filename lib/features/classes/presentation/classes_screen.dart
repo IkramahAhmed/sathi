@@ -3,9 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
+import '../../../app/look.dart' show minuteOfDay;
+import '../../../core/sky/examples.dart';
+import '../../../core/utils/text_format.dart';
+import '../../../core/widgets/grouped_list.dart';
+import '../../../core/widgets/sky_button.dart';
 import '../../../app/providers.dart';
 import '../../../core/theme/app_tokens.dart';
-import '../../../core/utils/text_format.dart';
 import '../../../core/utils/tz_utils.dart';
 import '../../../core/widgets/large_title_page.dart';
 import '../../../l10n/app_localizations.dart';
@@ -44,11 +48,12 @@ class _ClassesScreenState extends ConsumerState<ClassesScreen> {
     return LargeTitlePage(
       title: l10n.classesTitle,
       showBack: true,
-      floatingActionButton: FloatingActionButton.extended(
+      top: plan.classes.isEmpty ? null : _sky(l10n, plan, today),
+      floatingActionButton: SkyFab(child: FloatingActionButton.extended(
         onPressed: () => _add(date.weekday),
         icon: const Icon(Icons.add),
         label: Text(l10n.classesAdd),
-      ),
+      )),
       children: [
         if (plan.classes.isEmpty)
           Padding(
@@ -90,13 +95,11 @@ class _ClassesScreenState extends ConsumerState<ClassesScreen> {
           _Header(l10n.classesList),
           if (classes.isEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.s),
+              padding: const EdgeInsets.symmetric(vertical: Space.s),
               child: Text(l10n.classesNone, style: text.bodyLarge?.copyWith(color: t.secondaryLabel)),
             ),
           for (final slot in classes)
-            Card(
-              margin: const EdgeInsets.only(bottom: Space.s),
-              clipBehavior: Clip.antiAlias,
+            PlainTiles(
               child: ListTile(
                 onTap: () => _edit(slot),
                 title: Text(slot.name),
@@ -140,9 +143,7 @@ class _ClassesScreenState extends ConsumerState<ClassesScreen> {
             ],
           ),
           const SizedBox(height: Space.l),
-          Card(
-            margin: EdgeInsets.zero,
-            clipBehavior: Clip.antiAlias,
+          PlainTiles(
             child: SwitchListTile.adaptive(
               title: Text(l10n.classesHoliday),
               subtitle: Text(l10n.classesHolidayHint),
@@ -158,6 +159,37 @@ class _ClassesScreenState extends ConsumerState<ClassesScreen> {
         ],
         const SizedBox(height: 88),
       ],
+    );
+  }
+
+  /// Today's classes on a path, with the light where the day is now.
+  SkyTop _sky(AppLocalizations l10n, ClassPlan plan, DateTime today) {
+    final zone = ref.watch(currentSettingsProvider.select((s) => s.timezoneId));
+    final minute = ref.watch(nowTickProvider.select((now) => minuteOfDay(now, zone).floor()));
+    final classes = plan.onHoliday ? const <ClassSlot>[] : plan.classesOn(today.weekday);
+    final next = classes.where((c) => c.start > minute).firstOrNull;
+    final left = next == null ? 0 : next.start - minute;
+    return SkyTop(
+      figure: next == null
+          ? BigFigure.of('${classes.length}', after: l10n.classesUnit(classes.length))
+          : BigFigure([
+              if (left >= 60) ...[('${left ~/ 60}', true), (l10n.unitHour, false)],
+              if (left % 60 > 0) ...[('${left % 60}', true), (l10n.unitMin, false)],
+            ]),
+      sentence: Text(
+        classes.isEmpty
+            ? l10n.classesFreeDay
+            : next == null
+            ? l10n.classesDoneToday
+            : l10n.classesUntil(next.name, clockText(context, next.start)),
+      ),
+      scene: PathScene(
+        stops: classes.length,
+        along: classes.isEmpty ? 0.5 : walk(minute.toDouble(), [for (final c in classes) c.start.toDouble()]),
+      ),
+      labels: [for (final c in classes) SkyLabel(firstWord(c.name), withoutAmPm(clockText(context, c.start)))],
+      rule: l10n.ruleClasses,
+      example: SkyExamples.classes(l10n),
     );
   }
 
@@ -202,10 +234,7 @@ class _Header extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsetsDirectional.only(start: Space.l, bottom: Space.s),
-    child: Text(label, style: Theme.of(context).textTheme.labelMedium),
-  );
+  Widget build(BuildContext context) => SectionTitle(label);
 }
 
 class _PrayerCard extends ConsumerWidget {
@@ -240,16 +269,15 @@ class _PrayerCard extends ConsumerWidget {
     );
     final prayed = isToday ? ref.watch(prayedTodayProvider).value ?? const <PrayerName>{} : const <PrayerName>{};
 
-    return Card(
-      margin: EdgeInsets.zero,
+    return PlainTiles(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: Space.s),
+        padding: EdgeInsets.zero,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (gaps.isEmpty)
               Padding(
-                padding: const EdgeInsets.all(Space.l),
+                padding: const EdgeInsets.symmetric(vertical: Space.s),
                 child: Text(l10n.classesNoClash, style: text.bodyLarge),
               ),
             for (final gap in gaps)
@@ -261,7 +289,7 @@ class _PrayerCard extends ConsumerWidget {
               ),
             if (day.isFriday && gaps.any((g) => g.prayer == PrayerName.dhuhr))
               Padding(
-                padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.s),
+                padding: const EdgeInsets.symmetric(vertical: Space.s),
                 child: Text(l10n.classesJummaNote, style: text.bodySmall?.copyWith(color: t.secondaryLabel)),
               ),
           ],
@@ -287,16 +315,16 @@ class _GapRow extends StatelessWidget {
     final next = gap.nextClass;
 
     final (icon, color, line, detail) = switch (gap.status) {
-      _ when prayed => (CupertinoIcons.checkmark_circle_fill, t.positive, l10n.classesPrayed, null),
+      _ when prayed => (CupertinoIcons.checkmark_circle_fill, t.sun, l10n.classesPrayed, null),
       PrayerGapStatus.free => (
         CupertinoIcons.clock,
-        t.positive,
+        t.accent,
         isNow ? l10n.classesPrayNow : l10n.classesPrayAt(clockText(context, gap.start)),
         next == null ? l10n.classesFreeUntilEnd(duration) : l10n.classesFreeUntilClass(duration, next.name),
       ),
       PrayerGapStatus.short => (
         CupertinoIcons.exclamationmark_triangle,
-        t.rozaTint,
+        t.sun,
         l10n.classesShort(duration, clockText(context, gap.start)),
         null,
       ),

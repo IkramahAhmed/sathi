@@ -1,7 +1,6 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/cupertino.dart' show CupertinoIcons, CupertinoSearchTextField;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -11,10 +10,12 @@ import '../../../../core/utils/text_format.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/overdue.dart';
 import 'udhaar_contact_screen.dart';
-import '../../../../core/widgets/blurred_bar.dart';
+import '../../../../core/sky/examples.dart';
 import '../../../../core/theme/app_tokens.dart';
-import '../../../../core/widgets/card_slice.dart';
 import '../../../../core/widgets/large_title_page.dart';
+import '../../../../core/widgets/sky_button.dart';
+import '../settle_up.dart';
+import '../udhaar_providers.dart';
 import '../widgets/add_contact_dialog.dart';
 
 enum _UdhaarFilter { all, lena, dena, late }
@@ -57,178 +58,165 @@ class _UdhaarListScreenState extends ConsumerState<UdhaarListScreen> {
   Future<(String, String)?> _contactDialog(BuildContext context) =>
       showDialog<(String, String)>(context: context, builder: (_) => const AddContactDialog());
 
+  void _open(UdhaarContact contact) => Navigator.of(context, rootNavigator: true).push(
+    MaterialPageRoute<void>(builder: (_) => UdhaarContactScreen(contact: contact)),
+  );
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final db = ref.watch(appDatabaseProvider);
+    final t = AppTokens.of(context);
+    final contacts = ref.watch(udhaarContactsProvider).value;
+    final entries = ref.watch(udhaarEntriesProvider).value ?? const <UdhaarEntry>[];
+    final all = contacts ?? const <UdhaarContact>[];
 
-    final searchBar = Padding(
-      padding: const EdgeInsets.fromLTRB(0, 0, 0, Space.m),
-      child: CupertinoSearchTextField(
-        controller: _search,
-        placeholder: l10n.udhaarSearch,
-        backgroundColor: AppTokens.of(context).fill,
-        onChanged: (v) => setState(() => _query = v.toLowerCase()),
-        onSuffixTap: () {
-          _search.clear();
-          setState(() => _query = '');
-        },
-      ),
-    );
+    final balances = <int, double>{};
+    final lastEntry = <int, UdhaarEntry>{};
+    for (final e in entries) {
+      balances[e.contactId] = (balances[e.contactId] ?? 0) + (e.type == 'gave' ? e.amount : -e.amount);
+      final cur = lastEntry[e.contactId];
+      if (cur == null || e.createdAt.isAfter(cur.createdAt)) lastEntry[e.contactId] = e;
+    }
+    final allOverdue = overdueByContact(entries);
+    final overdue = {
+      for (final c in all)
+        if (allOverdue.containsKey(c.id)) c.id,
+    };
 
-    final list = StreamBuilder<List<UdhaarEntry>>(
-        stream: db.udhaarDao.watchAllEntries(),
-        builder: (context, balSnap) {
-          final entries = balSnap.data ?? const <UdhaarEntry>[];
-          final balances = <int, double>{};
-          for (final e in entries) {
-            balances[e.contactId] =
-                (balances[e.contactId] ?? 0) + (e.type == 'gave' ? e.amount : -e.amount);
-          }
-          final lastEntry = <int, UdhaarEntry>{};
-          for (final e in entries) {
-            final cur = lastEntry[e.contactId];
-            if (cur == null || e.createdAt.isAfter(cur.createdAt)) lastEntry[e.contactId] = e;
-          }
-          final allOverdue = overdueByContact(entries);
-          return StreamBuilder<List<UdhaarContact>>(
-            stream: db.udhaarDao.watchContacts(),
-            builder: (context, snap) {
-              if (!snap.hasData) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              final all = snap.data!;
-              final overdue = {
-                for (final c in all)
-                  if (allOverdue.containsKey(c.id)) c.id: allOverdue[c.id]!,
-              };
-              final filtered = _query.isEmpty
-                  ? all
-                  : all
-                      .where((c) => c.name.toLowerCase().contains(_query))
-                      .toList();
-
-              if (all.isEmpty) {
-                return _EmptyState(l10n: l10n, onAdd: _addContact);
-              }
-
-              final rows = filtered.where((c) {
-                final b = balances[c.id] ?? 0;
-                return switch (_filter) {
-                  _UdhaarFilter.all => true,
-                  _UdhaarFilter.lena => b > 0,
-                  _UdhaarFilter.dena => b < 0,
-                  _UdhaarFilter.late => overdue.containsKey(c.id),
-                };
-              }).toList();
-              if (_byAmount) {
-                rows.sort((a, b) => (balances[b.id] ?? 0).abs().compareTo((balances[a.id] ?? 0).abs()));
-              }
-
-              // Summary row — only count balances for contacts visible in
-              // this list (vault contacts are excluded from `all`).
-              double totalOwedToMe = 0;
-              double totalIOwe = 0;
-              for (final c in all) {
-                final b = balances[c.id] ?? 0;
-                if (b > 0) totalOwedToMe += b;
-                if (b < 0) totalIOwe += b.abs();
-              }
-
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _SummaryBar(
-                    owedToMe: totalOwedToMe,
-                    iOwe: totalIOwe,
-                    scheme: scheme,
-                  ),
-                  if (overdue.isNotEmpty)
-                    _OverdueBanner(
-                      names: all
-                          .where((c) => overdue.containsKey(c.id))
-                          .map((c) => c.name)
-                          .join(', '),
-                      l10n: l10n,
-                      scheme: scheme,
-                    ),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: Space.m),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                for (final f in _UdhaarFilter.values)
-                                  Padding(
-                                    padding: const EdgeInsets.only(right: 8),
-                                    child: ChoiceChip(
-                                      label: Text(switch (f) {
-                                        _UdhaarFilter.all => l10n.filterAll,
-                                        _UdhaarFilter.lena => l10n.udhaarOwes,
-                                        _UdhaarFilter.dena => l10n.udhaarYouOwe,
-                                        _UdhaarFilter.late => l10n.udhaarLateTitle,
-                                      }),
-                                      selected: _filter == f,
-                                      onSelected: (_) => setState(() => _filter = f),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: l10n.udhaarSortAmount,
-                          icon: Icon(CupertinoIcons.arrow_up_arrow_down, size: 20, color: _byAmount ? scheme.primary : null),
-                          onPressed: () => setState(() => _byAmount = !_byAmount),
-                        ),
-                      ],
-                    ),
-                  ),
-                  for (var i = 0; i < rows.length; i++)
-                    CardSlice(
-                      index: i,
-                      count: rows.length,
-                      dividerIndent: 72,
-                      inset: 0,
-                      child: _ContactTile(
-                        contact: rows[i],
-                        balance: balances[rows[i].id] ?? 0,
-                        late: overdue.containsKey(rows[i].id),
-                        last: lastEntry[rows[i].id],
-                        l10n: l10n,
-                        scheme: scheme,
-                        onTap: () => Navigator.of(context, rootNavigator: true).push(
-                          MaterialPageRoute(
-                            builder: (_) => UdhaarContactScreen(contact: rows[i]),
-                          ),
-                        ),
-                        onMoveToVault: () => ref
-                            .read(appDatabaseProvider)
-                            .udhaarDao
-                            .setContactSource(rows[i].id, 'vault'),
-                      ),
-                    ),
-                ],
-              );
-            },
-          );
-        },
-      );
-
-    final addButton = FloatingActionButton.extended(
-      onPressed: _addContact,
-      icon: const Icon(CupertinoIcons.person_add),
-      label: Text(l10n.udhaarAddContact),
-    );
+    final rows = [
+      for (final c in all)
+        if (_query.isEmpty || c.name.toLowerCase().contains(_query))
+          if (switch (_filter) {
+            _UdhaarFilter.all => true,
+            _UdhaarFilter.lena => (balances[c.id] ?? 0) > 0,
+            _UdhaarFilter.dena => (balances[c.id] ?? 0) < 0,
+            _UdhaarFilter.late => overdue.contains(c.id),
+          })
+            c,
+    ];
+    int bySize(UdhaarContact a, UdhaarContact b) =>
+        (balances[b.id] ?? 0).abs().compareTo((balances[a.id] ?? 0).abs());
+    if (_byAmount) rows.sort(bySize);
 
     return LargeTitlePage(
       title: l10n.udhaarTitle,
-      floatingActionButton: AboveTabBar(child: addButton),
-      children: [searchBar, list],
+      top: _sky(l10n, [...all]..sort(bySize), balances),
+      children: [
+        if (contacts == null)
+          const Padding(
+            padding: EdgeInsets.all(Space.xxxl),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (all.isEmpty)
+          _EmptyState(l10n: l10n, onAdd: _addContact)
+        else ...[
+          FilledButton(onPressed: _addContact, child: Text(l10n.udhaarAddContact)),
+          const SizedBox(height: Space.m),
+          CupertinoSearchTextField(
+            controller: _search,
+            placeholder: l10n.udhaarSearch,
+            backgroundColor: t.fill,
+            style: Theme.of(context).textTheme.bodyLarge,
+            onChanged: (v) => setState(() => _query = v.toLowerCase()),
+            onSuffixTap: () {
+              _search.clear();
+              setState(() => _query = '');
+            },
+          ),
+          const SizedBox(height: Space.m),
+          if (overdue.isNotEmpty)
+            _OverdueBanner(
+              names: all.where((c) => overdue.contains(c.id)).map((c) => c.name).join(', '),
+              l10n: l10n,
+              scheme: Theme.of(context).colorScheme,
+            ),
+          Row(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final f in _UdhaarFilter.values)
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(end: Space.s),
+                          child: ChoiceChip(
+                            label: Text(switch (f) {
+                              _UdhaarFilter.all => l10n.filterAll,
+                              _UdhaarFilter.lena => l10n.udhaarOwes,
+                              _UdhaarFilter.dena => l10n.udhaarYouOwe,
+                              _UdhaarFilter.late => l10n.udhaarLateTitle,
+                            }),
+                            selected: _filter == f,
+                            onSelected: (_) => setState(() => _filter = f),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: l10n.udhaarSortAmount,
+                icon: Icon(CupertinoIcons.arrow_up_arrow_down, size: 20, color: _byAmount ? t.accent : t.secondaryLabel),
+                onPressed: () => setState(() => _byAmount = !_byAmount),
+              ),
+            ],
+          ),
+          for (final (i, c) in rows.indexed) ...[
+            if (i > 0) const Divider(height: 1),
+            _ContactTile(
+              key: ValueKey(c.id),
+              contact: c,
+              balance: balances[c.id] ?? 0,
+              late: overdue.contains(c.id),
+              last: lastEntry[c.id],
+              onTap: () => _open(c),
+              onSettle: () => settleUp(context, ref, c, balances[c.id] ?? 0),
+              onMoveToVault: () => ref.read(appDatabaseProvider).udhaarDao.setContactSource(c.id, 'vault'),
+            ),
+          ],
+        ],
+      ],
+    );
+  }
+
+  /// The biggest amounts as boats. The big number is what the user has to give back,
+  /// or what is coming when they owe nobody.
+  SkyTop _sky(AppLocalizations l10n, List<UdhaarContact> bySize, Map<int, double> balances) {
+    final fmt = NumberFormat('#,##0', 'en');
+    var give = 0.0;
+    var get = 0.0;
+    for (final c in bySize) {
+      final b = balances[c.id] ?? 0;
+      b > 0 ? get += b : give -= b;
+    }
+    final shown = bySize.take(5).toList();
+    return SkyTop(
+      figure: BigFigure.of(fmt.format(give > 0 ? give : get), before: 'Rs'),
+      sentence: Text(
+        give > 0
+            ? (get > 0 ? l10n.udhaarTopBoth(fmt.format(get)) : l10n.udhaarTopGive)
+            : (get > 0 ? l10n.udhaarTopGet : l10n.udhaarTopCalm),
+      ),
+      scene: BoatsScene([
+        for (final c in shown) Boat((balances[c.id] ?? 0).abs(), toMe: (balances[c.id] ?? 0) > 0),
+      ]),
+      labels: [
+        for (final c in shown)
+          if (balances[c.id] ?? 0 case final b)
+            SkyLabel(
+              firstWord(c.name),
+              b == 0
+                  ? l10n.skySettled
+                  : b < 0
+                  ? l10n.udhaarGive(shortNumber(-b))
+                  : l10n.udhaarGet(shortNumber(b)),
+              () => _open(c),
+              c.name,
+            ),
+      ],
+      rule: l10n.ruleUdhaar,
+      example: SkyExamples.udhaar(l10n),
     );
   }
 }
@@ -266,72 +254,6 @@ class _OverdueBanner extends StatelessWidget {
   }
 }
 
-// ── Summary bar ──────────────────────────────────────────────────────────────
-
-class _SummaryBar extends StatelessWidget {
-  const _SummaryBar(
-      {required this.owedToMe, required this.iOwe, required this.scheme});
-
-  final double owedToMe;
-  final double iOwe;
-  final ColorScheme scheme;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final fmt = NumberFormat('#,##0', 'en');
-    return Card(
-      margin: const EdgeInsets.only(bottom: Space.m),
-      child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Row(
-        children: [
-          Expanded(
-            child: _SummaryCell(
-              label: l10n.udhaarOwedToMe,
-              amount: 'Rs. ${fmt.format(owedToMe)}',
-              color: AppTokens.of(context).positive,
-            ),
-          ),
-          Container(width: 1, height: 32, color: scheme.outlineVariant),
-          Expanded(
-            child: _SummaryCell(
-              label: l10n.udhaarIOwe,
-              amount: 'Rs. ${fmt.format(iOwe)}',
-              color: scheme.error,
-            ),
-          ),
-        ],
-      ),
-    ));
-  }
-}
-
-class _SummaryCell extends StatelessWidget {
-  const _SummaryCell(
-      {required this.label, required this.amount, required this.color});
-
-  final String label;
-  final String amount;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Column(
-      children: [
-        Text(label,
-            style: text.labelSmall
-                ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-        const SizedBox(height: 2),
-        Text(amount,
-            style: text.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700, color: color)),
-      ],
-    );
-  }
-}
-
 // ── Contact tile ─────────────────────────────────────────────────────────────
 
 class _ContactTile extends StatelessWidget {
@@ -340,10 +262,10 @@ class _ContactTile extends StatelessWidget {
     required this.balance,
     required this.late,
     required this.last,
-    required this.l10n,
-    required this.scheme,
     required this.onTap,
+    required this.onSettle,
     required this.onMoveToVault,
+    super.key,
   });
 
   final UdhaarContact contact;
@@ -352,76 +274,67 @@ class _ContactTile extends StatelessWidget {
 
   /// The entry recorded most recently for this contact, or null if there is none.
   final UdhaarEntry? last;
-  final AppLocalizations l10n;
-  final ColorScheme scheme;
   final VoidCallback onTap;
+  final VoidCallback onSettle;
   final VoidCallback onMoveToVault;
 
   @override
   Widget build(BuildContext context) {
-    final fmt = NumberFormat('#,##0', 'en');
-    final isPositive = balance >= 0;
-    final color =
-        isPositive ? AppTokens.of(context).positive : scheme.error;
-    final label = isPositive ? l10n.udhaarOwes : l10n.udhaarYouOwe;
+    final l10n = AppLocalizations.of(context);
+    final t = AppTokens.of(context);
+    final text = Theme.of(context).textTheme;
+    final status = balance == 0
+        ? l10n.udhaarSettled
+        : late
+        ? l10n.udhaarLate
+        : balance > 0
+        ? l10n.udhaarOwes
+        : l10n.udhaarYouOwe;
 
-    return ListTile(
+    return InkWell(
       onTap: onTap,
-      onLongPress: () => showModalBottomSheet<void>(useRootNavigator: true, 
+      onLongPress: () => showModalBottomSheet<void>(
+        useRootNavigator: true,
         context: context,
         builder: (sheet) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: const Icon(CupertinoIcons.lock),
-                title: Text(l10n.vaultMove),
-                subtitle: Text(l10n.vaultMoveUdhaarHint),
-                onTap: () {
-                  Navigator.pop(sheet);
-                  onMoveToVault();
-                },
-              ),
-            ],
+          child: ListTile(
+            leading: const Icon(CupertinoIcons.lock),
+            title: Text(l10n.vaultMove),
+            subtitle: Text(l10n.vaultMoveUdhaarHint),
+            onTap: () {
+              Navigator.pop(sheet);
+              onMoveToVault();
+            },
           ),
         ),
       ),
-      leading: CircleAvatar(
-        backgroundColor: scheme.primaryContainer,
-        child: Text(
-          contact.name.isNotEmpty
-              ? contact.name[0].toUpperCase()
-              : '?',
-          style: TextStyle(
-              color: scheme.onPrimaryContainer, fontWeight: FontWeight.w700),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: Space.m),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(contact.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.titleMedium),
+                  const SizedBox(height: 2),
+                  Text(status, style: text.bodySmall?.copyWith(color: late && balance != 0 ? t.negative : null)),
+                  if (last != null) Text(_lastChangeText(context, last!), style: text.bodySmall),
+                ],
+              ),
+            ),
+            const SizedBox(width: Space.s),
+            Text(
+              NumberFormat('#,##0', 'en').format(balance.abs()),
+              style: text.titleMedium?.copyWith(color: balance > 0 ? t.positive : null),
+            ),
+            if (balance != 0) ...[
+              const SizedBox(width: Space.m),
+              FilledButton(style: quietButton(context), onPressed: onSettle, child: Text(l10n.udhaarSettleShort)),
+            ],
+          ],
         ),
       ),
-      title: Text(contact.name,
-          style: const TextStyle(fontWeight: FontWeight.w600)),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (balance == 0)
-            Text(l10n.udhaarSettled, style: TextStyle(color: scheme.onSurfaceVariant))
-          else if (late)
-            Text(l10n.udhaarLate, style: TextStyle(color: scheme.error, fontWeight: FontWeight.w700))
-          else
-            Text(label, style: TextStyle(color: color)),
-          if (last != null)
-            Text(
-              _lastChangeText(context, last!),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-        ],
-      ),
-      trailing: balance == 0
-          ? Icon(CupertinoIcons.checkmark_circle,
-              color: scheme.onSurfaceVariant, size: 20)
-          : Text(
-              'Rs. ${fmt.format(balance.abs())}',
-              style: TextStyle(
-                  fontWeight: FontWeight.w700, color: color, fontSize: 15),
-            ),
     );
   }
 }

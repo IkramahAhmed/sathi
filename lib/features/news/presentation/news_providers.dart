@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/providers.dart';
@@ -23,6 +24,11 @@ final newsClientProvider = Provider<http.Client>((ref) {
 });
 
 /// Opens a story on top of Saathi, so closing it returns to the list. Overridden in tests.
+/// Opens the phone's share sheet. Overridden in tests.
+final shareStoryProvider = Provider<Future<void> Function(NewsItem)>(
+  (ref) => (item) => Share.share('${item.title}\n${item.url}', subject: item.title),
+);
+
 final openStoryProvider = Provider<Future<bool> Function(Uri)>(
   (ref) => (url) => launchUrl(url, mode: LaunchMode.inAppBrowserView),
 );
@@ -65,6 +71,9 @@ class NewsMarksNotifier extends Notifier<NewsMarks> {
   Future<void> markRead(NewsItem item) async {
     if (!state.isRead(item)) await _save(state.withRead(item));
   }
+
+  Future<void> toggleRead(NewsItem item) =>
+      _save(state.isRead(item) ? state.withUnread(item) : state.withRead(item));
 
   Future<void> toggleStar(NewsItem item) => _save(state.toggleStar(item));
 

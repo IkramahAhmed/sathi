@@ -40,25 +40,15 @@ class PrayerRow extends StatelessWidget {
   final ValueChanged<bool> onToggleAzan;
   final ValueChanged<bool> onTogglePrayed;
 
-  static IconData iconFor(PrayerName prayer) => switch (prayer) {
-        PrayerName.fajr => CupertinoIcons.moon_stars,
-        PrayerName.sunrise => CupertinoIcons.sunrise,
-        PrayerName.dhuhr => CupertinoIcons.sun_max,
-        PrayerName.asr => CupertinoIcons.cloud_sun,
-        PrayerName.maghrib => CupertinoIcons.sunset,
-        PrayerName.isha => CupertinoIcons.moon,
-      };
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AppTokens.of(context);
     final text = Theme.of(context).textTheme;
     final emphasised = isNext || isHighlighted;
-    final fade = isPast && !emphasised ? 0.55 : 1.0;
-    // A soft wash of the accent marks the next prayer; a stronger one marks the
-    // prayer a notification just pointed to.
-    final wash = isHighlighted ? 0.18 : (isNext ? 0.09 : 0.0);
+    final fade = isPast && !emphasised && !prayed ? 0.7 : 1.0;
+    // A soft wash marks the prayer a notification just pointed to.
+    final wash = isHighlighted ? 0.14 : 0.0;
 
     return Semantics(
       container: true,
@@ -66,21 +56,12 @@ class PrayerRow extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
         color: t.accent.withValues(alpha: wash),
-        padding: const EdgeInsetsDirectional.fromSTEB(Space.l, 4, 4, 4),
-        constraints: const BoxConstraints(minHeight: 56),
+        constraints: const BoxConstraints(minHeight: 64),
         child: AnimatedOpacity(
           duration: const Duration(milliseconds: 250),
           opacity: fade,
           child: Row(
             children: [
-              DecoratedBox(
-                decoration: ShapeDecoration(color: t.prayerTint, shape: AppShape.rounded(7)),
-                child: SizedBox.square(
-                  dimension: 30,
-                  child: Icon(iconFor(prayer), size: 18, color: Colors.white),
-                ),
-              ),
-              const SizedBox(width: Space.m),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -102,6 +83,7 @@ class PrayerRow extends StatelessWidget {
               ),
               Text(
                 time,
+                textDirection: TextDirection.ltr,
                 key: ValueKey('prayer-time-${prayer.name}'),
                 style: text.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,

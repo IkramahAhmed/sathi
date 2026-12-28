@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/widgets/sky_button.dart';
 import '../../../../app/providers.dart';
 import '../../../../core/storage/app_database.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -21,11 +22,11 @@ class CategoriesScreen extends ConsumerWidget {
     return LargeTitleScaffold(
       title: l10n.categoriesTitle,
       showBack: true,
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: SkyFab(child: FloatingActionButton.extended(
         icon: const Icon(Icons.add),
         label: Text(l10n.categoryNew),
         onPressed: () => showCategoryEditor(context, ref),
-      ),
+      )),
       body: rows.isEmpty
           ? Center(
               child: Padding(

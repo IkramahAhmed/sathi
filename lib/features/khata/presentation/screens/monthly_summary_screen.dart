@@ -108,25 +108,26 @@ class _MonthlySummaryScreenState extends ConsumerState<MonthlySummaryScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                 decoration: BoxDecoration(
-                  color: net >= 0
-                      ? AppTokens.of(context).positive.withAlpha(20)
-                      : scheme.error.withAlpha(20),
+                  color: AppTokens.of(context).card,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: net >= 0 ? AppTokens.of(context).positive : scheme.error,
-                    width: 1.2,
-                  ),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(l10n.summaryNet,
                         style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-                    Text(
-                      '${net >= 0 ? '+' : ''}Rs ${fmt.format(net.abs())}',
-                      style: text.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: net >= 0 ? AppTokens.of(context).positive : scheme.error,
+                    const SizedBox(width: 12),
+                    // A long amount gets smaller; it is never cut.
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '${net >= 0 ? '+' : ''}Rs ${fmt.format(net.abs())}',
+                          style: text.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: net >= 0 ? AppTokens.of(context).positive : scheme.error,
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -195,9 +196,8 @@ class _SummaryCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: color.withAlpha(18),
+          color: AppTokens.of(context).card,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withAlpha(60)),
         ),
         child: Row(
           children: [
@@ -210,10 +210,10 @@ class _SummaryCard extends StatelessWidget {
                   Text(label,
                       style: text.bodySmall
                           ?.copyWith(color: color, fontWeight: FontWeight.w600)),
-                  Text(amount,
-                      style: text.bodyMedium
-                          ?.copyWith(fontWeight: FontWeight.w700),
-                      overflow: TextOverflow.ellipsis),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(amount, style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+                  ),
                 ],
               ),
             ),

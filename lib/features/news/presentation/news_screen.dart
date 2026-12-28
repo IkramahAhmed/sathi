@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show DateFormat;
@@ -9,9 +12,12 @@ import '../../../app/router.dart';
 import '../../../core/net/saved_download.dart';
 import '../../../core/notifications/morning_reminder.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/text_format.dart';
 import '../../../core/widgets/grouped_list.dart';
+import '../../../core/sky/examples.dart';
 import '../../../core/widgets/large_title_page.dart';
+import '../../../core/widgets/sky_button.dart';
 import '../../../core/widgets/morning_reminder_sheet.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../prayer/presentation/l10n_helpers.dart';
@@ -41,6 +47,7 @@ class NewsScreen extends ConsumerWidget {
     return LargeTitlePage(
       title: l10n.newsTitle,
       showBack: true,
+      top: _sky(l10n, news.value?.list, ref.watch(newsMarksProvider)),
       onRefresh: reload,
       trailing: MorningReminderBell(
         reminder: MorningReminder.news,
@@ -83,20 +90,51 @@ class NewsScreen extends ConsumerWidget {
           padding: const EdgeInsets.only(bottom: Space.m),
           child: Text(l10n.newsOffline(_savedTime(context, savedAt, now)), style: Theme.of(context).textTheme.labelMedium),
         ),
-      Card(
-        margin: const EdgeInsets.only(bottom: Space.m),
-        clipBehavior: Clip.antiAlias,
-        child: GroupedRow(
-          icon: CupertinoIcons.chart_bar_alt_fill,
-          tint: AppTokens.of(context).tasksTint,
-          label: l10n.modelsTitle,
-          onTap: () => context.push(Routes.models),
-        ),
-      ),
+      GroupedRow(label: l10n.modelsTitle, onTap: () => context.push(Routes.models)),
+      const Divider(height: 1),
       _Stories(list: result.list, now: now),
     ];
   }
 }
+
+/// Six stories of the newest day as birds. When all six are read, the next six land.
+SkyTop _sky(AppLocalizations l10n, NewsList? list, NewsMarks marks) {
+  final day = list?.days.firstOrNull;
+  final items = [
+    for (final item in list?.items ?? const <NewsItem>[])
+      if (item.date == day) item,
+  ];
+  final unread = items.where((i) => !marks.isRead(i)).length;
+  final first = items.indexWhere((i) => !marks.isRead(i));
+  final from = first < 0 ? math.max(0, (items.length - 1) ~/ 6 * 6) : first ~/ 6 * 6;
+  final shown = items.skip(from).take(6).toList();
+  return SkyTop(
+    figure: BigFigure.of('$unread', after: l10n.newsUnit),
+    sentence: Text(items.isNotEmpty && unread == 0 ? l10n.newsAllFlown : l10n.newsBirds),
+    scene: BirdsScene([for (final item in shown) marks.isRead(item)]),
+    labels: [
+      for (final item in shown)
+        SkyLabel(_shortTopic(item), marks.isRead(item) ? l10n.newsRead : l10n.newsNew),
+    ],
+    rule: l10n.ruleNews,
+    example: SkyExamples.news(l10n),
+  );
+}
+
+/// The server's topic in one short word, to fit under a bird.
+String _shortTopic(NewsItem item) => switch (item.topic) {
+  'AI models' => 'Models',
+  'AI agents' => 'Agents',
+  'AGI and ASI' => 'AGI',
+  'Robotics' => 'Robots',
+  'Layoffs and jobs' => 'Jobs',
+  'Tech market' => 'Market',
+  'AI security' => 'Safety',
+  'Developer tools' => 'Tools',
+  'AI chips' => 'Chips',
+  final topic? => firstWord(topic),
+  null => 'Tech',
+};
 
 /// `7:05 AM`, with the date in front when it was not today.
 String _savedTime(BuildContext context, DateTime savedAt, DateTime now) {
@@ -174,7 +212,6 @@ class _StoriesState extends ConsumerState<_Stories> {
         label: Text(label),
         selected: _show == show && chosen == topic,
         showCheckmark: false,
-        shape: AppShape.chip,
         onSelected: (_) => setState(() {
           _show = show;
           _topic = topic;
@@ -244,21 +281,7 @@ class _StoriesState extends ConsumerState<_Stories> {
   }
 }
 
-/// The icon and color that mark a topic sent by the server.
-(IconData, Color) _topicStyle(String topic, AppTokens t) => switch (topic) {
-  'AI models' => (CupertinoIcons.sparkles, t.tasksTint),
-  'AI agents' => (CupertinoIcons.person_2, t.vaultTint),
-  'AGI and ASI' => (CupertinoIcons.lightbulb, t.rozaTint),
-  'Robotics' => (CupertinoIcons.gear, t.udhaarTint),
-  'Layoffs and jobs' => (CupertinoIcons.briefcase, t.negative),
-  'Tech market' => (CupertinoIcons.chart_bar, t.moneyTint),
-  'AI security' => (CupertinoIcons.shield, t.negative),
-  'Developer tools' => (CupertinoIcons.chevron_left_slash_chevron_right, t.reviewTint),
-  'AI chips' => (CupertinoIcons.bolt, t.prayerTint),
-  _ => (CupertinoIcons.news, t.accent),
-};
-
-class _StoryCard extends StatelessWidget {
+class _StoryCard extends ConsumerWidget {
   const _StoryCard({required this.item, required this.marks, required this.now, this.lead = false});
 
   final NewsItem item;
@@ -269,7 +292,7 @@ class _StoryCard extends StatelessWidget {
   final bool lead;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
     final t = AppTokens.of(context);
@@ -282,74 +305,62 @@ class _StoryCard extends StatelessWidget {
           ? l10n.newsHoursAgo('${since.inHours < 1 ? 1 : since.inHours}')
           : l10n.newsDaysAgo('${since.inDays}');
     }
-
     final topic = item.topic;
-    final style = topic == null ? null : _topicStyle(topic, t);
     final summary = item.summary;
     final read = marks.isRead(item);
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: Space.m),
-      clipBehavior: Clip.antiAlias,
+    return DecoratedBox(
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: t.separator))),
       child: InkWell(
         onTap: () => openArticle(context, item),
-        child: Padding(
-          padding: EdgeInsets.all(lead ? Space.xl : Space.l),
-          // Headlines are English, so they read left to right in every app language.
-          child: Directionality(
-            textDirection: TextDirection.ltr,
+        // Headlines are English, so they read left to right in every app language.
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Padding(
+            padding: const EdgeInsets.only(top: Space.l, bottom: Space.s),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (topic != null && style != null) ...[
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: Space.xs),
-                      decoration: ShapeDecoration(
-                        color: style.$2.withValues(alpha: 0.14),
-                        shape: AppShape.chip,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(style.$1, size: 13, color: style.$2),
-                          const SizedBox(width: Space.xs),
-                          Text(topic, style: text.labelSmall?.copyWith(color: t.label)),
-                        ],
-                        ),
-                  ),
-                  ),
-                  const SizedBox(height: Space.s),
+                if (topic != null) ...[
+                  Text(topic, style: text.labelMedium?.copyWith(color: t.accent)),
+                  const SizedBox(height: Space.xs),
                 ],
                 Text(
                   item.title,
-                  style: (lead ? text.titleLarge : text.titleMedium)?.copyWith(color: read ? t.secondaryLabel : null),
+                  style: (lead ? text.titleLarge : text.titleMedium)?.copyWith(
+                    color: read ? t.secondaryLabel : null,
+                    fontFeatures: AppTypography.reading,
+                  ),
                 ),
                 if (summary != null) ...[
-                  const SizedBox(height: Space.s),
+                  const SizedBox(height: Space.xs),
                   Text(
                     summary,
                     maxLines: 7,
                     overflow: TextOverflow.ellipsis,
-                    style: text.bodyMedium?.copyWith(color: t.secondaryLabel),
+                    style: text.bodyMedium?.copyWith(color: t.secondaryLabel, fontFeatures: AppTypography.reading),
                   ),
                 ],
-                const SizedBox(height: Space.m),
-                Row(
+                const SizedBox(height: Space.s),
+                Text([if (read) l10n.newsRead, item.source, ?age].join(' · '), style: text.labelMedium),
+                const SizedBox(height: Space.xs),
+                // On a narrow phone the star and pin move to a second line.
+                Wrap(
+                  spacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Icon(
-                      read ? CupertinoIcons.checkmark_alt : CupertinoIcons.circle_fill,
-                      size: read ? 14 : 8,
-                      color: read ? t.secondaryLabel : t.accent,
-                      semanticLabel: read ? l10n.newsRead : l10n.newsUnread,
+                    _CardButton(
+                      icon: read ? CupertinoIcons.checkmark_circle_fill : CupertinoIcons.checkmark_circle,
+                      iconColor: read ? t.sun : null,
+                      label: read ? l10n.newsRead : l10n.newsMarkRead,
+                      tooltip: read ? l10n.newsMarkUnread : l10n.newsMarkRead,
+                      onPressed: () => ref.read(newsMarksProvider.notifier).toggleRead(item),
                     ),
-                    const SizedBox(width: Space.s),
-                    Expanded(
-                      child: Text(
-                        [if (read) l10n.newsRead, item.source, ?age].join(' · '),
-                        style: text.labelMedium,
-                      ),
+                    _CardButton(
+                      icon: CupertinoIcons.share,
+                      label: l10n.newsShare,
+                      tooltip: l10n.newsShare,
+                      onPressed: () => ref.read(shareStoryProvider)(item),
                     ),
                     StoryActions(item: item),
                   ],
@@ -361,4 +372,39 @@ class _StoryCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A small button with an icon and a word, under a story.
+class _CardButton extends StatelessWidget {
+  const _CardButton({
+    required this.icon,
+    required this.label,
+    required this.tooltip,
+    required this.onPressed,
+    this.iconColor,
+  });
+
+  final IconData icon;
+  final Color? iconColor;
+  final String label;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    child: FilledButton.icon(
+      style: quietButton(context).copyWith(
+        minimumSize: const WidgetStatePropertyAll(Size(48, 40)),
+        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 11)),
+        textStyle: WidgetStatePropertyAll(Theme.of(context).textTheme.titleSmall),
+      ),
+      onPressed: () {
+        HapticFeedback.selectionClick();
+        onPressed();
+      },
+      icon: Icon(icon, size: 18, color: iconColor),
+      label: Text(label),
+    ),
+  );
 }

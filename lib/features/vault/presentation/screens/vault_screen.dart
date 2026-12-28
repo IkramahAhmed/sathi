@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:local_auth/local_auth.dart';
 
+import '../../../../core/widgets/sky_button.dart';
 import '../../../../app/providers.dart';
 import '../../../../core/storage/app_database.dart';
 import '../../../khata/presentation/providers/khata_providers.dart';
@@ -346,7 +347,7 @@ class _VaultExpensesTab extends ConsumerWidget {
                           child: Text(l10n.cancel)),
                       FilledButton(
                         onPressed: () => Navigator.pop(d, true),
-                        style: FilledButton.styleFrom(
+                        style: FilledButton.styleFrom(backgroundBuilder: plainButtonBackground, 
                             backgroundColor:
                                 Theme.of(ctx).colorScheme.error),
                         child: Text(l10n.khataDelete),
@@ -466,7 +467,7 @@ class _VaultContactsTab extends ConsumerWidget {
                           child: Text(AppLocalizations.of(ctx).cancel)),
                       FilledButton(
                         onPressed: () => Navigator.pop(d, true),
-                        style: FilledButton.styleFrom(
+                        style: FilledButton.styleFrom(backgroundBuilder: plainButtonBackground, 
                             backgroundColor: scheme.error),
                         child: Text(AppLocalizations.of(ctx).delete),
                       ),

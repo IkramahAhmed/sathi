@@ -52,17 +52,12 @@ class MissedDaysCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsetsDirectional.only(start: Space.l, end: Space.s, bottom: Space.xs),
-            child: Row(
-              children: [
-                Expanded(child: Text(l10n.missedDaysTitle, style: text.labelMedium)),
-                TextButton(
-                  key: const ValueKey('missed-whole-month'),
-                  onPressed: () => context.push(Routes.tracker),
-                  child: Text(l10n.missedDaysMonth),
-                ),
-              ],
+          SectionTitle(
+            l10n.missedDaysTitle,
+            trailing: TextButton(
+              key: const ValueKey('missed-whole-month'),
+              onPressed: () => context.push(Routes.tracker),
+              child: Text(l10n.missedDaysMonth),
             ),
           ),
           GroupedSection(
@@ -70,7 +65,7 @@ class MissedDaysCard extends ConsumerWidget {
               for (final (day, missing) in days)
                 Padding(
                   key: ValueKey('missed-day-${dateKey(day)}'),
-                  padding: const EdgeInsetsDirectional.fromSTEB(Space.l, Space.s, Space.l, Space.s),
+                  padding: const EdgeInsets.symmetric(vertical: Space.s),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/widgets/sky_button.dart';
 import '../../../../app/providers.dart';
 import '../../../../core/storage/app_database.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -43,11 +44,11 @@ class AccountsScreen extends ConsumerWidget {
     return LargeTitleScaffold(
       title: l10n.accountsTitle,
       showBack: true,
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: SkyFab(child: FloatingActionButton.extended(
         icon: const Icon(Icons.add),
         label: Text(l10n.accountAdd),
         onPressed: () => _edit(context, ref),
-      ),
+      )),
       body: accounts.isEmpty
           ? Center(
               child: Padding(
@@ -197,8 +198,6 @@ class AccountsScreen extends ConsumerWidget {
 
     final title = name.text.trim();
     final balance = double.tryParse(opening.text) ?? 0;
-    name.dispose();
-    opening.dispose();
     if (ok != true || title.isEmpty) return;
 
     if (account == null) {

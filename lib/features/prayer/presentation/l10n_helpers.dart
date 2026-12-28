@@ -58,9 +58,10 @@ String humanDuration(AppLocalizations l10n, Duration d) {
   return l10n.durationSeconds(total.inSeconds);
 }
 
-/// `HH:MM:SS` for the big countdown.
-String clockDuration(Duration d) {
+/// `2:05:09`, or `5:09` in the last hour, for the big countdown.
+String shortClock(Duration d) {
   final total = d.isNegative ? Duration.zero : d;
   String two(int n) => n.toString().padLeft(2, '0');
-  return '${two(total.inHours)}:${two(total.inMinutes % 60)}:${two(total.inSeconds % 60)}';
+  final rest = '${two(total.inMinutes % 60)}:${two(total.inSeconds % 60)}';
+  return total.inHours > 0 ? '${total.inHours}:$rest' : rest;
 }

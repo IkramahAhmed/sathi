@@ -6,7 +6,13 @@ import '../../../../app/providers.dart';
 import '../../../../core/storage/app_database.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../tasks/data/task_reminders.dart';
+import '../../../../core/sky/examples.dart';
+import '../../../../core/widgets/grouped_list.dart';
 import '../../../../core/widgets/large_title_page.dart';
+import '../../../../core/widgets/sky_button.dart';
+import '../../domain/entities/prayer_name.dart';
+import '../l10n_helpers.dart';
+import '../providers/prayer_providers.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/text_format.dart';
 
@@ -26,6 +32,9 @@ int fastsOwed(Iterable<FastLog> logs) {
   final madeUp = logs.where((l) => l.status == 'made_up').length;
   return missed > madeUp ? missed - madeUp : 0;
 }
+
+/// A Ramadan is 29 or 30 fasts; the moon is full at 30.
+const _fullMoon = 30;
 
 class RozaScreen extends ConsumerStatefulWidget {
   const RozaScreen({super.key});
@@ -57,41 +66,56 @@ class _RozaScreenState extends ConsumerState<RozaScreen> {
     final atCurrentMonth = _month.year == now.year && _month.month == now.month;
 
     final tokens = AppTokens.of(context);
+    final settings = ref.watch(currentSettingsProvider);
+    final times = ref.watch(todayTimesProvider);
     Color? colorFor(String? status) => switch (status) {
-          'kept' => tokens.positive,
+          'kept' => tokens.sun,
           'missed' => scheme.error,
-          'made_up' => tokens.udhaarTint,
+          'made_up' => tokens.accent,
           _ => null,
         };
 
     return LargeTitlePage(
       title: l10n.rozaTitle,
       showBack: true,
+      top: SkyTop(
+        figure: BigFigure.of('$keptThisYear', after: l10n.rozaOf('$_fullMoon')),
+        sentence: Text(
+          keptThisYear >= _fullMoon ? l10n.rozaKeptAll : l10n.rozaToGo('${_fullMoon - keptThisYear}'),
+        ),
+        scene: MoonScene((keptThisYear / _fullMoon).clamp(0.0, 1.0)),
+        rule: l10n.ruleRoza,
+        example: SkyExamples.roza(l10n),
+      ),
       children: [
-          Card(
-            margin: EdgeInsets.zero,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(l10n.rozaOwed('$owed'),
-                      style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 4),
-                  Text(l10n.rozaKeptThisYear('$keptThisYear'),
-                      style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
-                  if (owed > 0 && byDate[todayKey] == null) ...[
-                    const SizedBox(height: 12),
-                    FilledButton.icon(
-                      icon: const Icon(Icons.check),
-                      label: Text(l10n.rozaMakeUpToday),
-                      onPressed: () => dao.setStatus(todayKey, 'made_up'),
-                    ),
-                  ],
-                ],
-              ),
-            ),
+        FilledButton(
+          onPressed: byDate[todayKey] == null ? () => dao.setStatus(todayKey, 'kept') : null,
+          child: Text(byDate[todayKey] == 'kept' ? l10n.rozaTodayKept : l10n.rozaMarkToday),
+        ),
+        if (owed > 0 && byDate[todayKey] == null) ...[
+          const SizedBox(height: Space.s),
+          FilledButton(
+            style: quietButton(context),
+            onPressed: () => dao.setStatus(todayKey, 'made_up'),
+            child: Text(l10n.rozaMakeUpToday),
           ),
+        ],
+        const SizedBox(height: Space.m),
+        GroupedSection(
+          children: [
+            for (final (name, prayer) in [(l10n.rozaSehri, PrayerName.fajr), (l10n.rozaIftar, PrayerName.maghrib)])
+              if (times.times[prayer] case final at?)
+                PlainRow(
+                  title: name,
+                  subtitle: settings.cityName,
+                  trailing: Text(
+                    formatClock(at, settings.timezoneId, Localizations.localeOf(context)),
+                    style: text.titleMedium,
+                  ),
+                ),
+            PlainRow(title: l10n.rozaOwed('$owed')),
+          ],
+        ),
           const SizedBox(height: 16),
           Row(
             children: [
@@ -145,7 +169,7 @@ class _RozaScreenState extends ConsumerState<RozaScreen> {
                           '$day',
                           style: TextStyle(
                             color: fill != null
-                                ? Colors.white
+                                ? (status == 'made_up' ? tokens.onAccent : tokens.onSun)
                                 : future
                                     ? scheme.outline
                                     : null,
@@ -162,9 +186,9 @@ class _RozaScreenState extends ConsumerState<RozaScreen> {
             spacing: 16,
             runSpacing: 8,
             children: [
-              _Legend(color: tokens.positive, label: l10n.rozaKept),
+              _Legend(color: tokens.sun, label: l10n.rozaKept),
               _Legend(color: scheme.error, label: l10n.rozaMissed),
-              _Legend(color: tokens.udhaarTint, label: l10n.rozaMadeUp),
+              _Legend(color: tokens.accent, label: l10n.rozaMadeUp),
             ],
           ),
           const SizedBox(height: 12),

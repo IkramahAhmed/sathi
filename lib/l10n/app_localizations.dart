@@ -4964,6 +4964,462 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Every Sunday at 8:00 PM'**
   String get backupReminderSwitchSub;
+
+  /// No description provided for @navUdhaar.
+  ///
+  /// In en, this message translates to:
+  /// **'Udhaar'**
+  String get navUdhaar;
+
+  /// No description provided for @showMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Show me'**
+  String get showMe;
+
+  /// No description provided for @showMeStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get showMeStop;
+
+  /// No description provided for @greetMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get greetMorning;
+
+  /// No description provided for @greetAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get greetAfternoon;
+
+  /// No description provided for @greetEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get greetEvening;
+
+  /// No description provided for @unitHour.
+  ///
+  /// In en, this message translates to:
+  /// **'h'**
+  String get unitHour;
+
+  /// No description provided for @unitMin.
+  ///
+  /// In en, this message translates to:
+  /// **'min'**
+  String get unitMin;
+
+  /// No description provided for @skyUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'until {prayer}, {time}'**
+  String skyUntil(String prayer, String time);
+
+  /// No description provided for @rulePrayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Pray, and that arch turns gold.'**
+  String get rulePrayer;
+
+  /// No description provided for @ruleKhata.
+  ///
+  /// In en, this message translates to:
+  /// **'Spend, and that tower grows.'**
+  String get ruleKhata;
+
+  /// No description provided for @ruleUdhaar.
+  ///
+  /// In en, this message translates to:
+  /// **'Settle, and the water is calm.'**
+  String get ruleUdhaar;
+
+  /// No description provided for @ruleTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish a task, and its kite flies.'**
+  String get ruleTasks;
+
+  /// No description provided for @ruleNews.
+  ///
+  /// In en, this message translates to:
+  /// **'Read a story, and its bird flies away.'**
+  String get ruleNews;
+
+  /// No description provided for @ruleClasses.
+  ///
+  /// In en, this message translates to:
+  /// **'The light walks to your next class.'**
+  String get ruleClasses;
+
+  /// No description provided for @ruleGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'Save, and the light climbs.'**
+  String get ruleGoals;
+
+  /// No description provided for @ruleRoza.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep a fast, and the moon fills.'**
+  String get ruleRoza;
+
+  /// No description provided for @starsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each good thing you finish becomes a star'**
+  String get starsHint;
+
+  /// No description provided for @starsToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No stars yet today} =1{1 star today} other{{count} stars today}}'**
+  String starsToday(int count);
+
+  /// No description provided for @starsUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{star} other{stars}}'**
+  String starsUnit(int count);
+
+  /// No description provided for @starsWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'in the last 7 days'**
+  String get starsWeek;
+
+  /// No description provided for @homeTasksLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks left'**
+  String get homeTasksLeft;
+
+  /// No description provided for @homeSpentMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent this month'**
+  String get homeSpentMonth;
+
+  /// No description provided for @khataSpentIn.
+  ///
+  /// In en, this message translates to:
+  /// **'spent in {month}'**
+  String khataSpentIn(String month);
+
+  /// No description provided for @khataSpentMost.
+  ///
+  /// In en, this message translates to:
+  /// **'spent in {month}, most on {category}'**
+  String khataSpentMost(String month, String category);
+
+  /// No description provided for @udhaarTopBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'to give back. Rs {amount} is coming to you'**
+  String udhaarTopBoth(String amount);
+
+  /// No description provided for @udhaarTopGive.
+  ///
+  /// In en, this message translates to:
+  /// **'to give back'**
+  String get udhaarTopGive;
+
+  /// No description provided for @udhaarTopGet.
+  ///
+  /// In en, this message translates to:
+  /// **'is coming to you'**
+  String get udhaarTopGet;
+
+  /// No description provided for @udhaarTopCalm.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone is settled. The water is calm.'**
+  String get udhaarTopCalm;
+
+  /// No description provided for @udhaarGive.
+  ///
+  /// In en, this message translates to:
+  /// **'Give {amount}'**
+  String udhaarGive(String amount);
+
+  /// No description provided for @udhaarGet.
+  ///
+  /// In en, this message translates to:
+  /// **'Get {amount}'**
+  String udhaarGet(String amount);
+
+  /// No description provided for @skySettled.
+  ///
+  /// In en, this message translates to:
+  /// **'Settled'**
+  String get skySettled;
+
+  /// No description provided for @tasksUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'left'**
+  String get tasksUnit;
+
+  /// No description provided for @tasksKites.
+  ///
+  /// In en, this message translates to:
+  /// **'{done, plural, =0{No kite is flying yet} =1{1 kite is flying} other{{done} kites are flying}}, {waiting, plural, =1{1 is waiting} other{{waiting} are waiting}}'**
+  String tasksKites(int done, int waiting);
+
+  /// No description provided for @tasksAllFlying.
+  ///
+  /// In en, this message translates to:
+  /// **'Every kite is flying'**
+  String get tasksAllFlying;
+
+  /// No description provided for @tasksNoneToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to do today'**
+  String get tasksNoneToday;
+
+  /// No description provided for @taskWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get taskWaiting;
+
+  /// No description provided for @newsUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'unread'**
+  String get newsUnit;
+
+  /// No description provided for @newsBirds.
+  ///
+  /// In en, this message translates to:
+  /// **'One bird for each story'**
+  String get newsBirds;
+
+  /// No description provided for @newsAllFlown.
+  ///
+  /// In en, this message translates to:
+  /// **'All read. Every bird has flown.'**
+  String get newsAllFlown;
+
+  /// No description provided for @newsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get newsNew;
+
+  /// No description provided for @newsShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get newsShare;
+
+  /// No description provided for @goalsTop.
+  ///
+  /// In en, this message translates to:
+  /// **'of the way to the top'**
+  String get goalsTop;
+
+  /// No description provided for @goalsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a goal, and a mountain appears'**
+  String get goalsNone;
+
+  /// No description provided for @rozaOf.
+  ///
+  /// In en, this message translates to:
+  /// **'of {total}'**
+  String rozaOf(String total);
+
+  /// No description provided for @rozaToGo.
+  ///
+  /// In en, this message translates to:
+  /// **'fasts kept, {count} to go'**
+  String rozaToGo(String count);
+
+  /// No description provided for @rozaKeptAll.
+  ///
+  /// In en, this message translates to:
+  /// **'fasts kept. The moon is full.'**
+  String get rozaKeptAll;
+
+  /// No description provided for @classesUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'until {name}, {time}'**
+  String classesUntil(String name, String time);
+
+  /// No description provided for @classesUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{class} other{classes}}'**
+  String classesUnit(int count);
+
+  /// No description provided for @classesDoneToday.
+  ///
+  /// In en, this message translates to:
+  /// **'No more classes today'**
+  String get classesDoneToday;
+
+  /// No description provided for @classesFreeDay.
+  ///
+  /// In en, this message translates to:
+  /// **'No classes today'**
+  String get classesFreeDay;
+
+  /// No description provided for @secLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your look'**
+  String get secLook;
+
+  /// No description provided for @lookAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get lookAuto;
+
+  /// No description provided for @lookAutoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows the sky'**
+  String get lookAutoHint;
+
+  /// No description provided for @lookMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning'**
+  String get lookMorning;
+
+  /// No description provided for @lookMorningHint.
+  ///
+  /// In en, this message translates to:
+  /// **'White page'**
+  String get lookMorningHint;
+
+  /// No description provided for @lookNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get lookNight;
+
+  /// No description provided for @lookNightHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark page'**
+  String get lookNightHint;
+
+  /// No description provided for @exMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Home,Food,Travel'**
+  String get exMoney;
+
+  /// No description provided for @exPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'Ali,Sara,Omar'**
+  String get exPeople;
+
+  /// No description provided for @exTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Book,Bank,Call'**
+  String get exTasks;
+
+  /// No description provided for @exNews.
+  ///
+  /// In en, this message translates to:
+  /// **'AI,Robots,Jobs'**
+  String get exNews;
+
+  /// No description provided for @exGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'Laptop,Trip,Books'**
+  String get exGoals;
+
+  /// No description provided for @exClasses.
+  ///
+  /// In en, this message translates to:
+  /// **'Maths,Lab,Coding'**
+  String get exClasses;
+
+  /// No description provided for @homeRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap an arch after you pray. It turns gold.'**
+  String get homeRule;
+
+  /// No description provided for @udhaarSettleShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Settle'**
+  String get udhaarSettleShort;
+
+  /// No description provided for @khataMore.
+  ///
+  /// In en, this message translates to:
+  /// **'All categories'**
+  String get khataMore;
+
+  /// No description provided for @taskQuickHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try: call the bank'**
+  String get taskQuickHint;
+
+  /// No description provided for @newsMarkRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark read'**
+  String get newsMarkRead;
+
+  /// No description provided for @newsMarkUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as unread'**
+  String get newsMarkUnread;
+
+  /// No description provided for @rozaMarkToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark today\'s fast'**
+  String get rozaMarkToday;
+
+  /// No description provided for @rozaTodayKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s fast is kept'**
+  String get rozaTodayKept;
+
+  /// No description provided for @rozaSehri.
+  ///
+  /// In en, this message translates to:
+  /// **'Sehri ends'**
+  String get rozaSehri;
+
+  /// No description provided for @rozaIftar.
+  ///
+  /// In en, this message translates to:
+  /// **'Iftar'**
+  String get rozaIftar;
+
+  /// No description provided for @goalAddShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get goalAddShort;
+
+  /// No description provided for @trackerWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'prayers in the last 7 days'**
+  String get trackerWeek;
 }
 
 class _AppLocalizationsDelegate

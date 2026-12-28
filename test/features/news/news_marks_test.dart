@@ -3,8 +3,10 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:saathi/app/router.dart';
 import 'package:saathi/core/notifications/morning_reminder.dart';
 import 'package:saathi/core/widgets/morning_reminder_sheet.dart';
 import 'package:saathi/features/news/data/news_store.dart';
@@ -93,17 +95,19 @@ void main() {
   group('screens', () {
     var applied = 0;
 
-    Future<Harness> pump(WidgetTester tester, Widget home, {NewsStore? store, String tag = 'en', Size? size}) async {
+    Future<Harness> pump(WidgetTester tester, Widget home, {NewsStore? store, String tag = 'en', Size? size, Future<void> Function(NewsItem)? share, List<GoRoute> extraRoutes = const []}) async {
       applied = 0;
       final harness = await Harness.pump(
         tester,
         home: home,
+        extraRoutes: extraRoutes,
         now: DateTime.utc(2026, 12, 28, 5),
         size: size ?? const Size(420, 1800),
         settings: PrayerSettings.defaults().copyWith(localeTag: tag),
         overrides: [
           newsClientProvider.overrideWithValue(MockClient((_) async => throw http.ClientException('offline'))),
           newsStoreProvider.overrideWith((ref) => store),
+          if (share != null) shareStoryProvider.overrideWithValue(share),
           applyMorningReminderProvider.overrideWithValue((_, _, _, {onlyIfChanged = false}) async => applied++),
         ],
       );
@@ -128,6 +132,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('First'), findsNothing);
       expect(find.text('Second'), findsOneWidget);
+    });
+
+    testWidgets('Mark read and Share work on every card', (tester) async {
+      final shared = <String>[];
+      final harness = await pump(tester, const NewsScreen(), store: stored(), share: (item) async => shared.add(item.title));
+      expect(find.text('Mark read'), findsNWidgets(4));
+      expect(find.text('Share'), findsNWidgets(4));
+
+      await tester.tap(find.text('Mark read').at(1));
+      await tester.pumpAndSettle();
+      expect(harness.container.read(newsMarksProvider).isRead(_item('Second')), isTrue);
+      expect(find.text('4 stories · 3 unread'), findsOneWidget);
+      expect(find.text('Original article'), findsNothing, reason: 'the story does not open');
+
+      await tester.tap(find.byTooltip('Mark as unread'));
+      await tester.pumpAndSettle();
+      expect(harness.container.read(newsMarksProvider).isRead(_item('Second')), isFalse);
+
+      await tester.tap(find.text('Share').at(2));
+      await tester.pump();
+      expect(shared, ['Third']);
     });
 
     testWidgets('a pinned story moves to the top on every day, and a star has its own list', (tester) async {
@@ -184,6 +209,18 @@ void main() {
       }
       await tester.pump();
       expect(find.text('You have read everything here.'), findsOneWidget);
+    });
+
+    testWidgets('a tap on the title of the Home card opens the news', (tester) async {
+      await pump(
+        tester,
+        const Scaffold(body: NewsHomeCard()),
+        store: stored(),
+        extraRoutes: [GoRoute(path: Routes.news, builder: (_, _) => const Text('NEWS PAGE'))],
+      );
+      await tester.tap(find.text('Tech news'));
+      await tester.pumpAndSettle();
+      expect(find.text('NEWS PAGE'), findsOneWidget);
     });
 
     testWidgets('the Home card invites when nothing is saved', (tester) async {

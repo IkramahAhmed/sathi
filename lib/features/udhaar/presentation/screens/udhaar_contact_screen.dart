@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/widgets/sky_button.dart';
 import '../../../../app/providers.dart';
 import '../../../../core/pdf/pdf_generator.dart';
 import '../../../../core/storage/app_database.dart';
@@ -22,7 +23,7 @@ import '../../domain/reminder_message.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/card_slice.dart';
 import '../../../../core/widgets/large_title_page.dart';
-import '../../domain/settle.dart';
+import '../settle_up.dart';
 import '../../../../core/utils/text_format.dart';
 
 class UdhaarContactScreen extends ConsumerStatefulWidget {
@@ -75,47 +76,6 @@ class _UdhaarContactScreenState extends ConsumerState<UdhaarContactScreen> {
   /// Brings the balance to zero with one entry and keeps every older entry, like
   /// "settle up" in Splitwise. A balance owed to you is paid back (`received`);
   /// a balance you owe is paid (`gave`).
-  Future<void> _settleUp(double balance) async {
-    final settlement = settlementFor(balance);
-    if (settlement == null) return;
-    final l10n = AppLocalizations.of(context);
-    final amount = settlement.amount;
-    final shown = NumberFormat('#,##0.##', 'en').format(amount);
-    final ok = await showCupertinoDialog<bool>(
-      context: context,
-      builder: (ctx) => CupertinoAlertDialog(
-        title: Text(l10n.udhaarSettleTitle(_contact.name)),
-        content: Text(l10n.udhaarSettleBody(shown)),
-        actions: [
-          CupertinoDialogAction(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(l10n.cancel),
-          ),
-          CupertinoDialogAction(
-            isDefaultAction: true,
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(l10n.udhaarSettleUp),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    final now = DateTime.now();
-    await ref
-        .read(appDatabaseProvider)
-        .udhaarDao
-        .addEntry(
-          UdhaarEntriesCompanion.insert(
-            contactId: _contact.id,
-            amount: amount,
-            type: settlement.type,
-            note: Value(l10n.udhaarSettleNote),
-            date: DateFormat('yyyy-MM-dd').format(now),
-            createdAt: now.toUtc(),
-          ),
-        );
-  }
-
   Future<void> _editEntry(UdhaarEntry entry) async {
     final l10n = AppLocalizations.of(context);
     final result = await showModalBottomSheet<_EntryInput>(
@@ -272,7 +232,7 @@ class _UdhaarContactScreenState extends ConsumerState<UdhaarContactScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(
+            style: FilledButton.styleFrom(backgroundBuilder: plainButtonBackground, 
               backgroundColor: Theme.of(context).colorScheme.error,
             ),
             child: Text(l10n.udhaarDelete),
@@ -332,7 +292,7 @@ class _UdhaarContactScreenState extends ConsumerState<UdhaarContactScreen> {
                     width: 24,
                     height: 24,
                     errorBuilder: (_, __, ___) =>
-                        const Icon(CupertinoIcons.chat_bubble, size: 24),
+                        const Icon(CupertinoIcons.chat_bubble, size: 23, color: Colors.white),
                   ),
                 ),
               IosBarButton(
@@ -347,16 +307,17 @@ class _UdhaarContactScreenState extends ConsumerState<UdhaarContactScreen> {
               ),
             ],
           ),
-          headerSlivers: [
-            SliverToBoxAdapter(
-              child: _BalanceHeader(
-                balance: balance,
-                contact: _contact,
-                scheme: scheme,
-                l10n: l10n,
-              ),
+          top: SkyTop(
+            figure: BigFigure.of(NumberFormat('#,##0.##', 'en').format(balance.abs()), before: 'Rs'),
+            sentence: Text(
+              balance == 0
+                  ? l10n.skySettled
+                  : balance > 0
+                  ? l10n.udhaarOwesYou(_contact.name)
+                  : l10n.udhaarYouOweContact(_contact.name),
             ),
-          ],
+            scene: BoatsScene([Boat(balance.abs(), toMe: balance > 0)]),
+          ),
           body: Column(
             children: [
               Expanded(
@@ -375,7 +336,7 @@ class _UdhaarContactScreenState extends ConsumerState<UdhaarContactScreen> {
               ),
               _ActionButtons(
                 l10n: l10n,
-                onSettle: balance == 0 ? null : () => _settleUp(balance),
+                onSettle: balance == 0 ? null : () => settleUp(context, ref, _contact, balance),
                 onGave: () => _addEntry('gave'),
                 onReceived: () => _addEntry('received'),
               ),
@@ -383,65 +344,6 @@ class _UdhaarContactScreenState extends ConsumerState<UdhaarContactScreen> {
           ),
         );
       },
-    );
-  }
-}
-
-// ── Balance header ────────────────────────────────────────────────────────────
-
-class _BalanceHeader extends StatelessWidget {
-  const _BalanceHeader({
-    required this.balance,
-    required this.contact,
-    required this.scheme,
-    required this.l10n,
-  });
-
-  final double balance;
-  final UdhaarContact contact;
-  final ColorScheme scheme;
-  final AppLocalizations l10n;
-
-  @override
-  Widget build(BuildContext context) {
-    final fmt = NumberFormat('#,##0.##', 'en');
-    final isPositive = balance >= 0;
-    final color = balance == 0
-        ? scheme.onSurfaceVariant
-        : isPositive
-        ? AppTokens.of(context).positive
-        : scheme.error;
-    final label = balance == 0
-        ? l10n.udhaarSettled
-        : isPositive
-        ? l10n.udhaarOwesYou(contact.name)
-        : l10n.udhaarYouOweContact(contact.name);
-
-    return Card(
-      margin: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.m),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
-        child: SizedBox(
-          width: double.infinity,
-          child: Column(
-            children: [
-              Text(
-                label,
-                style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(color: scheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                balance == 0
-                    ? l10n.udhaarClear
-                    : 'Rs. ${fmt.format(balance.abs())}',
-                style: Theme.of(context).textTheme.headlineMedium
-                    ?.copyWith(fontWeight: FontWeight.w800, color: color),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -480,7 +382,6 @@ class _EntryList extends StatelessWidget {
         return CardSlice(
           key: ValueKey(e.id),
           index: i,
-          count: entries.length,
           child: Dismissible(
             key: ValueKey(e.id),
             direction: DismissDirection.endToStart,
@@ -569,7 +470,6 @@ class _ActionButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -579,7 +479,7 @@ class _ActionButtons extends StatelessWidget {
             if (onSettle != null) ...[
               SizedBox(
                 width: double.infinity,
-                child: FilledButton.tonalIcon(
+                child: FilledButton.icon(style: quietButton(context), 
                   key: const ValueKey('udhaar-settle'),
                   onPressed: onSettle,
                   icon: const Icon(CupertinoIcons.checkmark_circle, size: 18),
@@ -593,10 +493,6 @@ class _ActionButtons extends StatelessWidget {
                 Expanded(
                   child: FilledButton.icon(
                     onPressed: onGave,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppTokens.of(context).positive,
-                      foregroundColor: Colors.white,
-                    ),
                     icon: const Icon(CupertinoIcons.arrow_up, size: 18),
                     label: Text(l10n.udhaarGave),
                   ),
@@ -605,10 +501,7 @@ class _ActionButtons extends StatelessWidget {
                 Expanded(
                   child: FilledButton.icon(
                     onPressed: onReceived,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: scheme.error,
-                      foregroundColor: scheme.onError,
-                    ),
+                    style: quietButton(context),
                     icon: const Icon(CupertinoIcons.arrow_down, size: 18),
                     label: Text(l10n.udhaarReceived),
                   ),
@@ -854,7 +747,7 @@ class _AddEntrySheetState extends State<_AddEntrySheet> {
             width: double.infinity,
             child: FilledButton(
               onPressed: _submit,
-              style: FilledButton.styleFrom(
+              style: FilledButton.styleFrom(backgroundBuilder: plainButtonBackground, 
                 backgroundColor: color,
                 foregroundColor: isGave ? Colors.white : scheme.onError,
               ),

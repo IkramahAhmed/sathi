@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:sqlite3/sqlite3.dart' as sql;
 
+import '../../core/widgets/sky_button.dart';
 import '../../l10n/app_localizations.dart';
 import '../storage/app_database.dart';
 import '../storage/receipt_store.dart';
@@ -636,7 +637,7 @@ class BackupRestoreService {
               child: Text(AppLocalizations.of(ctx).cancel),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(
+              style: FilledButton.styleFrom(backgroundBuilder: plainButtonBackground, 
                 backgroundColor: Theme.of(ctx).colorScheme.error,
               ),
               onPressed: () => Navigator.pop(ctx, true),

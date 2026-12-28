@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
+import '../../../../core/widgets/sky_button.dart';
 import '../../../../app/providers.dart';
 import 'package:drift/drift.dart' show OrderingTerm;
 
@@ -83,7 +84,7 @@ class _QazaScreenState extends ConsumerState<QazaScreen> {
               const SizedBox(height: 8),
               SizedBox(
                 width: double.infinity,
-                child: FilledButton.tonal(
+                child: FilledButton(style: quietButton(context), 
                   key: const ValueKey('balance-estimate'),
                   onPressed: () {
                     final y = int.tryParse(years.text.trim()) ?? 0;

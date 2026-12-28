@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
+import '../../../../core/widgets/sky_button.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../l10n_helpers.dart';
 import '../providers/sync_controller.dart';
@@ -241,7 +242,7 @@ class _CloudSyncSectionState extends ConsumerState<CloudSyncSection> {
                   actions: [
                     TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.cancel)),
                     FilledButton(
-                      style: FilledButton.styleFrom(backgroundColor: scheme.error, foregroundColor: scheme.onError),
+                      style: FilledButton.styleFrom(backgroundBuilder: plainButtonBackground, backgroundColor: scheme.error, foregroundColor: scheme.onError),
                       onPressed: () => Navigator.of(context).pop(true),
                       child: Text(l10n.syncDeleteConfirm),
                     ),

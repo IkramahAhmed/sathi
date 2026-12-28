@@ -1,29 +1,36 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
+import '../core/sky/sky.dart';
 import '../core/theme/app_tokens.dart';
+import '../core/widgets/sky_button.dart';
 import '../core/theme/app_typography.dart';
 
 abstract final class AppTheme {
-  static const Color seed = Color(0xFF0B6E4F);
-
-  /// Warm gold — used only for the "next prayer" time and countdown progress bar.
-  static const Color gold = Color(0xFFC8952A);
-
-  /// A paler gold for text on the green countdown card (the plain gold is too faint there).
-  static const Color goldOnGreen = Color(0xFFFFE08A);
-
   static ThemeData light() => _build(Brightness.light, AppTokens.light);
   static ThemeData dark() => _build(Brightness.dark, AppTokens.dark);
 
+  /// The whole app in the colours of [sky].
+  static ThemeData forSky(Sky sky, {required bool dark}) =>
+      _build(dark ? Brightness.dark : Brightness.light, AppTokens.forSky(sky, dark: dark));
+
   static ThemeData _build(Brightness brightness, AppTokens t) {
     final isDark = brightness == Brightness.dark;
-    // The seed gives the full set of green shades; the greys are replaced with
-    // iOS greys so pages, cards and text read like an iPhone app.
-    final scheme = ColorScheme.fromSeed(seedColor: seed, brightness: brightness)
+    // The seed fills in every Material colour; everything visible is replaced with
+    // the app's own few colours so no stray tint shows up.
+    final scheme = ColorScheme.fromSeed(seedColor: t.skyTop, brightness: brightness)
         .copyWith(
           primary: t.accent,
-          onPrimary: isDark ? const Color(0xFF00251A) : Colors.white,
+          onPrimary: t.onAccent,
+          primaryContainer: Color.alphaBlend(t.accent.withValues(alpha: isDark ? 0.22 : 0.10), t.card),
+          onPrimaryContainer: t.accent,
+          secondaryContainer: Color.alphaBlend(t.accent.withValues(alpha: isDark ? 0.22 : 0.10), t.card),
+          onSecondaryContainer: t.accent,
+          tertiaryContainer: Color.alphaBlend(t.sun.withValues(alpha: isDark ? 0.18 : 0.20), t.card),
+          onTertiaryContainer: t.label,
+          error: t.negative,
+          errorContainer: Color.alphaBlend(t.negative.withValues(alpha: isDark ? 0.20 : 0.08), t.card),
+          onErrorContainer: t.negative,
           surface: t.groupedBackground,
           onSurface: t.label,
           onSurfaceVariant: t.secondaryLabel,
@@ -44,6 +51,7 @@ abstract final class AppTheme {
       colorScheme: scheme,
       extensions: [t],
       scaffoldBackgroundColor: t.groupedBackground,
+      fontFamily: AppTypography.family,
       textTheme: text,
       visualDensity: VisualDensity.standard,
       materialTapTargetSize: MaterialTapTargetSize.padded,
@@ -87,56 +95,65 @@ abstract final class AppTheme {
         shape: AppShape.sheet,
         clipBehavior: Clip.antiAlias,
       ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: t.card,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        height: kTabBarHeight - 0.5,
-        indicatorColor: Colors.transparent,
-        iconTheme: WidgetStateProperty.resolveWith(
-          (s) => IconThemeData(
-            size: 25,
-            color: s.contains(WidgetState.selected)
-                ? t.accent
-                : t.tertiaryLabel,
-          ),
-        ),
-        labelTextStyle: WidgetStateProperty.resolveWith(
-          (s) => TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w500,
-            color: s.contains(WidgetState.selected)
-                ? t.accent
-                : t.secondaryLabel,
-          ),
-        ),
-      ),
       switchTheme: SwitchThemeData(
         thumbColor: const WidgetStatePropertyAll(Colors.white),
         trackColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected)
               ? t.accent
-              : (isDark ? const Color(0xFF48484A) : const Color(0xFFD1D1D6)),
+              : t.tertiaryLabel.withValues(alpha: 0.45),
         ),
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
       checkboxTheme: CheckboxThemeData(
         shape: const CircleBorder(),
-        side: BorderSide(color: t.tertiaryLabel, width: 1.5),
+        side: BorderSide(color: t.tertiaryLabel, width: 1.8),
+        fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? t.sun : Colors.transparent),
+        checkColor: WidgetStatePropertyAll(t.onSun),
       ),
+      // A chosen chip is solid; the others are plain cards.
       chipTheme: ChipThemeData(
-        shape: AppShape.chip,
+        shape: const StadiumBorder(),
         side: BorderSide.none,
-        backgroundColor: t.fill,
-        labelStyle: text.bodyMedium,
+        color: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? t.accent : t.fill,
+        ),
+        showCheckmark: false,
+        checkmarkColor: t.onAccent,
+        deleteIconColor: t.secondaryLabel,
+        iconTheme: IconThemeData(size: 18, color: t.accent),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        labelStyle: text.titleSmall?.copyWith(
+          color: WidgetStateColor.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? t.onAccent : t.label,
+          ),
+        ),
       ),
-      dividerTheme: DividerThemeData(color: t.separator, thickness: 0.5),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        // See-through: SkyFab paints the sky behind it.
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        focusElevation: 0,
+        hoverElevation: 0,
+        highlightElevation: 0,
+        shape: const StadiumBorder(),
+        extendedTextStyle: text.labelLarge,
+      ),
+      inputDecorationTheme: InputDecorationThemeData(
+        hintStyle: text.bodyLarge?.copyWith(color: t.secondaryLabel),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: t.accent,
+        linearTrackColor: t.fill,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      dividerTheme: DividerThemeData(color: t.separator, thickness: 1),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         shape: AppShape.card,
-        backgroundColor: isDark ? t.fill : const Color(0xFF2C2C2E),
+        backgroundColor: isDark ? t.fill : t.label,
         contentTextStyle: text.bodyMedium?.copyWith(color: Colors.white),
-        actionTextColor: isDark ? t.accent : const Color(0xFF7FE0B8),
+        actionTextColor: const Color(0xFFFFDC8A),
       ),
       listTileTheme: ListTileThemeData(
         minVerticalPadding: 8,
@@ -145,19 +162,28 @@ abstract final class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(48, 48),
-          shape: AppShape.button,
+          minimumSize: const Size(48, 50),
+          padding: const EdgeInsets.symmetric(horizontal: 22),
+          shape: const StadiumBorder(),
+          textStyle: text.labelLarge,
+          backgroundColor: t.buttonStart,
+          foregroundColor: Colors.white,
+          disabledBackgroundColor: t.fill,
+          disabledForegroundColor: t.tertiaryLabel,
+          backgroundBuilder: skyButtonBackground,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(48, 48),
-          shape: AppShape.button,
+          shape: const StadiumBorder(),
+          textStyle: text.labelLarge,
+          foregroundColor: t.label,
           side: BorderSide(color: t.separator),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+        style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: t.link, textStyle: text.labelLarge),
       ),
     );
   }

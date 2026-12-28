@@ -2796,6 +2796,292 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupReminderSwitchSub => 'Every Sunday at 8:00 PM';
+
+  @override
+  String get navUdhaar => 'Udhaar';
+
+  @override
+  String get showMe => 'Show me';
+
+  @override
+  String get showMeStop => 'Stop';
+
+  @override
+  String get greetMorning => 'Good morning';
+
+  @override
+  String get greetAfternoon => 'Good afternoon';
+
+  @override
+  String get greetEvening => 'Good evening';
+
+  @override
+  String get unitHour => 'h';
+
+  @override
+  String get unitMin => 'min';
+
+  @override
+  String skyUntil(String prayer, String time) {
+    return 'until $prayer, $time';
+  }
+
+  @override
+  String get rulePrayer => 'Pray, and that arch turns gold.';
+
+  @override
+  String get ruleKhata => 'Spend, and that tower grows.';
+
+  @override
+  String get ruleUdhaar => 'Settle, and the water is calm.';
+
+  @override
+  String get ruleTasks => 'Finish a task, and its kite flies.';
+
+  @override
+  String get ruleNews => 'Read a story, and its bird flies away.';
+
+  @override
+  String get ruleClasses => 'The light walks to your next class.';
+
+  @override
+  String get ruleGoals => 'Save, and the light climbs.';
+
+  @override
+  String get ruleRoza => 'Keep a fast, and the moon fills.';
+
+  @override
+  String get starsHint => 'Each good thing you finish becomes a star';
+
+  @override
+  String starsToday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stars today',
+      one: '1 star today',
+      zero: 'No stars yet today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String starsUnit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'stars',
+      one: 'star',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get starsWeek => 'in the last 7 days';
+
+  @override
+  String get homeTasksLeft => 'Tasks left';
+
+  @override
+  String get homeSpentMonth => 'Spent this month';
+
+  @override
+  String khataSpentIn(String month) {
+    return 'spent in $month';
+  }
+
+  @override
+  String khataSpentMost(String month, String category) {
+    return 'spent in $month, most on $category';
+  }
+
+  @override
+  String udhaarTopBoth(String amount) {
+    return 'to give back. Rs $amount is coming to you';
+  }
+
+  @override
+  String get udhaarTopGive => 'to give back';
+
+  @override
+  String get udhaarTopGet => 'is coming to you';
+
+  @override
+  String get udhaarTopCalm => 'Everyone is settled. The water is calm.';
+
+  @override
+  String udhaarGive(String amount) {
+    return 'Give $amount';
+  }
+
+  @override
+  String udhaarGet(String amount) {
+    return 'Get $amount';
+  }
+
+  @override
+  String get skySettled => 'Settled';
+
+  @override
+  String get tasksUnit => 'left';
+
+  @override
+  String tasksKites(int done, int waiting) {
+    String _temp0 = intl.Intl.pluralLogic(
+      done,
+      locale: localeName,
+      other: '$done kites are flying',
+      one: '1 kite is flying',
+      zero: 'No kite is flying yet',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      waiting,
+      locale: localeName,
+      other: '$waiting are waiting',
+      one: '1 is waiting',
+    );
+    return '$_temp0, $_temp1';
+  }
+
+  @override
+  String get tasksAllFlying => 'Every kite is flying';
+
+  @override
+  String get tasksNoneToday => 'Nothing to do today';
+
+  @override
+  String get taskWaiting => 'Waiting';
+
+  @override
+  String get newsUnit => 'unread';
+
+  @override
+  String get newsBirds => 'One bird for each story';
+
+  @override
+  String get newsAllFlown => 'All read. Every bird has flown.';
+
+  @override
+  String get newsNew => 'New';
+
+  @override
+  String get newsShare => 'Share';
+
+  @override
+  String get goalsTop => 'of the way to the top';
+
+  @override
+  String get goalsNone => 'Add a goal, and a mountain appears';
+
+  @override
+  String rozaOf(String total) {
+    return 'of $total';
+  }
+
+  @override
+  String rozaToGo(String count) {
+    return 'fasts kept, $count to go';
+  }
+
+  @override
+  String get rozaKeptAll => 'fasts kept. The moon is full.';
+
+  @override
+  String classesUntil(String name, String time) {
+    return 'until $name, $time';
+  }
+
+  @override
+  String classesUnit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'classes',
+      one: 'class',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get classesDoneToday => 'No more classes today';
+
+  @override
+  String get classesFreeDay => 'No classes today';
+
+  @override
+  String get secLook => 'Choose your look';
+
+  @override
+  String get lookAuto => 'Auto';
+
+  @override
+  String get lookAutoHint => 'Follows the sky';
+
+  @override
+  String get lookMorning => 'Morning';
+
+  @override
+  String get lookMorningHint => 'White page';
+
+  @override
+  String get lookNight => 'Night';
+
+  @override
+  String get lookNightHint => 'Dark page';
+
+  @override
+  String get exMoney => 'Home,Food,Travel';
+
+  @override
+  String get exPeople => 'Ali,Sara,Omar';
+
+  @override
+  String get exTasks => 'Book,Bank,Call';
+
+  @override
+  String get exNews => 'AI,Robots,Jobs';
+
+  @override
+  String get exGoals => 'Laptop,Trip,Books';
+
+  @override
+  String get exClasses => 'Maths,Lab,Coding';
+
+  @override
+  String get homeRule => 'Tap an arch after you pray. It turns gold.';
+
+  @override
+  String get udhaarSettleShort => 'Settle';
+
+  @override
+  String get khataMore => 'All categories';
+
+  @override
+  String get taskQuickHint => 'Try: call the bank';
+
+  @override
+  String get newsMarkRead => 'Mark read';
+
+  @override
+  String get newsMarkUnread => 'Mark as unread';
+
+  @override
+  String get rozaMarkToday => 'Mark today\'s fast';
+
+  @override
+  String get rozaTodayKept => 'Today\'s fast is kept';
+
+  @override
+  String get rozaSehri => 'Sehri ends';
+
+  @override
+  String get rozaIftar => 'Iftar';
+
+  @override
+  String get goalAddShort => 'Add';
+
+  @override
+  String get trackerWeek => 'prayers in the last 7 days';
 }
 
 /// The translations for English, as used in Pakistan (`en_PK`).
@@ -5548,4 +5834,284 @@ class AppLocalizationsEnPk extends AppLocalizationsEn {
 
   @override
   String get backupReminderSwitchSub => 'Har Itwar raat 8:00 baje';
+
+  @override
+  String get navUdhaar => 'Udhaar';
+
+  @override
+  String get showMe => 'Dikhao';
+
+  @override
+  String get showMeStop => 'Band karo';
+
+  @override
+  String get greetMorning => 'Subah bakhair';
+
+  @override
+  String get greetAfternoon => 'Assalam o alaikum';
+
+  @override
+  String get greetEvening => 'Shaam bakhair';
+
+  @override
+  String get unitHour => 'h';
+
+  @override
+  String get unitMin => 'min';
+
+  @override
+  String skyUntil(String prayer, String time) {
+    return '$prayer tak, $time';
+  }
+
+  @override
+  String get rulePrayer => 'Namaz parho, us ki mehrab sunehri ho jati hai.';
+
+  @override
+  String get ruleKhata => 'Kharch karo, wo tower oncha hota hai.';
+
+  @override
+  String get ruleUdhaar => 'Hisaab barabar karo, pani thehr jata hai.';
+
+  @override
+  String get ruleTasks => 'Kaam khatam karo, us ki patang urti hai.';
+
+  @override
+  String get ruleNews => 'Khabar parho, us ka parinda ur jata hai.';
+
+  @override
+  String get ruleClasses => 'Roshni agli class ki taraf chalti hai.';
+
+  @override
+  String get ruleGoals => 'Bachat karo, roshni upar charhti hai.';
+
+  @override
+  String get ruleRoza => 'Roza rakho, chand bharta hai.';
+
+  @override
+  String get starsHint => 'Har acha kaam jo khatam ho, sitara ban jata hai';
+
+  @override
+  String starsToday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Aaj $count sitare',
+      one: 'Aaj 1 sitara',
+      zero: 'Aaj abhi koi sitara nahi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String starsUnit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'sitare',
+      one: 'sitara',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get starsWeek => 'pichle 7 din mein';
+
+  @override
+  String get homeTasksLeft => 'Baqi kaam';
+
+  @override
+  String get homeSpentMonth => 'Is mahine kharch';
+
+  @override
+  String khataSpentIn(String month) {
+    return '$month mein kharch';
+  }
+
+  @override
+  String khataSpentMost(String month, String category) {
+    return '$month mein kharch, sab se zyada $category';
+  }
+
+  @override
+  String udhaarTopBoth(String amount) {
+    return 'wapas dena hai. Rs $amount milna hai';
+  }
+
+  @override
+  String get udhaarTopGive => 'wapas dena hai';
+
+  @override
+  String get udhaarTopGet => 'aap ko milna hai';
+
+  @override
+  String get udhaarTopCalm => 'Sab barabar hai. Pani thehra hua hai.';
+
+  @override
+  String udhaarGive(String amount) {
+    return 'Dena $amount';
+  }
+
+  @override
+  String udhaarGet(String amount) {
+    return 'Lena $amount';
+  }
+
+  @override
+  String get skySettled => 'Barabar';
+
+  @override
+  String get tasksUnit => 'baqi';
+
+  @override
+  String tasksKites(int done, int waiting) {
+    String _temp0 = intl.Intl.pluralLogic(
+      done,
+      locale: localeName,
+      other: '$done patangen ur rahi hain',
+      one: '1 patang ur rahi hai',
+      zero: 'Abhi koi patang nahi ur rahi',
+    );
+    return '$_temp0, $waiting intezar mein';
+  }
+
+  @override
+  String get tasksAllFlying => 'Sab patangen ur rahi hain';
+
+  @override
+  String get tasksNoneToday => 'Aaj koi kaam nahi';
+
+  @override
+  String get taskWaiting => 'Baqi';
+
+  @override
+  String get newsUnit => 'baqi';
+
+  @override
+  String get newsBirds => 'Har khabar ka ek parinda';
+
+  @override
+  String get newsAllFlown => 'Sab parh liya. Sab parinde ur gaye.';
+
+  @override
+  String get newsNew => 'Nayi';
+
+  @override
+  String get newsShare => 'Share';
+
+  @override
+  String get goalsTop => 'choti tak ka safar';
+
+  @override
+  String get goalsNone => 'Goal likho, ek pahar ban jata hai';
+
+  @override
+  String rozaOf(String total) {
+    return '/ $total';
+  }
+
+  @override
+  String rozaToGo(String count) {
+    return 'roze rakhe, $count baqi';
+  }
+
+  @override
+  String get rozaKeptAll => 'roze rakhe. Chand poora hai.';
+
+  @override
+  String classesUntil(String name, String time) {
+    return '$name tak, $time';
+  }
+
+  @override
+  String classesUnit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'classes',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get classesDoneToday => 'Aaj aur koi class nahi';
+
+  @override
+  String get classesFreeDay => 'Aaj koi class nahi';
+
+  @override
+  String get secLook => 'Apna look chuno';
+
+  @override
+  String get lookAuto => 'Auto';
+
+  @override
+  String get lookAutoHint => 'Aasman ke saath';
+
+  @override
+  String get lookMorning => 'Subah';
+
+  @override
+  String get lookMorningHint => 'Safed page';
+
+  @override
+  String get lookNight => 'Raat';
+
+  @override
+  String get lookNightHint => 'Gehra page';
+
+  @override
+  String get exMoney => 'Ghar,Khana,Safar';
+
+  @override
+  String get exPeople => 'Ali,Sara,Omar';
+
+  @override
+  String get exTasks => 'Kitab,Bank,Call';
+
+  @override
+  String get exNews => 'AI,Robots,Jobs';
+
+  @override
+  String get exGoals => 'Laptop,Safar,Kitaben';
+
+  @override
+  String get exClasses => 'Maths,Lab,Coding';
+
+  @override
+  String get homeRule =>
+      'Namaz ke baad mehrab par tap karo. Wo sunehri ho jati hai.';
+
+  @override
+  String get udhaarSettleShort => 'Barabar';
+
+  @override
+  String get khataMore => 'Sab categories';
+
+  @override
+  String get taskQuickHint => 'Likho: bank ko call';
+
+  @override
+  String get newsMarkRead => 'Parh lo';
+
+  @override
+  String get newsMarkUnread => 'Baqi rakho';
+
+  @override
+  String get rozaMarkToday => 'Aaj ka roza lagao';
+
+  @override
+  String get rozaTodayKept => 'Aaj ka roza rakha';
+
+  @override
+  String get rozaSehri => 'Sehri khatam';
+
+  @override
+  String get rozaIftar => 'Iftar';
+
+  @override
+  String get goalAddShort => 'Jama';
+
+  @override
+  String get trackerWeek => 'namazen pichle 7 din mein';
 }

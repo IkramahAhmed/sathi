@@ -12,3 +12,7 @@ final udhaarContactsProvider = StreamProvider<List<UdhaarContact>>(
 final udhaarBalancesProvider = StreamProvider<Map<int, double>>(
   (ref) => ref.watch(appDatabaseProvider).udhaarDao.watchBalances(),
 );
+
+final udhaarEntriesProvider = StreamProvider<List<UdhaarEntry>>(
+  (ref) => ref.watch(appDatabaseProvider).udhaarDao.watchAllEntries(),
+);

@@ -5,9 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
+import '../../../../core/widgets/sky_button.dart';
 import '../../../../app/providers.dart';
 import '../../../../app/router.dart';
-import '../../../../app/theme.dart';
+import '../../../../core/theme/app_tokens.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/pause_range.dart';
 import '../../domain/entities/prayer_stats.dart';
@@ -26,9 +27,19 @@ class TrackerScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final done = ref.watch(doneByDateProvider).value ?? const {};
+    final today = ref.watch(todayDateProvider);
+    final week = [
+      for (var i = 6; i >= 0; i--) done[dateKey(DateTime(today.year, today.month, today.day - i))]?.length ?? 0,
+    ];
     return LargeTitlePage(
       title: l10n.trackerTitle,
       showBack: true,
+      top: SkyTop(
+        figure: BigFigure.of('${week.fold(0, (a, b) => a + b)}', after: l10n.rozaOf('35')),
+        sentence: Text(l10n.trackerWeek),
+        scene: WavesScene(week),
+      ),
       children: const [
           _StreakCard(),
           SizedBox(height: 12),
@@ -56,48 +67,31 @@ class _StreakCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final streak = ref.watch(streakSummaryProvider);
-    return Card(
-      color: scheme.primary,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.local_fire_department,
-              size: 48,
-              color: streak.current > 0 ? AppTheme.gold : scheme.onPrimary.withValues(alpha: 0.4),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    streak.current > 0 ? l10n.streakCurrent(streak.current) : l10n.streakNone,
-                    key: const ValueKey('streak-current'),
-                    style: (streak.current > 0 ? text.headlineSmall : text.titleMedium)?.copyWith(
-                      color: scheme.onPrimary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  if (streak.best > 0)
-                    Text(
-                      l10n.streakBest(streak.best),
-                      key: const ValueKey('streak-best'),
-                      style: text.bodyMedium?.copyWith(
-                        color: scheme.onPrimary.withValues(alpha: 0.65),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
+    return Row(
+      children: [
+        Icon(
+          Icons.local_fire_department,
+          size: 40,
+          color: streak.current > 0 ? AppTokens.of(context).sun : AppTokens.of(context).tertiaryLabel,
         ),
-      ),
+        const SizedBox(width: Space.m),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                streak.current > 0 ? l10n.streakCurrent(streak.current) : l10n.streakNone,
+                key: const ValueKey('streak-current'),
+                style: streak.current > 0 ? text.headlineSmall : text.titleMedium,
+              ),
+              if (streak.best > 0)
+                Text(l10n.streakBest(streak.best), key: const ValueKey('streak-best'), style: text.bodySmall),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -121,13 +115,13 @@ class _WeekStrip extends ConsumerWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             for (var i = 6; i >= 0; i--)
-              Builder(builder: (context) {
+              Expanded(child: Builder(builder: (context) {
                 final day = DateTime(today.year, today.month, today.day - i);
                 final status = dayStatus(date: day, today: today, doneByDate: done, pauses: pauses);
                 final isSelected = day == selected;
                 final (icon, color) = switch (status) {
-                  DayStatus.complete => (Icons.check_circle, scheme.primary),
-                  DayStatus.partial => (Icons.timelapse, scheme.tertiary),
+                  DayStatus.complete => (Icons.check_circle, AppTokens.of(context).sun),
+                  DayStatus.partial => (Icons.timelapse, scheme.onSurfaceVariant),
                   DayStatus.none => (Icons.radio_button_unchecked, scheme.outline),
                   DayStatus.paused => (Icons.pause_circle_outline, scheme.secondary),
                   DayStatus.future => (Icons.circle_outlined, scheme.outlineVariant),
@@ -137,7 +131,6 @@ class _WeekStrip extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(16),
                   onTap: () => ref.read(selectedDayProvider.notifier).select(day == today ? null : day),
                   child: Container(
-                    width: 44,
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(16),
@@ -156,7 +149,7 @@ class _WeekStrip extends ConsumerWidget {
                     ),
                   ),
                 );
-              }),
+              })),
           ],
         ),
       ),
@@ -340,7 +333,7 @@ class _PauseCard extends ConsumerWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  FilledButton.tonal(
+                  FilledButton(style: quietButton(context), 
                     key: const ValueKey('pause-start'),
                     onPressed: () async {
                       await ref.read(appDatabaseProvider).pauseRangesDao.startPause(dateKey(today));
@@ -496,16 +489,16 @@ class _MonthCalendarCardState extends ConsumerState<_MonthCalendarCard> {
     final leading = DateTime(month.year, month.month, 1).weekday - 1;
 
     Color colorFor(DayStatus s) => switch (s) {
-          DayStatus.complete => scheme.primary,
-          DayStatus.partial => scheme.tertiary,
-          DayStatus.none => scheme.errorContainer,
+          DayStatus.complete => AppTokens.of(context).sun,
+          DayStatus.partial => scheme.tertiaryContainer,
+          DayStatus.none => AppTokens.of(context).fill,
           DayStatus.paused => scheme.secondaryContainer,
           DayStatus.future => Colors.transparent,
         };
     Color textFor(DayStatus s) => switch (s) {
-          DayStatus.complete => scheme.onPrimary,
-          DayStatus.partial => scheme.onTertiary,
-          DayStatus.none => scheme.onErrorContainer,
+          DayStatus.complete => AppTokens.of(context).onSun,
+          DayStatus.partial => scheme.onTertiaryContainer,
+          DayStatus.none => scheme.onSurfaceVariant,
           DayStatus.paused => scheme.onSecondaryContainer,
           DayStatus.future => scheme.outline,
         };

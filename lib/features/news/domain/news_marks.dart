@@ -60,6 +60,9 @@ class NewsMarks {
     );
   }
 
+  NewsMarks withUnread(NewsItem item) =>
+      NewsMarks(read: {...read}..remove(item.url), starred: starred, pinned: pinned);
+
   NewsMarks toggleStar(NewsItem item) => NewsMarks(read: read, starred: _toggle(starred, item), pinned: pinned);
 
   NewsMarks togglePin(NewsItem item) => NewsMarks(read: read, starred: starred, pinned: _toggle(pinned, item));

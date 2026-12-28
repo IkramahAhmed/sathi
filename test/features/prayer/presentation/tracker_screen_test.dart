@@ -250,6 +250,8 @@ void main() {
       final h = await pump(tester);
       await tester.tap(find.byKey(const ValueKey('pause-start')));
       await Harness.settle(tester);
+      await tester.ensureVisible(find.byKey(const ValueKey('pause-end')));
+      await tester.pump();
       await tester.tap(find.byKey(const ValueKey('pause-end')));
       await Harness.settle(tester);
       expect(find.byKey(const ValueKey('pause-since')), findsNothing);
@@ -261,6 +263,8 @@ void main() {
       final id = await h.db.pauseRangesDao.addRange('2026-10-05', '2026-10-09');
       await Harness.settle(tester);
       expect(find.byKey(ValueKey('pause-range-$id')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(ValueKey('pause-range-$id')));
+      await tester.pump();
       await tester.tap(find.descendant(of: find.byKey(ValueKey('pause-range-$id')), matching: find.byIcon(Icons.delete_outline)));
       await Harness.settle(tester);
       expect(find.byKey(ValueKey('pause-range-$id')), findsNothing);

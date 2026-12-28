@@ -13,7 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -36,7 +36,9 @@ import 'budget_screen.dart';
 import 'recurring_screen.dart';
 import '../../../../core/widgets/blurred_bar.dart';
 import '../../../../core/widgets/card_slice.dart';
+import '../../../../core/sky/examples.dart';
 import '../../../../core/widgets/large_title_page.dart';
+import '../../../dashboard/presentation/screens/dashboard_screen.dart' show QuickAddCard;
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/text_format.dart';
 
@@ -208,7 +210,7 @@ class _KhataScreenState extends ConsumerState<KhataScreen> {
     final text = Theme.of(context).textTheme;
 
     final segmented = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
       child: SizedBox(
         width: double.infinity,
         child: CupertinoSlidingSegmentedControl<_KhataTab>(
@@ -260,7 +262,7 @@ class _KhataScreenState extends ConsumerState<KhataScreen> {
         alignment: AlignmentDirectional.centerStart,
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
           child: Row(
             children: [
               for (final f in _TxFilter.values)
@@ -279,11 +281,12 @@ class _KhataScreenState extends ConsumerState<KhataScreen> {
 
       // Search bar
       Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
         child: CupertinoSearchTextField(
           controller: _khataSearchCtrl,
           placeholder: l10n.khataSearchEntries,
           backgroundColor: AppTokens.of(context).fill,
+          style: Theme.of(context).textTheme.bodyLarge,
           onChanged: (v) => setState(() => _khataQuery = v.trim()),
           onSuffixTap: () {
             _khataSearchCtrl.clear();
@@ -350,8 +353,14 @@ class _KhataScreenState extends ConsumerState<KhataScreen> {
         ),
     ];
 
+    final spent = [
+      for (final e in spendingAsync.value ?? const <Expense>[])
+        if (e.type != 'income') e,
+    ];
+
     return LargeTitleScaffold(
       title: l10n.khataTitle,
+      top: _khataSky(l10n, ref.watch(categoryCatalogProvider), spent, DateFormat.MMMM(dateLocaleOf(context)).format(month)),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -379,12 +388,21 @@ class _KhataScreenState extends ConsumerState<KhataScreen> {
               rootNavigator: true,
             ).push(MaterialPageRoute(builder: (_) => const BudgetScreen())),
           ),
+          IosBarButton(
+            icon: CupertinoIcons.add,
+            tooltip: l10n.khataAddExpense,
+            onPressed: () => _showAddMenu(context),
+          ),
         ],
       ),
       headerSlivers: [
         SliverToBoxAdapter(
           child: Column(
             children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(Space.xl, Space.xs, Space.xl, Space.m),
+                child: QuickAddCard(takesFocus: false),
+              ),
               segmented,
               // The month navigator is shared; the filters below it are Khata-only.
               if (_tab == _KhataTab.khata) ...headerChildren else headerChildren.first,
@@ -414,14 +432,6 @@ class _KhataScreenState extends ConsumerState<KhataScreen> {
                 );
               },
             ),
-      floatingActionButton: _tab == _KhataTab.bank
-          ? null
-          : AboveTabBar(
-              child: FloatingActionButton(
-                onPressed: () => _showAddMenu(context),
-                child: const Icon(CupertinoIcons.add),
-              ),
-            ),
     );
   }
 
@@ -435,7 +445,7 @@ class _KhataScreenState extends ConsumerState<KhataScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.arrow_upward, color: Colors.red),
+              leading: Icon(CupertinoIcons.arrow_up, color: AppTokens.of(context).negative),
               title: Text(l10n.khataAddExpense),
               onTap: () {
                 Navigator.pop(sheet);
@@ -445,7 +455,7 @@ class _KhataScreenState extends ConsumerState<KhataScreen> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.arrow_downward, color: Colors.green),
+              leading: Icon(CupertinoIcons.arrow_down, color: AppTokens.of(context).positive),
               title: Text(l10n.khataAddIncome),
               onTap: () {
                 Navigator.pop(sheet);
@@ -485,6 +495,21 @@ String _cleanNote(String note) {
   return note.replaceFirst(RegExp(r'^\[[^\]]+\]\s*'), '').trim();
 }
 
+/// The four biggest categories as towers.
+SkyTop _khataSky(AppLocalizations l10n, CategoryCatalog catalog, List<Expense> spent, String month) {
+  final totals = _categoryTotals(spent, catalog);
+  final top = (totals.keys.toList()..sort((a, b) => totals[b]!.compareTo(totals[a]!))).take(4).toList();
+  final total = spent.fold(0.0, (s, e) => s + e.amount);
+  return SkyTop(
+    figure: BigFigure.of(NumberFormat('#,##0', 'en').format(total), before: 'Rs'),
+    sentence: Text(top.isEmpty ? l10n.khataSpentIn(month) : l10n.khataSpentMost(month, top.first.label(l10n))),
+    scene: TowersScene([for (final c in top) totals[c]!]),
+    labels: [for (final c in top) SkyLabel(c.label(l10n), shortNumber(totals[c]!))],
+    rule: l10n.ruleKhata,
+    example: SkyExamples.khata(l10n),
+  );
+}
+
 Map<Category, double> _categoryTotals(
   List<Expense> expenses,
   CategoryCatalog catalog,
@@ -522,7 +547,7 @@ class _SummaryCard extends StatelessWidget {
     final netColor = isPositive ? AppTokens.of(context).positive : scheme.error;
 
     return Card(
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+      margin: const EdgeInsets.fromLTRB(20, 4, 20, 10),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
         child: Column(
@@ -535,6 +560,7 @@ class _SummaryCard extends StatelessWidget {
               children: [
                 Text(
                   keepLtr('${isPositive ? '+' : ''}Rs ${fmt.format(net)}'),
+                  textDirection: TextDirection.ltr,
                   style: text.headlineSmall?.copyWith(
                     color: netColor,
                     fontWeight: FontWeight.w700,
@@ -648,7 +674,7 @@ class _CategoryChartCard extends StatelessWidget {
     final maxAmount = sorted.map((c) => totals[c]!).reduce(max);
 
     return Card(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      margin: const EdgeInsets.fromLTRB(20, 0, 20, 10),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
         child: Column(
@@ -692,18 +718,13 @@ class _ChartRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    // Dark category colours vanish on a dark card, so they are lightened there.
-    final color = Theme.of(context).brightness == Brightness.dark
-        ? Color.lerp(cat.color, Colors.white, 0.4)!
-        : cat.color;
+    final color = AppTokens.of(context).accent;
     final formatted = NumberFormat('#,##0', 'en').format(amount);
 
     return Row(
       children: [
-        cat.iconWidget(size: 14, color: color),
-        const SizedBox(width: 6),
         SizedBox(
-          width: 62,
+          width: 78,
           child: Text(
             cat.label(l10n),
             style: text.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
@@ -716,7 +737,7 @@ class _ChartRow extends StatelessWidget {
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: amount / maxAmount,
-              minHeight: 10,
+              minHeight: 6,
               backgroundColor: scheme.surfaceContainerHighest,
               valueColor: AlwaysStoppedAnimation(color),
             ),
@@ -760,7 +781,7 @@ class _BudgetCard extends StatelessWidget {
     if (catsWithBudget.isEmpty) return const SizedBox.shrink();
 
     return Card(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      margin: const EdgeInsets.fromLTRB(20, 0, 20, 10),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
         child: Column(
@@ -806,7 +827,7 @@ class _BudgetRow extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final fraction = (spent / limit).clamp(0.0, 1.0);
     final isOver = spent > limit;
-    final color = isOver ? scheme.error : cat.color;
+    final color = isOver ? scheme.error : AppTokens.of(context).accent;
     final spentFmt = NumberFormat('#,##0', 'en').format(spent);
     final limitFmt = NumberFormat('#,##0', 'en').format(limit);
 
@@ -815,8 +836,6 @@ class _BudgetRow extends StatelessWidget {
       children: [
         Row(
           children: [
-            cat.iconWidget(size: 14, color: color),
-            const SizedBox(width: 6),
             Text(cat.label(l10n), style: text.labelMedium),
             const Spacer(),
             Text(
@@ -845,7 +864,7 @@ class _BudgetRow extends StatelessWidget {
           borderRadius: BorderRadius.circular(4),
           child: LinearProgressIndicator(
             value: fraction,
-            minHeight: 8,
+            minHeight: 6,
             backgroundColor: scheme.surfaceContainerHighest,
             valueColor: AlwaysStoppedAnimation(color),
           ),
@@ -949,8 +968,6 @@ class _ExpenseList extends StatelessWidget {
               CardSlice(
                 key: ValueKey(dayExpenses[n].id),
                 index: n,
-                count: dayExpenses.length,
-                dividerIndent: 72,
                 child: _ExpenseTile(
                   expense: dayExpenses[n],
                   catalog: catalog,
@@ -994,9 +1011,9 @@ class _DayHeader extends StatelessWidget {
         .fold(0.0, (s, e) => s + e.amount);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        Space.xxl,
+        Space.xl,
         Space.l,
-        Space.xxl,
+        Space.xl,
         Space.s,
       ),
       child: Row(
@@ -1049,11 +1066,6 @@ class _ExpenseTile extends StatelessWidget {
     final fmt = NumberFormat('#,##0', 'en');
     final formatted = fmt.format(expense.amount);
     final label = isIncome ? src!.label(l10n) : cat!.label(l10n);
-    final baseColor = isIncome ? AppTokens.of(context).positive : cat!.color;
-    // Dark category colours vanish on a dark card, so they are lightened there.
-    final catColor = Theme.of(context).brightness == Brightness.dark
-        ? Color.lerp(baseColor, Colors.white, 0.4)!
-        : baseColor;
 
     return Dismissible(
       key: ValueKey(expense.id),
@@ -1091,23 +1103,9 @@ class _ExpenseTile extends StatelessWidget {
         onTap: () => onEdit(expense),
         onLongPress: () => _showLongPressMenu(context),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          padding: const EdgeInsets.symmetric(vertical: 12),
           child: Row(
             children: [
-              // Rounded-square category avatar with category color
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: catColor.withAlpha(28),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                alignment: Alignment.center,
-                child: isIncome
-                    ? Icon(src!.icon, size: 22, color: catColor)
-                    : cat!.iconWidget(size: 22, color: catColor),
-              ),
-              const SizedBox(width: 12),
               // Category label + subtitle row
               Expanded(
                 child: Column(
@@ -1119,8 +1117,7 @@ class _ExpenseTile extends StatelessWidget {
                         Expanded(
                           child: Text(
                             label,
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(fontWeight: FontWeight.w600),
+                            style: Theme.of(context).textTheme.titleMedium,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -1174,8 +1171,8 @@ class _ExpenseTile extends StatelessWidget {
                 children: [
                   Text(
                     keepLtr(isIncome ? '+Rs $formatted' : 'Rs $formatted'),
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
+                    textDirection: TextDirection.ltr,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       color: isIncome ? AppTokens.of(context).positive : null,
                     ),
                   ),
@@ -1360,11 +1357,12 @@ class _BankFeedState extends ConsumerState<_BankFeed> {
                   BankSummaryCard(month: widget.month, thisMonth: all, bank: _selectedBank),
                   // ── Search bar ────────────────────────────────────────
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
                     child: CupertinoSearchTextField(
                       controller: _bankSearchCtrl,
                       placeholder: AppLocalizations.of(context).bankSearch,
                       backgroundColor: AppTokens.of(context).fill,
+                      style: Theme.of(context).textTheme.bodyLarge,
                       onChanged: (v) => setState(() => _bankQuery = v.trim()),
                       onSuffixTap: () {
                         _bankSearchCtrl.clear();
@@ -1374,7 +1372,7 @@ class _BankFeedState extends ConsumerState<_BankFeed> {
                   ),
                   // ── Filter row 1: Direction ──────────────────────────
                   Padding(
-                    padding: EdgeInsets.fromLTRB(16, 4, 16, 0),
+                    padding: EdgeInsets.fromLTRB(20, 4, 20, 0),
                     child: SizedBox(
                       width: double.infinity,
                       child: CupertinoSlidingSegmentedControl<_BankDirection>(
@@ -1494,8 +1492,6 @@ class _BankFeedState extends ConsumerState<_BankFeed> {
                     return CardSlice(
                       key: ValueKey(e.id),
                       index: i,
-                      count: filtered.length,
-                      dividerIndent: 72,
                       child: Dismissible(
                         key: ValueKey(e.id),
                         direction: DismissDirection.endToStart,
@@ -1552,16 +1548,9 @@ class _BankFeedState extends ConsumerState<_BankFeed> {
                           onLongPress: () => Share.share(
                             '📅 ${e.date}\n$bank\n${sign}Rs ${fmt.format(e.amount)}\n${e.note}',
                           ),
-                          leading: CircleAvatar(
-                            backgroundColor: color.withAlpha(28),
-                            child: Icon(
-                              Icons.account_balance_outlined,
-                              size: 20,
-                              color: color,
-                            ),
-                          ),
                           title: Text(
                             keepLtr('$sign Rs ${fmt.format(e.amount)}'),
+                            textDirection: TextDirection.ltr,
                             style: text.bodyLarge?.copyWith(
                               fontWeight: FontWeight.w700,
                               color: color,

@@ -3,19 +3,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import 'package:go_router/go_router.dart';
-
-import '../../../../app/router.dart';
+import '../../../../core/sky/examples.dart';
+import '../../../stars/stars.dart';
 import '../../domain/entities/prayer_name.dart';
 import '../../domain/entities/jamaat.dart';
 import '../../domain/entities/prayer_settings.dart';
 import '../../domain/entities/prayer_times_day.dart';
-import '../../domain/entities/streaks.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../l10n_helpers.dart';
 import '../providers/prayer_providers.dart';
 import '../providers/settings_controller.dart';
-import '../providers/tracker_providers.dart';
+import '../prayer_sky.dart';
 import '../widgets/next_prayer_countdown.dart';
 import '../widgets/prayer_row.dart';
 import '../widgets/ramadan_banner.dart';
@@ -62,10 +60,28 @@ class HomeScreen extends ConsumerWidget {
           _row(context, ref, prayer, prayerTime, today, next, prayed, now, inRamadan, isFriday, settings, l10n, locale),
     ];
 
+    final sky = prayerSky(context, ref);
+
     return LargeTitlePage(
       title: settings.cityName,
       titleKey: const ValueKey('city-title'),
-      middle: l10n.prayerTimesTitle,
+      top: SkyTop(
+        figure: next == null ? BigFigure.of(l10n.prayerTimesTitle) : const NextPrayerClock(),
+        sentence: Text(
+          next == null
+              ? ''
+              : l10n.skyUntil(
+                  prayerLabel(l10n, next.prayer, jumma: next.isJumma),
+                  formatClock(next.at, settings.timezoneId, locale),
+                ),
+          key: const ValueKey('next-prayer-text'),
+        ),
+        scene: sky.scene,
+        labels: sky.labels,
+        stars: ref.watch(todayStarsProvider),
+        rule: l10n.rulePrayer,
+        example: SkyExamples.prayer(l10n),
+      ),
       trailing: IosBarButton(
         icon: CupertinoIcons.location,
         tooltip: l10n.locationRefresh,
@@ -82,53 +98,33 @@ class HomeScreen extends ConsumerWidget {
           ),
           const SizedBox(height: Space.xs),
         ],
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(Space.l),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.hijriDate(hijri.hDay, hijri.longMonthName, hijri.hYear),
-                  key: const ValueKey('hijri-date'),
-                  style: text.titleLarge,
-                ),
-                const SizedBox(height: Space.xs),
-                Text(
-                  DateFormat.yMMMMEEEEd(dateLocale(locale)).format(today.date),
-                  key: const ValueKey('gregorian-date'),
-                  style: text.bodyMedium?.copyWith(color: AppTokens.of(context).secondaryLabel),
-                ),
-                if (sunrise != null) ...[
-                  const SizedBox(height: Space.s),
-                  Row(
-                    children: [
-                      Icon(CupertinoIcons.sunrise, size: 16, color: AppTokens.of(context).secondaryLabel),
-                      const SizedBox(width: Space.s),
-                      Text(
-                        l10n.sunriseAt(formatClock(sunrise, settings.timezoneId, locale)),
-                        key: const ValueKey('sunrise-text'),
-                        style: text.bodyMedium,
-                      ),
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: Space.m),
-        const NextPrayerCountdown(),
-        const SizedBox(height: Space.m),
         GroupedSection(children: rows),
-        const MissedDaysCard(),
+        const SizedBox(height: Space.l),
+        Text(
+          l10n.hijriDate(hijri.hDay, hijri.longMonthName, hijri.hYear),
+          key: const ValueKey('hijri-date'),
+          style: text.titleLarge,
+        ),
+        const SizedBox(height: Space.xs),
+        Text(
+          DateFormat.yMMMMEEEEd(dateLocale(locale)).format(today.date),
+          key: const ValueKey('gregorian-date'),
+          style: text.bodyMedium?.copyWith(color: AppTokens.of(context).secondaryLabel),
+        ),
+        if (sunrise != null) ...[
+          const SizedBox(height: Space.xs),
+          Text(
+            l10n.sunriseAt(formatClock(sunrise, settings.timezoneId, locale)),
+            key: const ValueKey('sunrise-text'),
+            style: text.bodyMedium?.copyWith(color: AppTokens.of(context).secondaryLabel),
+          ),
+        ],
         const SizedBox(height: Space.m),
+        const MissedDaysCard(),
         GroupedSection(
           children: [
             GroupedRow(
               key: const ValueKey('tasbeeh-row'),
-              icon: Icons.fingerprint,
-              tint: AppTokens.of(context).prayerTint,
               label: l10n.tasbeehTitle,
               onTap: () => TasbeehCounter.show(context),
             ),
@@ -174,13 +170,7 @@ class HomeScreen extends ConsumerWidget {
       jamaatText: _jamaatText(l10n, settings, today, prayer, locale),
       onToggleAzan: (enabled) =>
           ref.read(settingsControllerProvider.notifier).setAzanEnabled(prayer, enabled: enabled),
-      onTogglePrayed: (done) async {
-        final router = GoRouter.maybeOf(context);
-        final result = await ref.read(prayerActionsProvider).setDone(today.date, prayer, done: done);
-        if (result == TickResult.needsProof) {
-          router?.push('${Routes.verify}?prayer=${prayer.name}&date=${dateKey(today.date)}');
-        }
-      },
+      onTogglePrayed: (done) => togglePrayer(context, ref, prayer, done: done),
     );
   }
 
