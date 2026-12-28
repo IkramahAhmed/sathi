@@ -12,6 +12,7 @@ import '../core/storage/app_database.dart';
 import '../core/sync/cloud_api.dart';
 import '../core/sync/sync_config.dart';
 import '../core/utils/clock.dart';
+import '../features/classes/data/class_reminders.dart';
 import '../features/prayer/data/datasources/adhan_calculator.dart';
 import '../features/prayer/data/datasources/settings_local_data_source.dart';
 import '../features/prayer/data/repositories/prayer_repository_impl.dart';
@@ -142,6 +143,8 @@ ScheduleUpcomingAzans scheduleUpcomingAzans(Ref ref) => ScheduleUpcomingAzans(
       reminderState: ref.watch(reminderStateProvider),
       maxPending: maxPendingNotificationsForPlatform,
       nativeSync: ref.watch(syncNativeStateProvider),
+      dailyReminder: (settings, day, next) =>
+          classReminderFor(ref.read(sharedPreferencesProvider), settings, day, next),
     );
 
 @Riverpod(keepAlive: true)

@@ -6,8 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/large_title_page.dart';
+import '../../../core/widgets/morning_reminder_sheet.dart';
 import '../../../l10n/app_localizations.dart';
-import '../domain/all_terms.dart';
 import '../domain/learning.dart';
 import '../domain/term.dart';
 import 'terms_providers.dart';
@@ -15,7 +15,10 @@ import 'terms_providers.dart';
 /// One new AI term a day, a quiz about it, and old terms again before they are forgotten.
 /// The terms are English; the screen around them is translated.
 class TermsScreen extends ConsumerStatefulWidget {
-  const TermsScreen({super.key});
+  const TermsScreen({this.track = TermTrack.ai, super.key});
+
+  /// The subject to open with.
+  final TermTrack track;
 
   @override
   ConsumerState<TermsScreen> createState() => _TermsScreenState();
@@ -24,35 +27,52 @@ class TermsScreen extends ConsumerStatefulWidget {
 class _TermsScreenState extends ConsumerState<TermsScreen> {
   /// The question on screen. Kept after the right answer until Continue is tapped.
   Step? _quiz;
+  late TermTrack _track = widget.track;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
-    final learning = ref.watch(learningProvider);
+    final learning = ref.watch(learningProvider(_track));
+    final terms = _track.terms;
     final now = ref.watch(clockProvider)();
-    final step = _quiz ?? learning.next(allTerms, now);
+    final step = _quiz ?? learning.next(terms, now);
     final learned = [
-      for (final term in allTerms)
+      for (final term in terms)
         if (learning.progress.containsKey(term.name)) term,
     ];
 
     return LargeTitlePage(
       title: l10n.termsTitle,
       showBack: true,
+      trailing: MorningReminderBell(
+        reminder: _track.reminder,
+        hint: l10n.termsReminderHint,
+        text: _track.reminderText(learning),
+      ),
       children: [
+        SegmentedButton<TermTrack>(
+          segments: [for (final track in TermTrack.values) ButtonSegment(value: track, label: Text(track.label))],
+          selected: {_track},
+          showSelectedIcon: false,
+          onSelectionChanged: (chosen) => setState(() {
+            _track = chosen.first;
+            _quiz = null;
+          }),
+        ),
+        const SizedBox(height: Space.l),
         Text(
-          l10n.termsProgress('${learned.length}', '${allTerms.length}', '${learning.points}'),
+          l10n.termsProgress('${learned.length}', '${terms.length}', '${learning.points}'),
           style: text.labelMedium,
         ),
         const SizedBox(height: Space.s),
         ClipRRect(
           borderRadius: BorderRadius.circular(3),
-          child: LinearProgressIndicator(value: learned.length / allTerms.length, minHeight: 6),
+          child: LinearProgressIndicator(value: learned.length / terms.length, minHeight: 6),
         ),
         const SizedBox(height: Space.l),
         if (step == null)
-          _Done(finished: learned.length == allTerms.length)
+          _Done(finished: learned.length == terms.length)
         else if (step.isNew && _quiz == null)
           _Lesson(step.term, onQuiz: () => setState(() => _quiz = step))
         else
@@ -63,7 +83,7 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
             onRight: (firstTry) {
               // Hold the question, because saving the answer moves on to the next one.
               setState(() => _quiz = step);
-              ref.read(learningProvider.notifier).answered(step.term, firstTry: firstTry);
+              ref.read(learningProvider(_track).notifier).answered(step.term, firstTry: firstTry);
             },
             onContinue: () => setState(() => _quiz = null),
           ),
@@ -93,6 +113,11 @@ String _groupName(TermGroup group, AppLocalizations l10n) => switch (group) {
   TermGroup.knowledge => l10n.termsKnowledge,
   TermGroup.agents => l10n.termsAgents,
   TermGroup.production => l10n.termsProduction,
+  TermGroup.devBasics => l10n.termsBasics,
+  TermGroup.devDelivery => l10n.termsDelivery,
+  TermGroup.devContainers => l10n.termsContainers,
+  TermGroup.devCloud => l10n.termsCloud,
+  TermGroup.devReliability => l10n.termsReliability,
 };
 
 /// The meaning and the example, always left to right because they are English.

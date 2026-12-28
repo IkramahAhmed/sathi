@@ -2,9 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import '../sync/sync_config.dart';
-
-/// Nothing could be downloaded and there is no saved copy.
+/// Nothing could be downloaded.
 class DownloadException implements Exception {
   const DownloadException();
 }
@@ -13,10 +11,10 @@ class DownloadException implements Exception {
 /// Nothing about the user is sent.
 class SavedDownload<T> {
   SavedDownload(
-    this._client,
-    this._store, {
+    this._client, {
+    required this.read,
+    required this.write,
     required this.path,
-    required this.cacheKey,
     required this.fromJson,
     required this.isEmpty,
     this.query,
@@ -24,12 +22,14 @@ class SavedDownload<T> {
   });
 
   final http.Client _client;
-  final KeyValueStore _store;
+
+  /// Where the last good reply is kept.
+  final String? Function() read;
+  final Future<void> Function(String body) write;
 
   /// Added to the server address, for example `/v1/news`.
   final String path;
   final Map<String, String>? query;
-  final String cacheKey;
   final T Function(Map<String, dynamic>) fromJson;
 
   /// An empty saved copy is not worth showing.
@@ -39,21 +39,30 @@ class SavedDownload<T> {
   /// The server's reply, or the saved one when it cannot be reached.
   Future<({T value, bool savedCopy})> load(Uri server) async {
     try {
+      return (value: await fetch(server), savedCopy: false);
+    } on DownloadException {
+      final copy = saved();
+      if (copy == null) rethrow;
+      return (value: copy, savedCopy: true);
+    }
+  }
+
+  /// The server's reply. Throws [DownloadException] when it cannot be reached.
+  Future<T> fetch(Uri server) async {
+    try {
       final base = server.path.replaceAll(RegExp(r'/+$'), '');
       final response = await _client
           .get(server.replace(path: '$base$path', queryParameters: query), headers: {'accept': 'application/json'}).timeout(timeout);
       if (response.statusCode == 200) {
         final body = utf8.decode(response.bodyBytes);
         final value = _parse(body);
-        await _store.setString(cacheKey, body);
-        return (value: value, savedCopy: false);
+        // An empty reply must not replace a good copy.
+        if (!isEmpty(value)) await write(body);
+        return value;
       }
     } on Exception {
-      // Offline, too slow or an unreadable reply: fall back to the saved copy.
+      // Offline, too slow or an unreadable reply.
     }
-
-    final saved = _saved();
-    if (saved != null) return (value: saved, savedCopy: true);
     throw const DownloadException();
   }
 
@@ -65,8 +74,9 @@ class SavedDownload<T> {
     }
   }
 
-  T? _saved() {
-    final body = _store.getString(cacheKey);
+  /// The last good reply, or null when there is none worth showing.
+  T? saved() {
+    final body = read();
     if (body == null) return null;
     try {
       final value = _parse(body);

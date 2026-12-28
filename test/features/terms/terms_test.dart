@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart' hide Step;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:saathi/core/notifications/morning_reminder.dart';
+import 'package:saathi/core/widgets/morning_reminder_sheet.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:saathi/app/providers.dart';
 import 'package:saathi/features/terms/domain/all_terms.dart';
+import 'package:saathi/features/terms/domain/devops_terms.dart';
 import 'package:saathi/features/terms/domain/learning.dart';
 import 'package:saathi/features/terms/presentation/terms_providers.dart';
 import 'package:saathi/features/terms/presentation/terms_screen.dart';
@@ -10,17 +14,26 @@ import '../../support/harness.dart';
 
 DateTime _day(int n) => DateTime(2026, 12, 26 + n, 9);
 
+/// Titles handed to the notification scheduler.
+final sent = <String?>[];
+
 void main() {
   setUpAll(Harness.setUpAll);
 
-  test('every term has a unique name, full text and three different options', () {
-    expect({for (final t in allTerms) t.name}, hasLength(allTerms.length));
-    for (final t in allTerms) {
-      expect({t.right, t.wrong.$1, t.wrong.$2}, hasLength(3), reason: t.name);
-      expect([t.meaning, t.example, t.right, t.wrong.$1, t.wrong.$2].every((s) => s.trim().isNotEmpty), isTrue);
-    }
-    expect(allTerms.map((t) => t.group.index), orderedEquals(allTerms.map((t) => t.group.index).toList()..sort()));
-  });
+  for (final track in TermTrack.values) {
+    test('every ${track.label} term has a unique name, full text and three different options', () {
+      final terms = track.terms;
+      expect({for (final t in terms) t.name}, hasLength(terms.length));
+      for (final t in terms) {
+        expect({t.right, t.wrong.$1, t.wrong.$2}, hasLength(3), reason: t.name);
+        expect([t.meaning, t.example, t.right, t.wrong.$1, t.wrong.$2].every((s) => s.trim().isNotEmpty), isTrue);
+      }
+      expect(terms.map((t) => t.group.index), orderedEquals(terms.map((t) => t.group.index).toList()..sort()));
+      // Otherwise the longest option gives the answer away.
+      final longest = terms.where((t) => t.right.length > t.wrong.$1.length && t.right.length > t.wrong.$2.length);
+      expect(longest.length, lessThan(terms.length / 3));
+    });
+  }
 
   test('the right option is not always in the same place', () {
     final places = {for (final t in allTerms) optionsFor(t, _day(0)).indexOf(t.right)};
@@ -84,7 +97,11 @@ void main() {
   group('TermsScreen', () {
     /// Opens the screen with this text already saved, and returns the saved text on demand.
     Future<String? Function()> pump(WidgetTester tester, {int day = 0, String? saved}) async {
-      final harness = await Harness.pump(tester, home: const TermsScreen(), now: _day(day));
+      final harness = await Harness.pump(tester, home: const TermsScreen(), now: _day(day), overrides: [
+        applyMorningReminderProvider.overrideWithValue((_, reminder, text, {onlyIfChanged = false}) async {
+          sent.add(text?.title);
+        }),
+      ]);
       final prefs = harness.container.read(sharedPreferencesProvider);
       if (saved != null) {
         await prefs.setString('ai_terms', saved);
@@ -93,6 +110,47 @@ void main() {
       await Harness.settle(tester);
       return () => prefs.getString('ai_terms');
     }
+
+    testWidgets('after a right answer the morning notification moves to the next term', (tester) async {
+      sent.clear();
+      await pump(tester);
+      await tester.tap(find.text('Take the quiz'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(allTerms.first.right));
+      await tester.pumpAndSettle();
+      expect(sent, ['AI term: ${allTerms[1].name}']);
+    });
+
+    testWidgets('DevOps has its own progress and notification, and leaves AI alone', (tester) async {
+      sent.clear();
+      await pump(tester, saved: '{"points":10,"progress":{"Model":[0,1,1]}}');
+      await tester.tap(find.text('DevOps'));
+      await tester.pumpAndSettle();
+      expect(find.text('0 of ${devopsTerms.length} learned · 0 points'), findsOneWidget);
+      await tester.tap(find.text('Take the quiz'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(devopsTerms.first.right));
+      await tester.pumpAndSettle();
+      expect(sent, ['DevOps term: ${devopsTerms[1].name}']);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('devops_terms'), contains('"DevOps"'));
+      expect(prefs.getString('ai_terms'), '{"points":10,"progress":{"Model":[0,1,1]}}');
+      await tester.tap(find.text('AI'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('1 of ${allTerms.length} learned · 10 points'), findsOneWidget);
+    });
+
+    testWidgets('the bell turns the term notification off', (tester) async {
+      sent.clear();
+      await pump(tester);
+      await tester.tap(find.byTooltip('Morning notification'));
+      await tester.pumpAndSettle();
+      expect(find.text('8:00 AM'), findsOneWidget);
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(sent, ['AI term: ${allTerms.first.name}']);
+      expect(MorningReminder.term.load(await SharedPreferences.getInstance()).enabled, isFalse);
+    });
 
     testWidgets('does not go on until the answer is right', (tester) async {
       final term = allTerms.first;
@@ -143,5 +201,14 @@ void main() {
       await pump(tester, saved: '{"points":"x"}');
       expect(find.text('Take the quiz'), findsOneWidget);
     });
+  });
+
+  test('the next term is the first one not learned, and none at the end', () {
+    var learning = const Learning();
+    expect(learning.upcoming(allTerms), allTerms.first);
+    for (final term in allTerms) {
+      learning = learning.answered(term, DateTime(2026, 12, 28), firstTry: true);
+    }
+    expect(learning.upcoming(allTerms), isNull);
   });
 }

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:saathi/features/models/presentation/models_screen.dart';
+import 'package:saathi/features/news/data/offline_news.dart';
 import 'package:saathi/features/news/presentation/news_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

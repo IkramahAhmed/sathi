@@ -186,9 +186,13 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     if (picked != null) setState(() => _date = picked);
   }
 
+  /// Small enough to save space, large enough to read a receipt.
+  Future<XFile?> _pick(ImagePicker picker, ImageSource source) =>
+      picker.pickImage(source: source, maxWidth: 1600, maxHeight: 1600, imageQuality: 70);
+
   Future<void> _pickPhoto() async {
     final picker = ImagePicker();
-    final img = await picker.pickImage(source: ImageSource.camera, imageQuality: 70);
+    final img = await _pick(picker, ImageSource.camera);
     if (img != null) {
       final kept = await ReceiptStore.persist(img.path);
       if (mounted) setState(() => _receiptPath = kept);
@@ -197,7 +201,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
 
   Future<void> _pickPhotoFromGallery() async {
     final picker = ImagePicker();
-    final img = await picker.pickImage(source: ImageSource.gallery, imageQuality: 70);
+    final img = await _pick(picker, ImageSource.gallery);
     if (img != null) {
       final kept = await ReceiptStore.persist(img.path);
       if (mounted) setState(() => _receiptPath = kept);

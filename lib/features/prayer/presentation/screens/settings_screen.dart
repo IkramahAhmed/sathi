@@ -573,7 +573,7 @@ class _DataBackupSection extends ConsumerWidget {
               ListTile(
                 leading: const Icon(Icons.history),
                 title: Text(_autoBackupLabel(f)),
-                subtitle: Text(l10n.backupRestore),
+                subtitle: Text('${l10n.backupRestore} · ${(f.lengthSync() / 1e6).toStringAsFixed(1)} MB'),
                 onTap: () => Navigator.pop(sheet, f),
               ),
           ],

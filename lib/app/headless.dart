@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/native/method_channel_bridge.dart';
@@ -11,6 +12,10 @@ import '../core/utils/logger.dart';
 import '../core/utils/result.dart';
 import '../core/services/notification_listener_provider.dart' show drainCaptureQueue;
 import '../core/utils/timezone_setup.dart';
+import '../features/classes/data/class_reminders.dart';
+import '../features/news/data/news_store.dart';
+import '../features/news/data/offline_news.dart';
+import '../features/news/domain/news_marks.dart';
 import '../features/prayer/data/datasources/adhan_calculator.dart';
 import '../features/tasks/data/task_reminders.dart';
 import '../features/prayer/data/datasources/settings_local_data_source.dart';
@@ -55,6 +60,7 @@ Future<Result<ScheduleReport>> runHeadlessReschedule() async {
       ),
       maxPending: maxPendingNotificationsForPlatform,
       nativeSync: SyncNativeState(settingsRepo, const AdhanCalculator(), const MethodChannelNativeBridge(), systemClock),
+      dailyReminder: (settings, day, next) => classReminderFor(prefs, settings, day, next),
     );
     final result = await useCase();
     appLog.info(result.when(
@@ -120,5 +126,24 @@ Future<void> runHeadlessCaptureDrain() async {
     await drainCaptureQueue(db);
   } finally {
     await db.close();
+  }
+}
+
+/// Saves the latest news for reading offline, with no UI.
+Future<void> runHeadlessNews() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  setupLogging();
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.reload();
+  final client = http.Client();
+  try {
+    await OfflineNews(
+      client,
+      await NewsStore.open(),
+      systemClock,
+      alsoKeep: () => NewsMarks.decode(prefs.getString(newsMarksKey)).kept,
+    ).refreshIfOld();
+  } finally {
+    client.close();
   }
 }

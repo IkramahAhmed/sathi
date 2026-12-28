@@ -10,14 +10,76 @@ import '../domain/news.dart';
 import 'news_message.dart';
 import 'news_providers.dart';
 
-/// The whole story in simple form, with a button to compare it with the original page.
-class ArticleScreen extends ConsumerWidget {
-  const ArticleScreen({required this.item, super.key});
+/// Opens [item] above the tab bar.
+Future<void> openArticle(BuildContext context, NewsItem item) => Navigator.of(
+  context,
+  rootNavigator: true,
+).push<void>(MaterialPageRoute(builder: (_) => ArticleScreen(item: item)));
+
+/// The star and pin buttons of a story.
+class StoryActions extends ConsumerWidget {
+  const StoryActions({required this.item, super.key});
 
   final NewsItem item;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final t = AppTokens.of(context);
+    final marks = ref.watch(newsMarksProvider);
+    final notifier = ref.read(newsMarksProvider.notifier);
+    final starred = marks.isStarred(item);
+    final pinned = marks.isPinned(item);
+
+    Widget button(IconData icon, String tooltip, Color color, VoidCallback onPressed) => IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      icon: Icon(icon, size: 22, color: color),
+    );
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        button(
+          starred ? CupertinoIcons.star_fill : CupertinoIcons.star,
+          starred ? l10n.newsUnstar : l10n.newsStar,
+          starred ? t.rozaTint : t.secondaryLabel,
+          () => notifier.toggleStar(item),
+        ),
+        button(
+          pinned ? CupertinoIcons.pin_fill : CupertinoIcons.pin,
+          pinned ? l10n.newsUnpin : l10n.newsPin,
+          pinned ? t.accent : t.secondaryLabel,
+          () => notifier.togglePin(item),
+        ),
+      ],
+    );
+  }
+}
+
+/// The whole story in simple form, with a button to compare it with the original page.
+class ArticleScreen extends ConsumerStatefulWidget {
+  const ArticleScreen({required this.item, super.key});
+
+  final NewsItem item;
+
+  @override
+  ConsumerState<ArticleScreen> createState() => _ArticleScreenState();
+}
+
+class _ArticleScreenState extends ConsumerState<ArticleScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Providers may not change while the page is being built.
+    Future.microtask(() {
+      if (mounted) ref.read(newsMarksProvider.notifier).markRead(widget.item);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.item;
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
     final t = AppTokens.of(context);
@@ -32,9 +94,21 @@ class ArticleScreen extends ConsumerWidget {
       ),
     );
 
+    // What to show instead of the article, and why.
+    List<Widget> shortVersion(String reason) => [
+      if (summary != null) ...[
+        const SizedBox(height: Space.l),
+        Directionality(textDirection: TextDirection.ltr, child: Text(summary, style: text.bodyLarge)),
+      ],
+      const SizedBox(height: Space.l),
+      Text(reason, style: text.bodyMedium?.copyWith(color: t.secondaryLabel)),
+      original,
+    ];
+
     return LargeTitlePage(
       title: l10n.newsTitle,
       showBack: true,
+      trailing: StoryActions(item: item),
       // Stories are English, so they read left to right in every app language.
       children: [
         Directionality(
@@ -51,17 +125,9 @@ class ArticleScreen extends ConsumerWidget {
               child: Center(child: CircularProgressIndicator()),
             ),
           ],
-          error: (_, _) => [original, Text(l10n.genericError)],
+          error: (_, _) => shortVersion(l10n.articleOffline),
           data: (blocks) => blocks.isEmpty
-              ? [
-                  if (summary != null) ...[
-                    const SizedBox(height: Space.l),
-                    Directionality(textDirection: TextDirection.ltr, child: Text(summary, style: text.bodyLarge)),
-                  ],
-                  const SizedBox(height: Space.l),
-                  Text(l10n.articleBlocked, style: text.bodyMedium?.copyWith(color: t.secondaryLabel)),
-                  original,
-                ]
+              ? shortVersion(l10n.articleBlocked)
               : [
                   original,
                   Directionality(

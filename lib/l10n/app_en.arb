@@ -1397,44 +1397,6 @@
   "@newsDaysAgo": {
     "placeholders": { "count": { "type": "String" } }
   },
-  "visaTitle": "Visa Guard",
-  "visaAdd": "Add shift",
-  "visaJob": "Job name",
-  "visaHours": "Hours worked",
-  "visaRate": "Pay per hour in euro (optional)",
-  "visaEmpty": "No shifts this week.",
-  "visaDeleted": "Shift deleted",
-  "visaFull": "You have reached the limit. Don't take more shifts this week.",
-  "visaOfficial": "Check the official rules",
-  "visaNote": "For students in Ireland on Stamp 2: 20 hours a week in term, and 40 hours from June to September and from 15 December to 15 January. All jobs count together. Saathi counts Monday to Sunday, and uses 20 hours when a week is only partly in the holidays. Stamp 2A does not allow work. Rules can change, so always check the official page.",
-  "visaHoursShort": "{hours} h",
-  "@visaHoursShort": {
-    "placeholders": { "hours": { "type": "String" } }
-  },
-  "visaUsed": "{used} of {limit} hours",
-  "@visaUsed": {
-    "placeholders": { "used": { "type": "String" }, "limit": { "type": "String" } }
-  },
-  "visaLeft": "You can work {hours} more hours this week.",
-  "@visaLeft": {
-    "placeholders": { "hours": { "type": "String" } }
-  },
-  "visaOver": "You are {hours} hours over the limit this week.",
-  "@visaOver": {
-    "placeholders": { "hours": { "type": "String" } }
-  },
-  "visaPay": "Expected pay before tax: €{amount}",
-  "@visaPay": {
-    "placeholders": { "amount": { "type": "String" } }
-  },
-  "visaWouldBe": "This makes {total} of {limit} hours that week.",
-  "@visaWouldBe": {
-    "placeholders": { "total": { "type": "String" }, "limit": { "type": "String" } }
-  },
-  "visaWouldBeOver": "Careful: this makes {total} hours. The limit that week is {limit}.",
-  "@visaWouldBeOver": {
-    "placeholders": { "total": { "type": "String" }, "limit": { "type": "String" } }
-  },
   "modelsTitle": "AI model scores",
   "modelsHint": "New models and the version before. Higher is better.",
   "modelsUnavailable": "Could not get the scores. Check your internet and try again.",
@@ -1456,7 +1418,7 @@
   "articleOriginal": "Open original",
   "articleBlocked": "Saathi could not show the full article from this website. Open the original to read it.",
   "articleNote": "Simple view made by Saathi from the website. Pictures and some parts may be missing. Open the original to check.",
-  "termsTitle": "AI terms",
+  "termsTitle": "AI + DevOps terms",
   "termsProgress": "{learned} of {total} learned · {points} points",
   "@termsProgress": {
     "placeholders": { "learned": { "type": "String" }, "total": { "type": "String" }, "points": { "type": "String" } }
@@ -1489,5 +1451,95 @@
     "placeholders": { "count": { "type": "String" } }
   },
   "newsOlder": "Older day",
-  "newsNewer": "Newer day"
+  "newsNewer": "Newer day",
+  "classesTitle": "Class + Prayer",
+  "classesAdd": "Add class",
+  "classesEdit": "Edit class",
+  "classesName": "Class name",
+  "classesDays": "Days",
+  "classesStart": "Starts at {time}",
+  "@classesStart": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "classesEnd": "Ends at {time}",
+  "@classesEnd": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "classesEndEarly": "The end time must be after the start time.",
+  "classesToday": "Today",
+  "classesPrayers": "Prayers during college",
+  "classesList": "Classes",
+  "classesEmpty": "Add your classes once. Saathi will find free time for each prayer.",
+  "classesNone": "No classes on this day.",
+  "classesNoClash": "No prayer time falls during your classes.",
+  "classesPrayAt": "Pray at {time}",
+  "@classesPrayAt": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "classesPrayNow": "Pray now",
+  "classesFreeUntilClass": "{duration} free before {name}",
+  "@classesFreeUntilClass": {
+    "placeholders": { "duration": { "type": "String" }, "name": { "type": "String" } }
+  },
+  "classesFreeUntilEnd": "{duration} free before the prayer time ends",
+  "@classesFreeUntilEnd": {
+    "placeholders": { "duration": { "type": "String" } }
+  },
+  "classesShort": "Only {duration} free, from {time}",
+  "@classesShort": {
+    "placeholders": { "duration": { "type": "String" }, "time": { "type": "String" } }
+  },
+  "classesNoTime": "No free time. Ask your lecturer for a short break.",
+  "classesOver": "This prayer time has ended",
+  "classesPrayed": "Prayed",
+  "classesJummaNote": "Jumma starts at a set time. Check your mosque time too.",
+  "classesNeed": "Time you need for one prayer",
+  "classesHoliday": "College holidays",
+  "classesHolidayHint": "Turn on when you have no classes",
+  "classesPlaces": "Your prayer places",
+  "classesPlaceHint": "Library, room 2",
+  "classesPlaceAdd": "Add place",
+  "classesDeleted": "Class deleted",
+  "classesNote": "Prayer times are for {city}. Saathi reminds you 1 hour before your first class if a prayer has too little free time.",
+  "@classesNote": {
+    "placeholders": { "city": { "type": "String" } }
+  },
+  "classesWarnTitle": "Plan your prayers today",
+  "classesWarnNone": "{prayer}: no free time between classes.",
+  "@classesWarnNone": {
+    "placeholders": { "prayer": { "type": "String" } }
+  },
+  "classesWarnShort": "{prayer}: only {minutes} min free.",
+  "@classesWarnShort": {
+    "placeholders": { "prayer": { "type": "String" }, "minutes": { "type": "int" } }
+  },
+  "newsOffline": "Could not update. News saved {time}.",
+  "@newsOffline": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "articleOffline": "This full article is not on your phone yet. Connect to the internet to read it.",
+  "newsUnread": "Unread",
+  "newsRead": "Read",
+  "newsUnreadCount": "{count} unread",
+  "@newsUnreadCount": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "newsStarred": "Starred",
+  "newsPinned": "Pinned",
+  "newsStar": "Star",
+  "newsUnstar": "Remove star",
+  "newsPin": "Pin to top",
+  "newsUnpin": "Unpin",
+  "newsNoStars": "No starred stories yet. Tap the star on a story to keep it.",
+  "newsAllRead": "You have read everything here.",
+  "newsHomeEmpty": "Tap to get the latest news.",
+  "morningReminder": "Morning notification",
+  "newsReminderHint": "Tells you every day that the news is ready",
+  "newsNotifTitle": "Your morning tech news",
+  "newsNotifBody": "Tap to read today's AI and tech stories.",
+  "termsReminderHint": "A new term and its meaning every day",
+  "termsDelivery": "From code to users",
+  "termsContainers": "Containers",
+  "termsCloud": "Cloud",
+  "termsReliability": "Keeping it running"
 }

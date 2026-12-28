@@ -1,5 +1,16 @@
 /// The parts of the path, in learning order.
-enum TermGroup { basics, models, knowledge, agents, production }
+enum TermGroup {
+  basics,
+  models,
+  knowledge,
+  agents,
+  production,
+  devBasics,
+  devDelivery,
+  devContainers,
+  devCloud,
+  devReliability,
+}
 
 /// One thing to learn, with its quiz question.
 class Term {

@@ -26,6 +26,8 @@ void main() {
       'khata_alert',
       'task_reminder',
       'weekly_review',
+      'morning_news',
+      'daily_term',
     ]);
     expect(ids.toSet().length, ids.length, reason: 'channel ids are unique');
   });

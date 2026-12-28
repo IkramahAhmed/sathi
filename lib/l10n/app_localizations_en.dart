@@ -2465,73 +2465,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get visaTitle => 'Visa Guard';
-
-  @override
-  String get visaAdd => 'Add shift';
-
-  @override
-  String get visaJob => 'Job name';
-
-  @override
-  String get visaHours => 'Hours worked';
-
-  @override
-  String get visaRate => 'Pay per hour in euro (optional)';
-
-  @override
-  String get visaEmpty => 'No shifts this week.';
-
-  @override
-  String get visaDeleted => 'Shift deleted';
-
-  @override
-  String get visaFull =>
-      'You have reached the limit. Don\'t take more shifts this week.';
-
-  @override
-  String get visaOfficial => 'Check the official rules';
-
-  @override
-  String get visaNote =>
-      'For students in Ireland on Stamp 2: 20 hours a week in term, and 40 hours from June to September and from 15 December to 15 January. All jobs count together. Saathi counts Monday to Sunday, and uses 20 hours when a week is only partly in the holidays. Stamp 2A does not allow work. Rules can change, so always check the official page.';
-
-  @override
-  String visaHoursShort(String hours) {
-    return '$hours h';
-  }
-
-  @override
-  String visaUsed(String used, String limit) {
-    return '$used of $limit hours';
-  }
-
-  @override
-  String visaLeft(String hours) {
-    return 'You can work $hours more hours this week.';
-  }
-
-  @override
-  String visaOver(String hours) {
-    return 'You are $hours hours over the limit this week.';
-  }
-
-  @override
-  String visaPay(String amount) {
-    return 'Expected pay before tax: €$amount';
-  }
-
-  @override
-  String visaWouldBe(String total, String limit) {
-    return 'This makes $total of $limit hours that week.';
-  }
-
-  @override
-  String visaWouldBeOver(String total, String limit) {
-    return 'Careful: this makes $total hours. The limit that week is $limit.';
-  }
-
-  @override
   String get modelsTitle => 'AI model scores';
 
   @override
@@ -2578,7 +2511,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Simple view made by Saathi from the website. Pictures and some parts may be missing. Open the original to check.';
 
   @override
-  String get termsTitle => 'AI terms';
+  String get termsTitle => 'AI + DevOps terms';
 
   @override
   String termsProgress(String learned, String total, String points) {
@@ -2651,6 +2584,204 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get newsNewer => 'Newer day';
+
+  @override
+  String get classesTitle => 'Class + Prayer';
+
+  @override
+  String get classesAdd => 'Add class';
+
+  @override
+  String get classesEdit => 'Edit class';
+
+  @override
+  String get classesName => 'Class name';
+
+  @override
+  String get classesDays => 'Days';
+
+  @override
+  String classesStart(String time) {
+    return 'Starts at $time';
+  }
+
+  @override
+  String classesEnd(String time) {
+    return 'Ends at $time';
+  }
+
+  @override
+  String get classesEndEarly => 'The end time must be after the start time.';
+
+  @override
+  String get classesToday => 'Today';
+
+  @override
+  String get classesPrayers => 'Prayers during college';
+
+  @override
+  String get classesList => 'Classes';
+
+  @override
+  String get classesEmpty =>
+      'Add your classes once. Saathi will find free time for each prayer.';
+
+  @override
+  String get classesNone => 'No classes on this day.';
+
+  @override
+  String get classesNoClash => 'No prayer time falls during your classes.';
+
+  @override
+  String classesPrayAt(String time) {
+    return 'Pray at $time';
+  }
+
+  @override
+  String get classesPrayNow => 'Pray now';
+
+  @override
+  String classesFreeUntilClass(String duration, String name) {
+    return '$duration free before $name';
+  }
+
+  @override
+  String classesFreeUntilEnd(String duration) {
+    return '$duration free before the prayer time ends';
+  }
+
+  @override
+  String classesShort(String duration, String time) {
+    return 'Only $duration free, from $time';
+  }
+
+  @override
+  String get classesNoTime =>
+      'No free time. Ask your lecturer for a short break.';
+
+  @override
+  String get classesOver => 'This prayer time has ended';
+
+  @override
+  String get classesPrayed => 'Prayed';
+
+  @override
+  String get classesJummaNote =>
+      'Jumma starts at a set time. Check your mosque time too.';
+
+  @override
+  String get classesNeed => 'Time you need for one prayer';
+
+  @override
+  String get classesHoliday => 'College holidays';
+
+  @override
+  String get classesHolidayHint => 'Turn on when you have no classes';
+
+  @override
+  String get classesPlaces => 'Your prayer places';
+
+  @override
+  String get classesPlaceHint => 'Library, room 2';
+
+  @override
+  String get classesPlaceAdd => 'Add place';
+
+  @override
+  String get classesDeleted => 'Class deleted';
+
+  @override
+  String classesNote(String city) {
+    return 'Prayer times are for $city. Saathi reminds you 1 hour before your first class if a prayer has too little free time.';
+  }
+
+  @override
+  String get classesWarnTitle => 'Plan your prayers today';
+
+  @override
+  String classesWarnNone(String prayer) {
+    return '$prayer: no free time between classes.';
+  }
+
+  @override
+  String classesWarnShort(String prayer, int minutes) {
+    return '$prayer: only $minutes min free.';
+  }
+
+  @override
+  String newsOffline(String time) {
+    return 'Could not update. News saved $time.';
+  }
+
+  @override
+  String get articleOffline =>
+      'This full article is not on your phone yet. Connect to the internet to read it.';
+
+  @override
+  String get newsUnread => 'Unread';
+
+  @override
+  String get newsRead => 'Read';
+
+  @override
+  String newsUnreadCount(String count) {
+    return '$count unread';
+  }
+
+  @override
+  String get newsStarred => 'Starred';
+
+  @override
+  String get newsPinned => 'Pinned';
+
+  @override
+  String get newsStar => 'Star';
+
+  @override
+  String get newsUnstar => 'Remove star';
+
+  @override
+  String get newsPin => 'Pin to top';
+
+  @override
+  String get newsUnpin => 'Unpin';
+
+  @override
+  String get newsNoStars =>
+      'No starred stories yet. Tap the star on a story to keep it.';
+
+  @override
+  String get newsAllRead => 'You have read everything here.';
+
+  @override
+  String get newsHomeEmpty => 'Tap to get the latest news.';
+
+  @override
+  String get morningReminder => 'Morning notification';
+
+  @override
+  String get newsReminderHint => 'Tells you every day that the news is ready';
+
+  @override
+  String get newsNotifTitle => 'Your morning tech news';
+
+  @override
+  String get newsNotifBody => 'Tap to read today\'s AI and tech stories.';
+
+  @override
+  String get termsReminderHint => 'A new term and its meaning every day';
+
+  @override
+  String get termsDelivery => 'From code to users';
+
+  @override
+  String get termsContainers => 'Containers';
+
+  @override
+  String get termsCloud => 'Cloud';
+
+  @override
+  String get termsReliability => 'Keeping it running';
 }
 
 /// The translations for English, as used in Pakistan (`en_PK`).
@@ -5071,72 +5202,6 @@ class AppLocalizationsEnPk extends AppLocalizationsEn {
   }
 
   @override
-  String get visaTitle => 'Visa Guard';
-
-  @override
-  String get visaAdd => 'Shift add karein';
-
-  @override
-  String get visaJob => 'Job ka naam';
-
-  @override
-  String get visaHours => 'Kitne ghante kaam kiya';
-
-  @override
-  String get visaRate => 'Ek ghante ki pay, euro mein (optional)';
-
-  @override
-  String get visaEmpty => 'Is hafte koi shift nahi.';
-
-  @override
-  String get visaDeleted => 'Shift delete ho gayi';
-
-  @override
-  String get visaFull => 'Limit poori ho gayi. Is hafte aur shift na lein.';
-
-  @override
-  String get visaOfficial => 'Official rules dekhein';
-
-  @override
-  String get visaNote =>
-      'Ireland mein Stamp 2 students ke liye: term mein hafte ke 20 ghante, aur June se September aur 15 December se 15 January tak 40 ghante. Sab jobs ke ghante mila kar gine jate hain. Saathi Monday se Sunday tak ginta hai, aur jo hafta sirf thora sa chuttiyon mein ho us mein 20 ghante rakhta hai. Stamp 2A par kaam ki ijazat nahi. Rules badal sakte hain, is liye official page zaroor dekhein.';
-
-  @override
-  String visaHoursShort(String hours) {
-    return '$hours ghante';
-  }
-
-  @override
-  String visaUsed(String used, String limit) {
-    return '$limit mein se $used ghante';
-  }
-
-  @override
-  String visaLeft(String hours) {
-    return 'Aap is hafte $hours ghante aur kaam kar sakte hain.';
-  }
-
-  @override
-  String visaOver(String hours) {
-    return 'Aap is hafte limit se $hours ghante upar hain.';
-  }
-
-  @override
-  String visaPay(String amount) {
-    return 'Tax se pehle pay: €$amount';
-  }
-
-  @override
-  String visaWouldBe(String total, String limit) {
-    return 'Is se us hafte $limit mein se $total ghante ho jayenge.';
-  }
-
-  @override
-  String visaWouldBeOver(String total, String limit) {
-    return 'Khayal karein: is se $total ghante ho jayenge. Us hafte ki limit $limit hai.';
-  }
-
-  @override
   String get modelsTitle => 'AI model scores';
 
   @override
@@ -5183,7 +5248,7 @@ class AppLocalizationsEnPk extends AppLocalizationsEn {
       'Yeh saada view Saathi ne website se banaya hai. Tasveerein aur kuch hissay reh sakte hain. Check karne ke liye asal page kholein.';
 
   @override
-  String get termsTitle => 'AI terms';
+  String get termsTitle => 'AI + DevOps terms';
 
   @override
   String termsProgress(String learned, String total, String points) {
@@ -5256,4 +5321,203 @@ class AppLocalizationsEnPk extends AppLocalizationsEn {
 
   @override
   String get newsNewer => 'Agla din';
+
+  @override
+  String get classesTitle => 'Class + Namaz';
+
+  @override
+  String get classesAdd => 'Class add karein';
+
+  @override
+  String get classesEdit => 'Class edit karein';
+
+  @override
+  String get classesName => 'Class ka naam';
+
+  @override
+  String get classesDays => 'Din';
+
+  @override
+  String classesStart(String time) {
+    return 'Shuru: $time';
+  }
+
+  @override
+  String classesEnd(String time) {
+    return 'Khatam: $time';
+  }
+
+  @override
+  String get classesEndEarly => 'Khatam ka waqt shuru ke baad hona chahiye.';
+
+  @override
+  String get classesToday => 'Aaj';
+
+  @override
+  String get classesPrayers => 'College ke dauran namazein';
+
+  @override
+  String get classesList => 'Classes';
+
+  @override
+  String get classesEmpty =>
+      'Apni classes aik baar add karein. Saathi har namaz ke liye khali waqt dhoondega.';
+
+  @override
+  String get classesNone => 'Is din koi class nahi.';
+
+  @override
+  String get classesNoClash => 'Classes ke dauran kisi namaz ka waqt nahi.';
+
+  @override
+  String classesPrayAt(String time) {
+    return '$time par parhein';
+  }
+
+  @override
+  String get classesPrayNow => 'Abhi parhein';
+
+  @override
+  String classesFreeUntilClass(String duration, String name) {
+    return '$name se pehle $duration khali';
+  }
+
+  @override
+  String classesFreeUntilEnd(String duration) {
+    return 'Namaz ka waqt khatam hone se pehle $duration khali';
+  }
+
+  @override
+  String classesShort(String duration, String time) {
+    return 'Sirf $duration khali, $time se';
+  }
+
+  @override
+  String get classesNoTime =>
+      'Khali waqt nahi. Lecturer se chhota break maangein.';
+
+  @override
+  String get classesOver => 'Is namaz ka waqt khatam ho gaya';
+
+  @override
+  String get classesPrayed => 'Parh li';
+
+  @override
+  String get classesJummaNote =>
+      'Jumma ka waqt muqarrar hota hai. Masjid ka waqt bhi dekhein.';
+
+  @override
+  String get classesNeed => 'Aik namaz ke liye kitna waqt chahiye';
+
+  @override
+  String get classesHoliday => 'College ki chhuttiyan';
+
+  @override
+  String get classesHolidayHint => 'Jab classes na hon to on karein';
+
+  @override
+  String get classesPlaces => 'Namaz ki jaghein';
+
+  @override
+  String get classesPlaceHint => 'Library, room 2';
+
+  @override
+  String get classesPlaceAdd => 'Jagah add karein';
+
+  @override
+  String get classesDeleted => 'Class delete ho gayi';
+
+  @override
+  String classesNote(String city) {
+    return 'Namaz ke auqaat $city ke hain. Agar kisi namaz ke liye waqt kam ho to Saathi pehli class se 1 ghanta pehle bata dega.';
+  }
+
+  @override
+  String get classesWarnTitle => 'Aaj ki namazein plan karein';
+
+  @override
+  String classesWarnNone(String prayer) {
+    return '$prayer: classes ke beech khali waqt nahi.';
+  }
+
+  @override
+  String classesWarnShort(String prayer, int minutes) {
+    return '$prayer: sirf $minutes minute khali.';
+  }
+
+  @override
+  String newsOffline(String time) {
+    return 'Update nahi ho saka. Khabrein $time ko save hui thin.';
+  }
+
+  @override
+  String get articleOffline =>
+      'Yeh poora article abhi phone par nahi hai. Parhne ke liye internet on karein.';
+
+  @override
+  String get newsUnread => 'Nahi parhi';
+
+  @override
+  String get newsRead => 'Parh li';
+
+  @override
+  String newsUnreadCount(String count) {
+    return '$count baqi';
+  }
+
+  @override
+  String get newsStarred => 'Starred';
+
+  @override
+  String get newsPinned => 'Pinned';
+
+  @override
+  String get newsStar => 'Star karein';
+
+  @override
+  String get newsUnstar => 'Star hatayein';
+
+  @override
+  String get newsPin => 'Pin karein';
+
+  @override
+  String get newsUnpin => 'Pin hatayein';
+
+  @override
+  String get newsNoStars =>
+      'Abhi koi starred khabar nahi. Kisi khabar ko rakhne ke liye star dabayein.';
+
+  @override
+  String get newsAllRead => 'Yahan sab parh liya.';
+
+  @override
+  String get newsHomeEmpty => 'Taza khabron ke liye dabayein.';
+
+  @override
+  String get morningReminder => 'Subah ki notification';
+
+  @override
+  String get newsReminderHint => 'Rozana batata hai ke khabrein tayyar hain';
+
+  @override
+  String get newsNotifTitle => 'Subah ki tech khabrein';
+
+  @override
+  String get newsNotifBody =>
+      'Aaj ki AI aur tech khabrein parhne ke liye dabayein.';
+
+  @override
+  String get termsReminderHint => 'Rozana aik naya term aur us ka matlab';
+
+  @override
+  String get termsDelivery => 'Code se users tak';
+
+  @override
+  String get termsContainers => 'Containers';
+
+  @override
+  String get termsCloud => 'Cloud';
+
+  @override
+  String get termsReliability => 'System ko chalta rakhna';
 }

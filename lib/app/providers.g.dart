@@ -876,7 +876,7 @@ final class ScheduleUpcomingAzansProvider
 }
 
 String _$scheduleUpcomingAzansHash() =>
-    r'f933394bd5a4496e2fa93ccc0b236904d4cef18c';
+    r'354bd010f7b92f5608d792f3eae5a9a5f3aa7108';
 
 @ProviderFor(scheduleTestEndReminders)
 final scheduleTestEndRemindersProvider = ScheduleTestEndRemindersProvider._();

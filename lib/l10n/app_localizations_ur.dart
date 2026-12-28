@@ -2452,72 +2452,6 @@ class AppLocalizationsUr extends AppLocalizations {
   }
 
   @override
-  String get visaTitle => 'ویزا گارڈ';
-
-  @override
-  String get visaAdd => 'شفٹ شامل کریں';
-
-  @override
-  String get visaJob => 'کام کی جگہ کا نام';
-
-  @override
-  String get visaHours => 'کتنے گھنٹے کام کیا';
-
-  @override
-  String get visaRate => 'فی گھنٹہ اجرت، یورو میں (اختیاری)';
-
-  @override
-  String get visaEmpty => 'اس ہفتے کوئی شفٹ نہیں۔';
-
-  @override
-  String get visaDeleted => 'شفٹ حذف ہو گئی';
-
-  @override
-  String get visaFull => 'حد پوری ہو گئی۔ اس ہفتے مزید شفٹ نہ لیں۔';
-
-  @override
-  String get visaOfficial => 'سرکاری قواعد دیکھیں';
-
-  @override
-  String get visaNote =>
-      'آئرلینڈ میں Stamp 2 طلبہ کے لیے: پڑھائی کے دنوں میں ہفتے کے 20 گھنٹے، اور جون سے ستمبر اور 15 دسمبر سے 15 جنوری تک 40 گھنٹے۔ تمام ملازمتوں کے گھنٹے ملا کر گنے جاتے ہیں۔ ساتھی پیر سے اتوار تک گنتا ہے، اور جو ہفتہ صرف کچھ چھٹیوں میں ہو اس میں 20 گھنٹے رکھتا ہے۔ Stamp 2A پر کام کی اجازت نہیں۔ قواعد بدل سکتے ہیں، اس لیے سرکاری صفحہ ضرور دیکھیں۔';
-
-  @override
-  String visaHoursShort(String hours) {
-    return '$hours گھنٹے';
-  }
-
-  @override
-  String visaUsed(String used, String limit) {
-    return '$limit میں سے $used گھنٹے';
-  }
-
-  @override
-  String visaLeft(String hours) {
-    return 'آپ اس ہفتے مزید $hours گھنٹے کام کر سکتے ہیں۔';
-  }
-
-  @override
-  String visaOver(String hours) {
-    return 'آپ اس ہفتے حد سے $hours گھنٹے اوپر ہیں۔';
-  }
-
-  @override
-  String visaPay(String amount) {
-    return 'ٹیکس سے پہلے اجرت: €$amount';
-  }
-
-  @override
-  String visaWouldBe(String total, String limit) {
-    return 'اس سے اس ہفتے $limit میں سے $total گھنٹے ہو جائیں گے۔';
-  }
-
-  @override
-  String visaWouldBeOver(String total, String limit) {
-    return 'خیال رکھیں: اس سے $total گھنٹے ہو جائیں گے۔ اس ہفتے کی حد $limit ہے۔';
-  }
-
-  @override
   String get modelsTitle => 'AI ماڈلز کے اسکور';
 
   @override
@@ -2564,7 +2498,7 @@ class AppLocalizationsUr extends AppLocalizations {
       'یہ سادہ شکل ساتھی نے ویب سائٹ سے بنائی ہے۔ تصویریں اور کچھ حصے رہ سکتے ہیں۔ جانچنے کے لیے اصل صفحہ کھولیں۔';
 
   @override
-  String get termsTitle => 'AI اصطلاحات';
+  String get termsTitle => 'AI اور DevOps اصطلاحات';
 
   @override
   String termsProgress(String learned, String total, String points) {
@@ -2637,4 +2571,201 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get newsNewer => 'اگلا دن';
+
+  @override
+  String get classesTitle => 'کلاس اور نماز';
+
+  @override
+  String get classesAdd => 'کلاس شامل کریں';
+
+  @override
+  String get classesEdit => 'کلاس میں تبدیلی';
+
+  @override
+  String get classesName => 'کلاس کا نام';
+
+  @override
+  String get classesDays => 'دن';
+
+  @override
+  String classesStart(String time) {
+    return 'آغاز: $time';
+  }
+
+  @override
+  String classesEnd(String time) {
+    return 'اختتام: $time';
+  }
+
+  @override
+  String get classesEndEarly => 'اختتام کا وقت آغاز کے بعد ہونا چاہیے۔';
+
+  @override
+  String get classesToday => 'آج';
+
+  @override
+  String get classesPrayers => 'کالج کے دوران نمازیں';
+
+  @override
+  String get classesList => 'کلاسیں';
+
+  @override
+  String get classesEmpty =>
+      'اپنی کلاسیں ایک بار شامل کریں۔ ساتھی ہر نماز کے لیے خالی وقت تلاش کرے گا۔';
+
+  @override
+  String get classesNone => 'اس دن کوئی کلاس نہیں۔';
+
+  @override
+  String get classesNoClash => 'کلاسوں کے دوران کسی نماز کا وقت نہیں۔';
+
+  @override
+  String classesPrayAt(String time) {
+    return '$time پر پڑھیں';
+  }
+
+  @override
+  String get classesPrayNow => 'ابھی پڑھیں';
+
+  @override
+  String classesFreeUntilClass(String duration, String name) {
+    return '$name سے پہلے $duration خالی';
+  }
+
+  @override
+  String classesFreeUntilEnd(String duration) {
+    return 'نماز کا وقت ختم ہونے سے پہلے $duration خالی';
+  }
+
+  @override
+  String classesShort(String duration, String time) {
+    return 'صرف $duration خالی، $time سے';
+  }
+
+  @override
+  String get classesNoTime => 'خالی وقت نہیں۔ لیکچرر سے مختصر وقفہ مانگیں۔';
+
+  @override
+  String get classesOver => 'اس نماز کا وقت ختم ہو گیا';
+
+  @override
+  String get classesPrayed => 'پڑھ لی';
+
+  @override
+  String get classesJummaNote =>
+      'جمعہ کا وقت مقرر ہوتا ہے۔ مسجد کا وقت بھی دیکھیں۔';
+
+  @override
+  String get classesNeed => 'ایک نماز کے لیے کتنا وقت چاہیے';
+
+  @override
+  String get classesHoliday => 'کالج کی چھٹیاں';
+
+  @override
+  String get classesHolidayHint => 'جب کلاسیں نہ ہوں تو آن کریں';
+
+  @override
+  String get classesPlaces => 'نماز کی جگہیں';
+
+  @override
+  String get classesPlaceHint => 'لائبریری، کمرہ 2';
+
+  @override
+  String get classesPlaceAdd => 'جگہ شامل کریں';
+
+  @override
+  String get classesDeleted => 'کلاس حذف ہو گئی';
+
+  @override
+  String classesNote(String city) {
+    return 'نماز کے اوقات $city کے ہیں۔ اگر کسی نماز کے لیے وقت کم ہو تو ساتھی پہلی کلاس سے 1 گھنٹہ پہلے بتا دے گا۔';
+  }
+
+  @override
+  String get classesWarnTitle => 'آج کی نمازوں کا وقت طے کریں';
+
+  @override
+  String classesWarnNone(String prayer) {
+    return '$prayer: کلاسوں کے درمیان خالی وقت نہیں۔';
+  }
+
+  @override
+  String classesWarnShort(String prayer, int minutes) {
+    return '$prayer: صرف $minutes منٹ خالی۔';
+  }
+
+  @override
+  String newsOffline(String time) {
+    return 'اپ ڈیٹ نہیں ہو سکا۔ خبریں $time کو محفوظ ہوئی تھیں۔';
+  }
+
+  @override
+  String get articleOffline =>
+      'یہ پورا مضمون ابھی فون پر نہیں ہے۔ پڑھنے کے لیے انٹرنیٹ آن کریں۔';
+
+  @override
+  String get newsUnread => 'نہیں پڑھی';
+
+  @override
+  String get newsRead => 'پڑھ لی';
+
+  @override
+  String newsUnreadCount(String count) {
+    return '$count باقی';
+  }
+
+  @override
+  String get newsStarred => 'ستارے والی';
+
+  @override
+  String get newsPinned => 'پن کی ہوئی';
+
+  @override
+  String get newsStar => 'ستارہ لگائیں';
+
+  @override
+  String get newsUnstar => 'ستارہ ہٹائیں';
+
+  @override
+  String get newsPin => 'پن کریں';
+
+  @override
+  String get newsUnpin => 'پن ہٹائیں';
+
+  @override
+  String get newsNoStars =>
+      'ابھی کوئی ستارے والی خبر نہیں۔ خبر رکھنے کے لیے ستارہ دبائیں۔';
+
+  @override
+  String get newsAllRead => 'یہاں سب پڑھ لیا۔';
+
+  @override
+  String get newsHomeEmpty => 'تازہ خبروں کے لیے دبائیں۔';
+
+  @override
+  String get morningReminder => 'صبح کی اطلاع';
+
+  @override
+  String get newsReminderHint => 'روزانہ بتاتا ہے کہ خبریں تیار ہیں';
+
+  @override
+  String get newsNotifTitle => 'صبح کی ٹیک خبریں';
+
+  @override
+  String get newsNotifBody => 'آج کی AI اور ٹیک خبریں پڑھنے کے لیے دبائیں۔';
+
+  @override
+  String get termsReminderHint => 'روزانہ ایک نئی اصطلاح اور اس کا مطلب';
+
+  @override
+  String get termsDelivery => 'کوڈ سے صارفین تک';
+
+  @override
+  String get termsContainers => 'کنٹینرز';
+
+  @override
+  String get termsCloud => 'کلاؤڈ';
+
+  @override
+  String get termsReliability => 'سسٹم کو چلتا رکھنا';
 }

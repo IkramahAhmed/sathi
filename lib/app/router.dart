@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../features/classes/presentation/classes_screen.dart';
 import '../features/prayer/domain/entities/prayer_name.dart';
 import '../features/dashboard/presentation/screens/dashboard_screen.dart';
 import '../features/prayer/presentation/screens/home_screen.dart';
@@ -28,8 +29,8 @@ import '../features/vault/presentation/screens/vault_screen.dart';
 import '../features/share/presentation/share_screen.dart';
 import '../features/models/presentation/models_screen.dart';
 import '../features/news/presentation/news_screen.dart';
+import '../features/terms/presentation/terms_providers.dart';
 import '../features/terms/presentation/terms_screen.dart';
-import '../features/visa/presentation/visa_screen.dart';
 import 'app_shell.dart';
 
 part 'router.g.dart';
@@ -61,7 +62,7 @@ abstract final class Routes {
   static const news = '/news';
   static const models = '/models';
   static const terms = '/terms';
-  static const visa = '/visa';
+  static const classes = '/classes';
 }
 
 /// The first route to show. Overridden in `main()` once onboarding state is known.
@@ -96,8 +97,8 @@ GoRouter router(Ref ref) {
       ),
       GoRoute(path: Routes.news, builder: (_, _) => const NewsScreen()),
       GoRoute(path: Routes.models, builder: (_, _) => const ModelsScreen()),
-      GoRoute(path: Routes.terms, builder: (_, _) => const TermsScreen()),
-      GoRoute(path: Routes.visa, builder: (_, _) => const VisaScreen()),
+      GoRoute(path: Routes.terms, builder: (_, state) => TermsScreen(track: state.uri.queryParameters['track'] == 'devops' ? TermTrack.devops : TermTrack.ai)),
+      GoRoute(path: Routes.classes, builder: (_, _) => const ClassesScreen()),
       GoRoute(path: Routes.review, builder: (_, _) => const WeeklyReviewScreen()),
       GoRoute(path: Routes.settings, builder: (_, _) => const SettingsScreen()),
       GoRoute(

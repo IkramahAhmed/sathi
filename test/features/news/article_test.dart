@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:saathi/core/net/saved_download.dart';
 import 'package:saathi/features/news/data/article_repository.dart';
 import 'package:saathi/features/news/domain/article.dart';
 import 'package:saathi/features/news/domain/news.dart';
@@ -51,13 +52,18 @@ void main() {
     });
   });
 
-  test('a site that says no, sends another file or is offline gives no article', () async {
+  test('a site that says no or sends another file gives no article', () async {
     for (final reply in <MockClientHandler>[
       (_) async => http.Response(_page, 403, headers: {'content-type': 'text/html; charset=utf-8'}),
       (_) async => http.Response('%PDF', 200, headers: {'content-type': 'application/pdf'}),
-      (_) async => throw http.ClientException('offline'),
     ]) {
       expect(await ArticleRepository(MockClient(reply)).load(_item.url), isEmpty);
+    }
+    for (final reply in <MockClientHandler>[
+      (_) async => http.Response('', 503),
+      (_) async => throw http.ClientException('offline'),
+    ]) {
+      await expectLater(ArticleRepository(MockClient(reply)).load(_item.url), throwsA(isA<DownloadException>()));
     }
   });
 

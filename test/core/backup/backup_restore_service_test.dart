@@ -123,6 +123,26 @@ void main() {
     expect(await BackupRestoreService.readBackup(text), isNull);
   });
 
+  test('keeps the two newest automatic backups and touches nothing else', () async {
+    for (final name in [
+      'saathi_auto_2026-12-05_0900.saathi',
+      'saathi_auto_2026-12-26_0900.saathi',
+      'saathi_auto_2026-11-28_0900.saathi',
+      'saathi_auto_2026-12-19_0900.saathi',
+      'my_receipt.jpg',
+    ]) {
+      File('${dir.path}/$name').writeAsStringSync('x');
+    }
+    await BackupRestoreService.pruneAutoBackups(dir);
+    await BackupRestoreService.pruneAutoBackups(dir);
+    final left = [for (final f in dir.listSync()) f.uri.pathSegments.last]..sort();
+    expect(left, [
+      'my_receipt.jpg',
+      'saathi_auto_2026-12-19_0900.saathi',
+      'saathi_auto_2026-12-26_0900.saathi',
+    ]);
+  });
+
   group('private vault', () {
     Future<File> dbWithVault() async {
       final file = File('${dir.path}/vault.sqlite');

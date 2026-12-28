@@ -7,13 +7,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/backup/backup_restore_service.dart';
+import '../core/notifications/morning_reminder.dart';
 import '../core/notifications/notification_tap_bus.dart';
 import '../core/services/notification_listener_provider.dart';
+import '../features/classes/data/class_reminders.dart';
+import '../features/news/presentation/news_providers.dart';
 import '../features/prayer/domain/usecases/handle_reminder_action.dart';
 import '../features/review/data/weekly_review_scheduler.dart';
 import '../features/share/data/share_intake.dart';
 import '../features/tasks/data/task_reminders.dart';
 import '../features/tasks/presentation/task_providers.dart';
+import '../features/terms/presentation/terms_providers.dart';
 import '../features/udhaar/background/udhaar_overdue_check.dart';
 import '../features/udhaar/data/pay_info.dart';
 import '../features/udhaar/domain/phone.dart';
@@ -92,6 +96,8 @@ class _SaathiAppState extends ConsumerState<SaathiApp> with WidgetsBindingObserv
       onlyIfMissing: true,
     ));
     unawaited(ref.read(prayerActionsProvider).reconcileQaza());
+    unawaited(_applyMorningReminders());
+    unawaited(_refreshNews());
     try {
       await ref.read(settingsControllerProvider.notifier).followIfMoved();
     } catch (error, stackTrace) {
@@ -101,11 +107,42 @@ class _SaathiAppState extends ConsumerState<SaathiApp> with WidgetsBindingObserv
     unawaited(ref.read(syncStatusControllerProvider.notifier).syncNow());
   }
 
+  Future<void> _applyMorningReminders() async {
+    final l10n = lookupAppLocalizations(localeFromTag(ref.read(currentSettingsProvider).localeTag));
+    final prefs = ref.read(sharedPreferencesProvider);
+    final terms = {
+      for (final track in TermTrack.values) track.reminder: track.reminderText(ref.read(learningProvider(track))),
+    };
+    final news = (title: l10n.newsNotifTitle, body: l10n.newsNotifBody);
+    await applyMorningReminder(prefs, MorningReminder.news, news, onlyIfChanged: true);
+    for (final MapEntry(key: reminder, value: text) in terms.entries) {
+      await applyMorningReminder(prefs, reminder, text, onlyIfChanged: true);
+    }
+  }
+
+  Future<void> _refreshNews() async {
+    final news = await ref.read(offlineNewsProvider.future);
+    final list = await news?.refreshList();
+    if (!mounted) return;
+    // The background task may have saved a newer list too.
+    ref.invalidate(savedNewsProvider);
+    if (list != null) await news?.saveArticles(list);
+  }
+
   /// Handles a tap on a notification or one of its buttons.
   Future<void> _onTap(NotificationTap tap) async {
     // The weekly review reminder opens the review.
     if (isWeeklyReviewPayload(tap.payload)) {
       ref.read(routerProvider).push(Routes.review);
+      return;
+    }
+
+    if (MorningReminder.fromPayload(tap.payload) case final reminder?) {
+      ref.read(routerProvider).push(switch (reminder) {
+        MorningReminder.news => Routes.news,
+        MorningReminder.term => Routes.terms,
+        MorningReminder.devopsTerm => '${Routes.terms}?track=devops',
+      });
       return;
     }
 
@@ -151,6 +188,10 @@ class _SaathiAppState extends ConsumerState<SaathiApp> with WidgetsBindingObserv
       // Udhaar overdue tap → open the Khata (ledger) tab.
       if (json['type'] == kUdhaarOverdueType) {
         ref.read(routerProvider).go(Routes.khata);
+        return;
+      }
+      if (json['kind'] == classReminderKind) {
+        ref.read(routerProvider).push(Routes.classes);
         return;
       }
       final prayer = json['prayer'] as String?;

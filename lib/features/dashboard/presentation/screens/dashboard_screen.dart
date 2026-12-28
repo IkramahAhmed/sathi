@@ -17,6 +17,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../khata/background/budget_check.dart';
 import '../../../khata/domain/quick_add.dart';
 import '../quick_add_focus.dart';
+import '../../../news/presentation/news_home_card.dart';
 import '../../../khata/presentation/providers/khata_providers.dart';
 import '../../../prayer/domain/entities/prayer_name.dart';
 import '../../../prayer/presentation/l10n_helpers.dart';
@@ -146,6 +147,8 @@ class DashboardScreen extends ConsumerWidget {
                     const SizedBox(height: Space.m),
                     const _PrayerCard(),
                     const SizedBox(height: Space.m),
+                    const NewsHomeCard(),
+                    const SizedBox(height: Space.m),
                     const _TasksCard(),
                     const SizedBox(height: Space.m),
                     const _MoneyCard(),
@@ -178,6 +181,12 @@ class DashboardScreen extends ConsumerWidget {
                           onTap: () => context.push(Routes.monthly),
                         ),
                         GroupedRow(
+                          icon: CupertinoIcons.book,
+                          tint: t.prayerTint,
+                          label: l10n.classesTitle,
+                          onTap: () => context.push(Routes.classes),
+                        ),
+                        GroupedRow(
                           icon: CupertinoIcons.compass,
                           tint: t.prayerTint,
                           label: l10n.navQibla,
@@ -208,22 +217,10 @@ class DashboardScreen extends ConsumerWidget {
                           onTap: () => context.push(Routes.review),
                         ),
                         GroupedRow(
-                          icon: CupertinoIcons.news,
-                          tint: t.reviewTint,
-                          label: l10n.newsTitle,
-                          onTap: () => context.push(Routes.news),
-                        ),
-                        GroupedRow(
                           icon: CupertinoIcons.lightbulb,
                           tint: t.moneyTint,
                           label: l10n.termsTitle,
                           onTap: () => context.push(Routes.terms),
-                        ),
-                        GroupedRow(
-                          icon: CupertinoIcons.shield,
-                          tint: t.tasksTint,
-                          label: l10n.visaTitle,
-                          onTap: () => context.push(Routes.visa),
                         ),
                       ],
                     ),

@@ -71,6 +71,10 @@ class Learning {
     return null;
   }
 
+  /// The first term not learned yet: the one waiting now, or tomorrow's when today is
+  /// done. Null when every term is learned.
+  Term? upcoming(List<Term> terms) => terms.where((term) => !progress.containsKey(term.name)).firstOrNull;
+
   static int pointsFor({required bool firstTry}) => firstTry ? 10 : 5;
 
   /// Saves a right answer. After a wrong try the term starts again from one day.

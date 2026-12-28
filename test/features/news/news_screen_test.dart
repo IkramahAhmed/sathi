@@ -1,15 +1,18 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:saathi/core/net/saved_download.dart';
-import 'package:saathi/core/sync/sync_config.dart';
 import 'package:saathi/features/news/data/news_repository.dart';
+import 'package:saathi/features/news/data/news_store.dart';
+import 'package:saathi/features/news/data/offline_news.dart';
+import 'package:saathi/features/news/domain/article.dart';
 import 'package:saathi/features/news/presentation/article_screen.dart';
 import 'package:saathi/features/news/presentation/news_providers.dart';
 import 'package:saathi/features/news/presentation/news_screen.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/harness.dart';
 
@@ -42,60 +45,117 @@ String _body({String? date = '2026-12-26', List<Map<String, Object?>>? items}) =
 
 http.Response _ok(String body) => http.Response.bytes(utf8.encode(body), 200);
 
-Future<NewsRepository> _repository(MockClientHandler handler) async {
-  final prefs = await SharedPreferences.getInstance();
-  return NewsRepository(MockClient(handler), PrefsKeyValueStore(prefs), timeout: const Duration(seconds: 1));
+/// A store in a new empty folder.
+NewsStore _store() {
+  final folder = Directory.systemTemp.createTempSync('saathi_news');
+  addTearDown(() => folder.deleteSync(recursive: true));
+  return NewsStore(folder);
 }
+
+NewsRepository _repository(MockClientHandler handler) =>
+    NewsRepository(MockClient(handler), _store(), timeout: const Duration(seconds: 1));
 
 void main() {
   setUpAll(Harness.setUpAll);
-  setUp(() => SharedPreferences.setMockInitialValues({}));
 
   group('NewsRepository', () {
     test('asks /v1/news without any key', () async {
       late http.Request seen;
-      final repository = await _repository((r) async {
+      final repository = _repository((r) async {
         seen = r;
         return _ok(_body());
       });
-      final result = await repository.load(Uri.parse('https://api.example.dev/base/'));
+      final result = await repository.fetch(Uri.parse('https://api.example.dev/base/'));
       expect(seen.url.toString(), 'https://api.example.dev/base/v1/news?days=7');
       expect(seen.headers.keys, isNot(contains('authorization')));
-      expect(result.savedCopy, isFalse);
-      expect(result.list.items.first.summary, 'It is faster — and cheaper.');
+      expect(result.items.first.summary, 'It is faster — and cheaper.');
     });
 
     test('skips stories without a title or a web link', () async {
-      final repository = await _repository((_) async => _ok(_body(items: [
+      final repository = _repository((_) async => _ok(_body(items: [
             {'title': 'Bad', 'url': 'javascript:alert(1)', 'source': 's'},
             {'title': '', 'url': 'https://a.com', 'source': 's'},
             {'title': 'Good', 'url': 'https://a.com/good'},
           ])));
-      final items = (await repository.load(_server)).list.items;
+      final items = (await repository.fetch(_server)).items;
       expect(items.single.title, 'Good');
       expect(items.single.source, 'a.com');
     });
 
-    test('shows the saved list when the server fails', () async {
+    test('keeps the saved list when the server fails or has nothing', () async {
       var reply = _ok(_body());
-      final repository = await _repository((_) async => reply);
-      await repository.load(_server);
+      final repository = _repository((_) async => reply);
+      await repository.fetch(_server);
       for (final bad in [http.Response('', 500), http.Response('<html>', 200), http.Response('[]', 200)]) {
         reply = bad;
-        final result = await repository.load(_server);
-        expect(result.savedCopy, isTrue);
-        expect(result.list.items, hasLength(2));
+        await expectLater(repository.fetch(_server), throwsA(isA<DownloadException>()));
+        expect(repository.saved()!.items, hasLength(2));
       }
+      reply = _ok(_body(items: []));
+      expect((await repository.fetch(_server)).items, isEmpty);
+      expect(repository.saved()!.items, hasLength(2));
     });
 
     test('fails when offline without a saved list', () async {
-      final repository = await _repository((_) async => throw http.ClientException('offline'));
-      await expectLater(repository.load(_server), throwsA(isA<DownloadException>()));
+      final repository = _repository((_) async => throw http.ClientException('offline'));
+      await expectLater(repository.fetch(_server), throwsA(isA<DownloadException>()));
+      expect(repository.saved(), isNull);
+    });
+  });
+
+  group('OfflineNews', () {
+    final page = '<article>${'<p>${'A real sentence of the story. ' * 10}</p>' * 3}</article>';
+    final a = Uri.parse('https://a.com/model');
+    final b = Uri.parse('https://b.com/robots');
+
+    test('saves the list and every article, once', () async {
+      final asked = <String>[];
+      final store = _store();
+      final news = OfflineNews(MockClient((r) async {
+        asked.add(r.url.host);
+        if (r.url.path == '/v1/news') return _ok(_body());
+        if (r.url.host == 'b.com') return http.Response('no', 403);
+        return http.Response(page, 200, headers: {'content-type': 'text/html'});
+      }), store, DateTime.now);
+      await news.refreshIfOld();
+      expect(NewsRepository(MockClient((_) async => http.Response('', 500)), store).saved()!.items, hasLength(2));
+      expect(store.readArticle(a), hasLength(3));
+      expect(store.readArticle(a)!.first.kind, BlockKind.text);
+      expect(store.readArticle(b), isEmpty, reason: 'the site said no');
+
+      asked.clear();
+      await news.refreshIfOld();
+      expect(asked, isEmpty, reason: 'everything is saved and still fresh');
+    });
+
+    test('asks again when the list is old, and drops articles that left it', () async {
+      final store = _store()
+        ..writeList(_body())
+        ..writeArticle(a, const [])
+        ..writeArticle(b, const [ArticleBlock(BlockKind.text, 'x')]);
+      final news = OfflineNews(
+        MockClient((r) async => _ok(_body(items: [{'title': 'Only', 'url': '$b', 'source': 's'}]))),
+        store,
+        () => DateTime.now().add(const Duration(hours: 3)),
+      );
+      await news.refreshIfOld();
+      expect(store.readArticle(a), isNull);
+      expect(store.readArticle(b), hasLength(1));
+    });
+
+    test('offline changes nothing, and a failed article is tried again', () async {
+      final store = _store();
+      await OfflineNews(MockClient((_) async => throw http.ClientException('offline')), store, DateTime.now).refreshIfOld();
+      expect(store.savedAt, isNull);
+      store.writeList(_body());
+      await OfflineNews(MockClient((_) async => throw http.ClientException('offline')), store, DateTime.now).refreshIfOld();
+      expect(store.readArticle(a), isNull);
+      expect(store.readList(), isNotNull);
     });
   });
 
   group('NewsScreen', () {
-    Future<List<Uri>> pump(WidgetTester tester, MockClientHandler handler) async {
+    Future<List<Uri>> pump(WidgetTester tester, MockClientHandler handler, {NewsStore? store}) async {
       final opened = <Uri>[];
       await Harness.pump(
         tester,
@@ -103,6 +163,7 @@ void main() {
         now: DateTime.utc(2026, 12, 26, 5),
         overrides: [
           newsClientProvider.overrideWithValue(MockClient(handler)),
+          newsStoreProvider.overrideWith((ref) => store),
           openStoryProvider.overrideWithValue((url) async {
             opened.add(url);
             return true;
@@ -122,7 +183,7 @@ void main() {
       expect(find.text('AI models'), findsOneWidget);
       expect(find.text('Hacker News · 2 d ago'), findsOneWidget);
       expect(find.text('Today'), findsOneWidget);
-      expect(find.text('2 stories'), findsOneWidget);
+      expect(find.text('2 stories · 2 unread'), findsOneWidget);
 
       await tester.tap(find.text('Robots learn to fold'));
       await Harness.settle(tester);
@@ -172,6 +233,39 @@ void main() {
       await tester.tap(find.text('Try again'));
       await Harness.settle(tester);
       expect(find.text('A new model is out'), findsOneWidget);
+    });
+
+    testWidgets('shows saved cards at once, before a slow server answers', (tester) async {
+      final store = _store()..writeList(_body());
+      final answer = Completer<http.Response>();
+      await pump(tester, (r) => r.url.path == '/v1/news' ? answer.future : throw http.ClientException('x'), store: store);
+      expect(find.text('A new model is out'), findsOneWidget);
+      expect(find.textContaining('Could not update'), findsNothing);
+
+      answer.complete(_ok(_body(items: [
+        {'title': 'Fresh story', 'url': 'https://a.com/fresh', 'source': 's'},
+      ])));
+      await Harness.settle(tester);
+      expect(find.text('Fresh story'), findsOneWidget);
+      expect(find.text('A new model is out'), findsNothing);
+    });
+
+    testWidgets('offline, opens cards and a saved article, and explains one that is not saved', (tester) async {
+      final store = _store()
+        ..writeList(_body())
+        ..writeArticle(Uri.parse('https://a.com/model'), const [ArticleBlock(BlockKind.text, 'The whole story.')]);
+      await pump(tester, (_) async => throw http.ClientException('offline'), store: store);
+      expect(find.textContaining('Could not update. News saved'), findsOneWidget);
+
+      await tester.tap(find.text('A new model is out'));
+      await tester.pumpAndSettle();
+      expect(find.text('The whole story.'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Robots learn to fold'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('not on your phone yet'), findsOneWidget);
     });
 
     testWidgets('needs no setup to reach the news server', (tester) async {

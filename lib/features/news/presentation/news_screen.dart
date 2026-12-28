@@ -7,13 +7,16 @@ import 'package:intl/intl.dart' show DateFormat;
 import '../../../app/providers.dart';
 import '../../../app/router.dart';
 import '../../../core/net/saved_download.dart';
+import '../../../core/notifications/morning_reminder.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/utils/text_format.dart';
 import '../../../core/widgets/grouped_list.dart';
 import '../../../core/widgets/large_title_page.dart';
+import '../../../core/widgets/morning_reminder_sheet.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../prayer/presentation/l10n_helpers.dart';
-import '../data/news_repository.dart';
 import '../domain/news.dart';
+import '../domain/news_marks.dart';
 import 'article_screen.dart';
 import 'news_message.dart';
 import 'news_providers.dart';
@@ -29,8 +32,7 @@ class NewsScreen extends ConsumerWidget {
 
     Future<void> reload() async {
       try {
-        ref.invalidate(newsProvider);
-        await ref.read(newsProvider.future);
+        await ref.read(newsProvider.notifier).reload();
       } on DownloadException {
         // The screen shows the problem itself.
       }
@@ -40,6 +42,11 @@ class NewsScreen extends ConsumerWidget {
       title: l10n.newsTitle,
       showBack: true,
       onRefresh: reload,
+      trailing: MorningReminderBell(
+        reminder: MorningReminder.news,
+        hint: l10n.newsReminderHint,
+        text: (title: l10n.newsNotifTitle, body: l10n.newsNotifBody),
+      ),
       children: news.when(
         skipLoadingOnRefresh: true,
         loading: () => const [
@@ -68,12 +75,13 @@ class NewsScreen extends ConsumerWidget {
     if (result.list.items.isEmpty) return [NewsMessage(icon: CupertinoIcons.news, text: l10n.newsEmpty)];
 
     final now = ref.watch(clockProvider)();
+    final savedAt = result.savedAt;
 
     return [
-      if (result.savedCopy)
+      if (savedAt != null)
         Padding(
           padding: const EdgeInsets.only(bottom: Space.m),
-          child: Text(l10n.newsSavedCopy, style: Theme.of(context).textTheme.labelMedium),
+          child: Text(l10n.newsOffline(_savedTime(context, savedAt, now)), style: Theme.of(context).textTheme.labelMedium),
         ),
       Card(
         margin: const EdgeInsets.only(bottom: Space.m),
@@ -90,21 +98,36 @@ class NewsScreen extends ConsumerWidget {
   }
 }
 
+/// `7:05 AM`, with the date in front when it was not today.
+String _savedTime(BuildContext context, DateTime savedAt, DateTime now) {
+  final locale = Localizations.localeOf(context);
+  final at = savedAt.toLocal();
+  final today = now.toLocal();
+  final time = formatTime12(at);
+  final clock = locale.languageCode == 'ur' ? keepLtr(time) : time;
+  if (DateTime(at.year, at.month, at.day) == DateTime(today.year, today.month, today.day)) return clock;
+  return '${DateFormat.MMMd(dateLocale(locale)).format(at)}, $clock';
+}
+
 /// The stories of one day, with a day switch and a row of topic filters above them.
-class _Stories extends StatefulWidget {
+/// Which stories to show: everything of a day, a part of it, or the starred ones.
+enum _Show { all, unread, starred }
+
+class _Stories extends ConsumerStatefulWidget {
   const _Stories({required this.list, required this.now});
 
   final NewsList list;
   final DateTime now;
 
   @override
-  State<_Stories> createState() => _StoriesState();
+  ConsumerState<_Stories> createState() => _StoriesState();
 }
 
-class _StoriesState extends State<_Stories> {
+class _StoriesState extends ConsumerState<_Stories> {
   /// Null means the newest day.
   String? _day;
   String? _topic;
+  _Show _show = _Show.all;
 
   String _dayName(String day) {
     final l10n = AppLocalizations.of(context);
@@ -131,22 +154,38 @@ class _StoriesState extends State<_Stories> {
           ];
     final topics = {for (final item in items) ?item.topic};
     final chosen = topics.contains(_topic) ? _topic : null;
+    final marks = ref.watch(newsMarksProvider);
+    final unread = items.where((i) => !marks.isRead(i)).length;
+    final starredOnly = _show == _Show.starred;
+    // Pinned stories stay on top of every day until they are unpinned.
+    final pinned = _show == _Show.all && chosen == null ? marks.pinned : const <NewsItem>[];
+    final shown = switch (_show) {
+      _Show.starred => marks.starred,
+      _Show.unread => items.where((i) => !marks.isRead(i)).toList(),
+      _Show.all => [
+        for (final item in items)
+          if (chosen == null ? !marks.isPinned(item) : item.topic == chosen) item,
+      ],
+    };
 
-    Widget chip(String label, String? topic) => Padding(
+    Widget chip(String label, {_Show show = _Show.all, String? topic}) => Padding(
       padding: const EdgeInsetsDirectional.only(end: Space.s),
       child: ChoiceChip(
         label: Text(label),
-        selected: chosen == topic,
+        selected: _show == show && chosen == topic,
         showCheckmark: false,
         shape: AppShape.chip,
-        onSelected: (_) => setState(() => _topic = topic),
+        onSelected: (_) => setState(() {
+          _show = show;
+          _topic = topic;
+        }),
       ),
     );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (days.isNotEmpty)
+        if (days.isNotEmpty && !starredOnly)
           Row(
             children: [
               IconButton(
@@ -158,7 +197,7 @@ class _StoriesState extends State<_Stories> {
                 child: Column(
                   children: [
                     Text(_dayName(days[at]), style: text.titleMedium),
-                    Text(l10n.newsCount('${items.length}'), style: text.labelMedium),
+                    Text('${l10n.newsCount('${items.length}')} · ${l10n.newsUnreadCount('$unread')}', style: text.labelMedium),
                   ],
                 ),
               ),
@@ -170,21 +209,36 @@ class _StoriesState extends State<_Stories> {
             ],
           ),
         const SizedBox(height: Space.s),
-        if (topics.length > 1)
-          Padding(
-            padding: const EdgeInsets.only(bottom: Space.m),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  chip(l10n.filterAll, null),
-                  for (final topic in topics) chip(topic, topic),
-                ],
-              ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: Space.m),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                chip(l10n.filterAll),
+                chip(l10n.newsUnread, show: _Show.unread),
+                chip(l10n.newsStarred, show: _Show.starred),
+                if (topics.length > 1)
+                  for (final topic in topics) chip(topic, topic: topic),
+              ],
             ),
           ),
-        for (final (i, item) in items.indexed)
-          if (chosen == null || item.topic == chosen) _StoryCard(item: item, now: widget.now, lead: i == 0),
+        ),
+        if (pinned.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: Space.l, bottom: Space.s),
+            child: Text(l10n.newsPinned, style: text.labelMedium),
+          ),
+          for (final item in pinned) _StoryCard(item: item, marks: marks, now: widget.now),
+          const Divider(height: Space.xl),
+        ],
+        if (shown.isEmpty && pinned.isEmpty)
+          NewsMessage(
+            icon: starredOnly ? CupertinoIcons.star : CupertinoIcons.checkmark_circle,
+            text: starredOnly ? l10n.newsNoStars : l10n.newsAllRead,
+          ),
+        for (final item in shown)
+          _StoryCard(item: item, marks: marks, now: widget.now, lead: !starredOnly && item == items.first),
       ],
     );
   }
@@ -205,9 +259,10 @@ class _StoriesState extends State<_Stories> {
 };
 
 class _StoryCard extends StatelessWidget {
-  const _StoryCard({required this.item, required this.now, required this.lead});
+  const _StoryCard({required this.item, required this.marks, required this.now, this.lead = false});
 
   final NewsItem item;
+  final NewsMarks marks;
   final DateTime now;
 
   /// The day's most important story.
@@ -231,14 +286,13 @@ class _StoryCard extends StatelessWidget {
     final topic = item.topic;
     final style = topic == null ? null : _topicStyle(topic, t);
     final summary = item.summary;
+    final read = marks.isRead(item);
 
     return Card(
       margin: const EdgeInsets.only(bottom: Space.m),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => Navigator.of(context).push<void>(
-          MaterialPageRoute(builder: (_) => ArticleScreen(item: item)),
-        ),
+        onTap: () => openArticle(context, item),
         child: Padding(
           padding: EdgeInsets.all(lead ? Space.xl : Space.l),
           // Headlines are English, so they read left to right in every app language.
@@ -268,7 +322,10 @@ class _StoryCard extends StatelessWidget {
                   ),
                   const SizedBox(height: Space.s),
                 ],
-                Text(item.title, style: lead ? text.titleLarge : text.titleMedium),
+                Text(
+                  item.title,
+                  style: (lead ? text.titleLarge : text.titleMedium)?.copyWith(color: read ? t.secondaryLabel : null),
+                ),
                 if (summary != null) ...[
                   const SizedBox(height: Space.s),
                   Text(
@@ -281,8 +338,20 @@ class _StoryCard extends StatelessWidget {
                 const SizedBox(height: Space.m),
                 Row(
                   children: [
-                    Expanded(child: Text([item.source, ?age].join(' · '), style: text.labelMedium)),
-                    Icon(CupertinoIcons.chevron_forward, size: 16, color: t.tertiaryLabel),
+                    Icon(
+                      read ? CupertinoIcons.checkmark_alt : CupertinoIcons.circle_fill,
+                      size: read ? 14 : 8,
+                      color: read ? t.secondaryLabel : t.accent,
+                      semanticLabel: read ? l10n.newsRead : l10n.newsUnread,
+                    ),
+                    const SizedBox(width: Space.s),
+                    Expanded(
+                      child: Text(
+                        [if (read) l10n.newsRead, item.source, ?age].join(' · '),
+                        style: text.labelMedium,
+                      ),
+                    ),
+                    StoryActions(item: item),
                   ],
                 ),
               ],

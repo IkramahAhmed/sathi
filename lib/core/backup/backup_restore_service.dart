@@ -330,7 +330,8 @@ class BackupRestoreService {
 
   static const _autoKey = 'auto_backup_at';
   static const _autoInterval = Duration(days: 7);
-  static const _autoKeep = 4;
+  /// Each backup holds a copy of every receipt photo, so more of them use a lot of space.
+  static const _autoKeep = 2;
 
   static Future<Directory> _autoDir() async {
     final docs = await getApplicationDocumentsDirectory();
@@ -347,26 +348,35 @@ class BackupRestoreService {
     SharedPreferences prefs,
   ) async {
     try {
+      final dir = await _autoDir();
+      await pruneAutoBackups(dir);
       final now = DateTime.now();
       final last = prefs.getInt(_autoKey);
       if (last != null &&
           now.millisecondsSinceEpoch - last < _autoInterval.inMilliseconds) {
         return;
       }
-      final dir = await _autoDir();
       final name =
           'saathi_auto_${DateFormat('yyyy-MM-dd_HHmm').format(now)}.saathi';
       final dest = File('${dir.path}/$name');
       await _writeBackup(db, prefs, dest);
       await prefs.setInt(_autoKey, now.millisecondsSinceEpoch);
 
-      final files = (await dir.list().toList()).whereType<File>().toList()
-        ..sort((a, b) => b.path.compareTo(a.path));
-      for (final old in files.skip(_autoKeep)) {
-        await old.delete();
-      }
+      await pruneAutoBackups(dir);
     } catch (_) {
       // Best effort: a failed automatic backup must never disturb the app.
+    }
+  }
+
+  /// Deletes all but the newest automatic backups. The date is in the file name.
+  @visibleForTesting
+  static Future<void> pruneAutoBackups(Directory dir) async {
+    final files = [
+      for (final f in (await dir.list().toList()).whereType<File>())
+        if (f.uri.pathSegments.last.startsWith('saathi_auto_')) f,
+    ]..sort((a, b) => b.path.compareTo(a.path));
+    for (final old in files.skip(_autoKeep)) {
+      await old.delete();
     }
   }
 

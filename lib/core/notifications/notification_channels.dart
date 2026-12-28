@@ -19,6 +19,8 @@ abstract final class NotificationChannels {
   static const String khataAlert = 'khata_alert';
   static const String taskReminder = 'task_reminder';
   static const String weeklyReview = 'weekly_review';
+  static const String morningNews = 'morning_news';
+  static const String dailyTerm = 'daily_term';
   static const String drawableIcon = 'ic_stat_saathi';
 
   /// Channels from earlier versions. They are deleted on start so they do not
@@ -138,10 +140,24 @@ abstract final class NotificationChannels {
           description: 'A weekly reminder to look back at your week',
           importance: Importance.defaultImportance,
         ),
+        const AndroidNotificationChannel(
+          morningNews,
+          'Morning news',
+          description: 'Tells you every morning that the tech news is ready',
+          // High, so it pops up like a chat message.
+          importance: Importance.high,
+        ),
+        const AndroidNotificationChannel(
+          dailyTerm,
+          'Term of the day',
+          description: 'A new AI or DevOps term and its meaning every morning',
+          importance: Importance.high,
+        ),
       ];
 
-  /// Per-notification details for a given channel id.
-  static NotificationDetails detailsFor(String channelId, {List<AlarmAction> actions = const []}) {
+  /// Per-notification details for a given channel id. With [fullText] the notification
+  /// opens up to all of it, and shows it on the lock screen too.
+  static NotificationDetails detailsFor(String channelId, {List<AlarmAction> actions = const [], String? fullText}) {
     final sound = _soundFor(channelId);
     final isReminder = channelId == preReminder || channelId == jamaatReminder;
     final channel = all().firstWhere((c) => c.id == channelId, orElse: () => all().first);
@@ -162,6 +178,8 @@ abstract final class NotificationChannels {
         category: AndroidNotificationCategory.reminder,
         channelBypassDnd: false,
         fullScreenIntent: false,
+        styleInformation: fullText == null ? null : BigTextStyleInformation(fullText),
+        visibility: fullText == null ? null : NotificationVisibility.public,
         actions: [
           for (final a in actions)
             AndroidNotificationAction(a.id, a.label, showsUserInterface: a.opensApp, cancelNotification: true),

@@ -5,10 +5,10 @@ import 'package:intl/intl.dart' show DateFormat;
 
 import '../../../app/providers.dart';
 import '../../../core/net/saved_download.dart';
-import '../../../core/sync/sync_config.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/large_title_page.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../news/data/offline_news.dart' show newsServer;
 import '../../news/presentation/news_message.dart';
 import '../../news/presentation/news_providers.dart';
 import '../../prayer/presentation/l10n_helpers.dart';
@@ -17,12 +17,14 @@ import '../domain/model_score.dart';
 /// Where the scores come from. Their licence (CC BY 4.0) asks for this credit.
 final scoresSource = Uri.parse('https://epoch.ai/benchmarks');
 
+const _savedKey = 'models_last_list';
+
 final modelsProvider = FutureProvider.autoDispose<({List<ModelComparison> value, bool savedCopy})>(
   (ref) => SavedDownload(
     ref.watch(newsClientProvider),
-    PrefsKeyValueStore(ref.watch(sharedPreferencesProvider)),
+    read: () => ref.read(sharedPreferencesProvider).getString(_savedKey),
+    write: (body) => ref.read(sharedPreferencesProvider).setString(_savedKey, body),
     path: '/v1/models',
-    cacheKey: 'models_last_list',
     fromJson: modelsFromJson,
     isEmpty: (models) => models.isEmpty,
   ).load(newsServer),

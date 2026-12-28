@@ -10,6 +10,8 @@ const String kRescheduleTaskName = 'saathi.rescheduleAzans';
 const String kRescheduleUniqueName = 'saathi.dailyReschedule';
 const String kCaptureDrainTaskName = 'saathi.captureDrain';
 const String kCaptureDrainUniqueName = 'saathi.captureDrain.periodic';
+const String kNewsTaskName = 'saathi.offlineNews';
+const String kNewsUniqueName = 'saathi.offlineNews.periodic';
 
 /// Entry point run by WorkManager in a background isolate. Best-effort: if the
 /// OS never runs it, the app still re-schedules on every start and resume.
@@ -19,6 +21,10 @@ void callbackDispatcher() {
     try {
       if (task == kCaptureDrainTaskName) {
         await runHeadlessCaptureDrain();
+        return true;
+      }
+      if (task == kNewsTaskName) {
+        await runHeadlessNews();
         return true;
       }
       final result = await runHeadlessReschedule();
@@ -59,6 +65,14 @@ abstract final class WorkmanagerBootstrap {
         frequency: const Duration(minutes: 15),
         existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
         constraints: Constraints(networkType: NetworkType.notRequired, requiresBatteryNotLow: false),
+      );
+      // Saves the news for reading without internet. Runs only when online.
+      await Workmanager().registerPeriodicTask(
+        kNewsUniqueName,
+        kNewsTaskName,
+        frequency: const Duration(hours: 3),
+        existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
+        constraints: Constraints(networkType: NetworkType.connected, requiresBatteryNotLow: true),
       );
     } catch (error, stackTrace) {
       appLog.warning('Could not register the daily background task', error, stackTrace);

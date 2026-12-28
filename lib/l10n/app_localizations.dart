@@ -4395,108 +4395,6 @@ abstract class AppLocalizations {
   /// **'{count} d ago'**
   String newsDaysAgo(String count);
 
-  /// No description provided for @visaTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Visa Guard'**
-  String get visaTitle;
-
-  /// No description provided for @visaAdd.
-  ///
-  /// In en, this message translates to:
-  /// **'Add shift'**
-  String get visaAdd;
-
-  /// No description provided for @visaJob.
-  ///
-  /// In en, this message translates to:
-  /// **'Job name'**
-  String get visaJob;
-
-  /// No description provided for @visaHours.
-  ///
-  /// In en, this message translates to:
-  /// **'Hours worked'**
-  String get visaHours;
-
-  /// No description provided for @visaRate.
-  ///
-  /// In en, this message translates to:
-  /// **'Pay per hour in euro (optional)'**
-  String get visaRate;
-
-  /// No description provided for @visaEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No shifts this week.'**
-  String get visaEmpty;
-
-  /// No description provided for @visaDeleted.
-  ///
-  /// In en, this message translates to:
-  /// **'Shift deleted'**
-  String get visaDeleted;
-
-  /// No description provided for @visaFull.
-  ///
-  /// In en, this message translates to:
-  /// **'You have reached the limit. Don\'t take more shifts this week.'**
-  String get visaFull;
-
-  /// No description provided for @visaOfficial.
-  ///
-  /// In en, this message translates to:
-  /// **'Check the official rules'**
-  String get visaOfficial;
-
-  /// No description provided for @visaNote.
-  ///
-  /// In en, this message translates to:
-  /// **'For students in Ireland on Stamp 2: 20 hours a week in term, and 40 hours from June to September and from 15 December to 15 January. All jobs count together. Saathi counts Monday to Sunday, and uses 20 hours when a week is only partly in the holidays. Stamp 2A does not allow work. Rules can change, so always check the official page.'**
-  String get visaNote;
-
-  /// No description provided for @visaHoursShort.
-  ///
-  /// In en, this message translates to:
-  /// **'{hours} h'**
-  String visaHoursShort(String hours);
-
-  /// No description provided for @visaUsed.
-  ///
-  /// In en, this message translates to:
-  /// **'{used} of {limit} hours'**
-  String visaUsed(String used, String limit);
-
-  /// No description provided for @visaLeft.
-  ///
-  /// In en, this message translates to:
-  /// **'You can work {hours} more hours this week.'**
-  String visaLeft(String hours);
-
-  /// No description provided for @visaOver.
-  ///
-  /// In en, this message translates to:
-  /// **'You are {hours} hours over the limit this week.'**
-  String visaOver(String hours);
-
-  /// No description provided for @visaPay.
-  ///
-  /// In en, this message translates to:
-  /// **'Expected pay before tax: €{amount}'**
-  String visaPay(String amount);
-
-  /// No description provided for @visaWouldBe.
-  ///
-  /// In en, this message translates to:
-  /// **'This makes {total} of {limit} hours that week.'**
-  String visaWouldBe(String total, String limit);
-
-  /// No description provided for @visaWouldBeOver.
-  ///
-  /// In en, this message translates to:
-  /// **'Careful: this makes {total} hours. The limit that week is {limit}.'**
-  String visaWouldBeOver(String total, String limit);
-
   /// No description provided for @modelsTitle.
   ///
   /// In en, this message translates to:
@@ -4572,7 +4470,7 @@ abstract class AppLocalizations {
   /// No description provided for @termsTitle.
   ///
   /// In en, this message translates to:
-  /// **'AI terms'**
+  /// **'AI + DevOps terms'**
   String get termsTitle;
 
   /// No description provided for @termsProgress.
@@ -4700,6 +4598,348 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Newer day'**
   String get newsNewer;
+
+  /// No description provided for @classesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Class + Prayer'**
+  String get classesTitle;
+
+  /// No description provided for @classesAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add class'**
+  String get classesAdd;
+
+  /// No description provided for @classesEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit class'**
+  String get classesEdit;
+
+  /// No description provided for @classesName.
+  ///
+  /// In en, this message translates to:
+  /// **'Class name'**
+  String get classesName;
+
+  /// No description provided for @classesDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get classesDays;
+
+  /// No description provided for @classesStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts at {time}'**
+  String classesStart(String time);
+
+  /// No description provided for @classesEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends at {time}'**
+  String classesEnd(String time);
+
+  /// No description provided for @classesEndEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'The end time must be after the start time.'**
+  String get classesEndEarly;
+
+  /// No description provided for @classesToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get classesToday;
+
+  /// No description provided for @classesPrayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayers during college'**
+  String get classesPrayers;
+
+  /// No description provided for @classesList.
+  ///
+  /// In en, this message translates to:
+  /// **'Classes'**
+  String get classesList;
+
+  /// No description provided for @classesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your classes once. Saathi will find free time for each prayer.'**
+  String get classesEmpty;
+
+  /// No description provided for @classesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No classes on this day.'**
+  String get classesNone;
+
+  /// No description provided for @classesNoClash.
+  ///
+  /// In en, this message translates to:
+  /// **'No prayer time falls during your classes.'**
+  String get classesNoClash;
+
+  /// No description provided for @classesPrayAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Pray at {time}'**
+  String classesPrayAt(String time);
+
+  /// No description provided for @classesPrayNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Pray now'**
+  String get classesPrayNow;
+
+  /// No description provided for @classesFreeUntilClass.
+  ///
+  /// In en, this message translates to:
+  /// **'{duration} free before {name}'**
+  String classesFreeUntilClass(String duration, String name);
+
+  /// No description provided for @classesFreeUntilEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'{duration} free before the prayer time ends'**
+  String classesFreeUntilEnd(String duration);
+
+  /// No description provided for @classesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {duration} free, from {time}'**
+  String classesShort(String duration, String time);
+
+  /// No description provided for @classesNoTime.
+  ///
+  /// In en, this message translates to:
+  /// **'No free time. Ask your lecturer for a short break.'**
+  String get classesNoTime;
+
+  /// No description provided for @classesOver.
+  ///
+  /// In en, this message translates to:
+  /// **'This prayer time has ended'**
+  String get classesOver;
+
+  /// No description provided for @classesPrayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayed'**
+  String get classesPrayed;
+
+  /// No description provided for @classesJummaNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Jumma starts at a set time. Check your mosque time too.'**
+  String get classesJummaNote;
+
+  /// No description provided for @classesNeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Time you need for one prayer'**
+  String get classesNeed;
+
+  /// No description provided for @classesHoliday.
+  ///
+  /// In en, this message translates to:
+  /// **'College holidays'**
+  String get classesHoliday;
+
+  /// No description provided for @classesHolidayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on when you have no classes'**
+  String get classesHolidayHint;
+
+  /// No description provided for @classesPlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Your prayer places'**
+  String get classesPlaces;
+
+  /// No description provided for @classesPlaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Library, room 2'**
+  String get classesPlaceHint;
+
+  /// No description provided for @classesPlaceAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add place'**
+  String get classesPlaceAdd;
+
+  /// No description provided for @classesDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Class deleted'**
+  String get classesDeleted;
+
+  /// No description provided for @classesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer times are for {city}. Saathi reminds you 1 hour before your first class if a prayer has too little free time.'**
+  String classesNote(String city);
+
+  /// No description provided for @classesWarnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan your prayers today'**
+  String get classesWarnTitle;
+
+  /// No description provided for @classesWarnNone.
+  ///
+  /// In en, this message translates to:
+  /// **'{prayer}: no free time between classes.'**
+  String classesWarnNone(String prayer);
+
+  /// No description provided for @classesWarnShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{prayer}: only {minutes} min free.'**
+  String classesWarnShort(String prayer, int minutes);
+
+  /// No description provided for @newsOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update. News saved {time}.'**
+  String newsOffline(String time);
+
+  /// No description provided for @articleOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'This full article is not on your phone yet. Connect to the internet to read it.'**
+  String get articleOffline;
+
+  /// No description provided for @newsUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread'**
+  String get newsUnread;
+
+  /// No description provided for @newsRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get newsRead;
+
+  /// No description provided for @newsUnreadCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} unread'**
+  String newsUnreadCount(String count);
+
+  /// No description provided for @newsStarred.
+  ///
+  /// In en, this message translates to:
+  /// **'Starred'**
+  String get newsStarred;
+
+  /// No description provided for @newsPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get newsPinned;
+
+  /// No description provided for @newsStar.
+  ///
+  /// In en, this message translates to:
+  /// **'Star'**
+  String get newsStar;
+
+  /// No description provided for @newsUnstar.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove star'**
+  String get newsUnstar;
+
+  /// No description provided for @newsPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin to top'**
+  String get newsPin;
+
+  /// No description provided for @newsUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get newsUnpin;
+
+  /// No description provided for @newsNoStars.
+  ///
+  /// In en, this message translates to:
+  /// **'No starred stories yet. Tap the star on a story to keep it.'**
+  String get newsNoStars;
+
+  /// No description provided for @newsAllRead.
+  ///
+  /// In en, this message translates to:
+  /// **'You have read everything here.'**
+  String get newsAllRead;
+
+  /// No description provided for @newsHomeEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to get the latest news.'**
+  String get newsHomeEmpty;
+
+  /// No description provided for @morningReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning notification'**
+  String get morningReminder;
+
+  /// No description provided for @newsReminderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tells you every day that the news is ready'**
+  String get newsReminderHint;
+
+  /// No description provided for @newsNotifTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your morning tech news'**
+  String get newsNotifTitle;
+
+  /// No description provided for @newsNotifBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to read today\'s AI and tech stories.'**
+  String get newsNotifBody;
+
+  /// No description provided for @termsReminderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A new term and its meaning every day'**
+  String get termsReminderHint;
+
+  /// No description provided for @termsDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'From code to users'**
+  String get termsDelivery;
+
+  /// No description provided for @termsContainers.
+  ///
+  /// In en, this message translates to:
+  /// **'Containers'**
+  String get termsContainers;
+
+  /// No description provided for @termsCloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud'**
+  String get termsCloud;
+
+  /// No description provided for @termsReliability.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeping it running'**
+  String get termsReliability;
 }
 
 class _AppLocalizationsDelegate

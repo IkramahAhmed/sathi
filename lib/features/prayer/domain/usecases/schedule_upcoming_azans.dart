@@ -13,6 +13,8 @@ import '../entities/end_reminder.dart';
 import '../entities/jamaat.dart';
 import '../entities/notification_texts.dart';
 import '../entities/prayer_name.dart';
+import '../entities/prayer_settings.dart';
+import '../entities/prayer_times_day.dart';
 import '../entities/prayer_window.dart';
 import '../repositories/prayer_repository.dart';
 import '../repositories/reminder_state.dart';
@@ -28,6 +30,13 @@ const int kMaxScheduleDays = 10;
 /// Ending reminders are only scheduled for today and tomorrow. They are the
 /// most numerous, and the app re-plans them on every start and resume.
 const int kEndReminderDays = 2;
+
+/// Days ahead that get a [DailyReminder].
+const int kDailyReminderDays = 7;
+
+/// Lets another feature add one reminder a day that depends on the prayer times.
+/// Its id must be below `kFeatureNotificationIdStart`, so it is re-planned here.
+typedef DailyReminder = ScheduledAlarm? Function(PrayerSettings settings, PrayerTimesDay day, PrayerTimesDay next);
 
 /// Id for the azan (or its pre-reminder) of [prayer] on [date].
 ///
@@ -99,6 +108,7 @@ class ScheduleUpcomingAzans {
     this._reminderState = const NoReminderState(),
     this._maxPending = kMaxPendingNotifications,
     this._nativeSync,
+    this._dailyReminder,
   });
 
   final SettingsRepository _settings;
@@ -110,6 +120,7 @@ class ScheduleUpcomingAzans {
 
   /// Also refreshes the silent windows and the widget after scheduling.
   final SyncNativeState? _nativeSync;
+  final DailyReminder? _dailyReminder;
 
   static String _isoDate(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -175,6 +186,17 @@ class ScheduleUpcomingAzans {
           }
         }
 
+        // --- Reminders from other features --------------------------------------
+        final daily = <ScheduledAlarm>[];
+        if (_dailyReminder case final build?) {
+          for (var i = 0; i < kDailyReminderDays; i++) {
+            final date = dayAt(i);
+            if (await _reminderState.isPaused(date)) continue;
+            final alarm = build(settings, _prayers.timesFor(date, settings), _prayers.timesFor(dayAt(i + 1), settings));
+            if (alarm != null && alarm.at.isAfter(now)) daily.add(alarm);
+          }
+        }
+
         // --- Azans, pre-reminders and jama'at reminders ------------------------
         final enabled = [
           for (final p in PrayerName.values)
@@ -191,10 +213,10 @@ class ScheduleUpcomingAzans {
         }
         if (leaveOn) perDay += PrayerName.obligatory.length;
 
-        final alarms = <ScheduledAlarm>[...ending];
+        final alarms = <ScheduledAlarm>[...ending, ...daily];
         var days = 0;
         if (perDay > 0) {
-          final budget = math.max(perDay, _maxPending - ending.length);
+          final budget = math.max(perDay, _maxPending - alarms.length);
           days = math.max(1, math.min(kMaxScheduleDays, budget ~/ perDay));
           for (var i = 0; i < days; i++) {
             final date = dayAt(i);
