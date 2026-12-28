@@ -2772,4 +2772,14 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get verifyNotReady =>
       'فوٹو چیک ابھی ڈاؤن لوڈ ہو رہا ہے۔ انٹرنیٹ آن کریں اور ایک منٹ بعد دوبارہ کوشش کریں۔';
+
+  @override
+  String get backupReminderBody =>
+      'گوگل ڈرائیو پر ایک کاپی محفوظ کریں، تاکہ فون گم ہو جائے تو بھی ڈیٹا محفوظ رہے۔';
+
+  @override
+  String get backupReminderSwitch => 'ہفتہ وار بیک اپ یاد دہانی';
+
+  @override
+  String get backupReminderSwitchSub => 'ہر اتوار رات 8:00 بجے';
 }

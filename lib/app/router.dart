@@ -11,6 +11,7 @@ import '../features/prayer/presentation/screens/onboarding_screen.dart';
 import '../features/prayer/presentation/screens/permission_guide_screen.dart';
 import '../features/prayer/presentation/screens/qaza_screen.dart';
 import '../features/prayer/presentation/screens/qibla_screen.dart';
+import '../features/backup/backup_screen.dart';
 import '../features/prayer/presentation/screens/settings_screen.dart';
 import '../features/prayer/presentation/screens/setup_check_screen.dart';
 import '../features/prayer/presentation/screens/tracker_screen.dart';
@@ -45,6 +46,7 @@ abstract final class Routes {
   static const khata = '/khata';
   static const udhaar = '/udhaar';
   static const settings = '/settings';
+  static const backup = '/backup';
   static const onboarding = '/onboarding';
   static const oemGuide = '/oem-guide';
   static const verify = '/verify';
@@ -100,6 +102,7 @@ GoRouter router(Ref ref) {
       GoRoute(path: Routes.terms, builder: (_, state) => TermsScreen(track: state.uri.queryParameters['track'] == 'devops' ? TermTrack.devops : TermTrack.ai)),
       GoRoute(path: Routes.classes, builder: (_, _) => const ClassesScreen()),
       GoRoute(path: Routes.review, builder: (_, _) => const WeeklyReviewScreen()),
+      GoRoute(path: Routes.backup, builder: (_, _) => const BackupScreen()),
       GoRoute(path: Routes.settings, builder: (_, _) => const SettingsScreen()),
       GoRoute(
         path: Routes.verify,

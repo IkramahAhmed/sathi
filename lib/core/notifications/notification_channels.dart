@@ -21,6 +21,7 @@ abstract final class NotificationChannels {
   static const String weeklyReview = 'weekly_review';
   static const String morningNews = 'morning_news';
   static const String dailyTerm = 'daily_term';
+  static const String backupReminder = 'backup_reminder';
   static const String drawableIcon = 'ic_stat_saathi';
 
   /// Channels from earlier versions. They are deleted on start so they do not
@@ -152,6 +153,12 @@ abstract final class NotificationChannels {
           'Term of the day',
           description: 'A new AI or DevOps term and its meaning every morning',
           importance: Importance.high,
+        ),
+        const AndroidNotificationChannel(
+          backupReminder,
+          'Backup reminder',
+          description: 'A weekly reminder to save a copy of your data outside this phone',
+          importance: Importance.defaultImportance,
         ),
       ];
 

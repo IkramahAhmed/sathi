@@ -28,6 +28,7 @@ void main() {
       'weekly_review',
       'morning_news',
       'daily_term',
+      'backup_reminder',
     ]);
     expect(ids.toSet().length, ids.length, reason: 'channel ids are unique');
   });

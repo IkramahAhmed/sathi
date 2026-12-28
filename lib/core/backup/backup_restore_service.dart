@@ -239,12 +239,13 @@ class BackupRestoreService {
 
   // ── Backup ──────────────────────────────────────────────────────────────
 
-  /// Writes a complete backup (database, settings, receipt photos) to [dest].
+  /// Writes a backup (database, settings and, with [photos], receipt photos) to [dest].
   static Future<void> _writeBackup(
     AppDatabase db,
     SharedPreferences prefs,
-    File dest,
-  ) async {
+    File dest, {
+    bool photos = true,
+  }) async {
     await ReceiptStore.migrateExisting(db);
 
     final tmp = await getTemporaryDirectory();
@@ -253,9 +254,11 @@ class BackupRestoreService {
     stripVault(snapshot);
 
     final receipts = <({String path, String name, int len})>[];
-    final withReceipts = await (db.select(
-      db.expenses,
-    )..where((t) => t.receiptPath.isNotNull())).get();
+    final withReceipts = !photos
+        ? const <Expense>[]
+        : await (db.select(
+            db.expenses,
+          )..where((t) => t.receiptPath.isNotNull())).get();
     // Vault receipts stay out of backups too.
     final rows = withReceipts.where((e) => e.source != 'vault');
     var i = 0;
@@ -330,8 +333,10 @@ class BackupRestoreService {
 
   static const _autoKey = 'auto_backup_at';
   static const _autoInterval = Duration(days: 7);
-  /// Each backup holds a copy of every receipt photo, so more of them use a lot of space.
   static const _autoKeep = 2;
+
+  /// The app comes back to the front often, and two runs must not write the same files.
+  static bool _autoRunning = false;
 
   static Future<Directory> _autoDir() async {
     final docs = await getApplicationDocumentsDirectory();
@@ -342,14 +347,21 @@ class BackupRestoreService {
 
   /// Saves a backup inside the app once a week and keeps the last few. It
   /// protects against mistakes and damage; sharing a copy off the phone is
-  /// still what protects against losing the phone. Safe to call often.
+  /// still what protects against losing the phone. Receipt photos are left out:
+  /// they stay in the app's own folder, and a restore finds them there. Safe to
+  /// call often.
   static Future<void> autoBackupIfDue(
     AppDatabase db,
     SharedPreferences prefs,
   ) async {
+    if (_autoRunning) return;
+    _autoRunning = true;
     try {
       final dir = await _autoDir();
       await pruneAutoBackups(dir);
+      for (final old in await autoBackups()) {
+        await removePhotoCopies(old);
+      }
       final now = DateTime.now();
       final last = prefs.getInt(_autoKey);
       if (last != null &&
@@ -359,12 +371,56 @@ class BackupRestoreService {
       final name =
           'saathi_auto_${DateFormat('yyyy-MM-dd_HHmm').format(now)}.saathi';
       final dest = File('${dir.path}/$name');
-      await _writeBackup(db, prefs, dest);
+      await _writeBackup(db, prefs, dest, photos: false);
       await prefs.setInt(_autoKey, now.millisecondsSinceEpoch);
 
       await pruneAutoBackups(dir);
     } catch (_) {
       // Best effort: a failed automatic backup must never disturb the app.
+    } finally {
+      _autoRunning = false;
+    }
+  }
+
+  /// Rewrites an automatic [backup] of an earlier version without its photo copies.
+  ///
+  /// Does nothing unless every photo in it is still on the phone in full, and swaps the
+  /// file only after the new one was read back. Returns whether it was rewritten.
+  @visibleForTesting
+  static Future<bool> removePhotoCopies(File backup) async {
+    final old = await readBackup(backup) as _Backup?;
+    if (old == null || old.receipts.isEmpty) return false;
+    for (final r in old.receipts) {
+      final original = File(r.path);
+      if (!await original.exists() || await original.length() != r.len) return false;
+    }
+
+    final raf = await backup.open();
+    final Map<String, Object?> json;
+    try {
+      await raf.setPosition(12);
+      json = (jsonDecode(utf8.decode(await raf.read(old.dbStart - 12))) as Map).cast<String, Object?>();
+    } finally {
+      await raf.close();
+    }
+    final header = utf8.encode(jsonEncode({...json, 'files': const <Object>[]}));
+
+    // Not in the backups folder, so a half-written one is never offered for restoring.
+    final next = File('${backup.parent.parent.path}/auto_backup.tmp');
+    try {
+      final sink = next.openWrite();
+      sink.add(_magic);
+      sink.add((ByteData(4)..setUint32(0, header.length)).buffer.asUint8List());
+      sink.add(header);
+      await sink.addStream(backup.openRead(old.dbStart, old.dbStart + old.dbLen));
+      await sink.flush();
+      await sink.close();
+      final check = await readBackup(next) as _Backup?;
+      if (check == null || check.dbLen != old.dbLen) return false;
+      await next.rename(backup.path);
+      return true;
+    } finally {
+      if (await next.exists()) await next.delete();
     }
   }
 

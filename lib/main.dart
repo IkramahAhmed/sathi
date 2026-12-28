@@ -14,6 +14,7 @@ import 'app/saathi_app.dart';
 import 'core/background/workmanager_bootstrap.dart';
 import 'core/notifications/local_notification_scheduler.dart';
 import 'core/notifications/notification_tap_bus.dart';
+import 'core/storage/debug_leftovers.dart';
 import 'core/utils/logger.dart';
 import 'core/utils/timezone_setup.dart';
 import 'features/prayer/data/datasources/settings_local_data_source.dart';
@@ -61,6 +62,7 @@ Future<void> main() async {
     }
 
     unawaited(WorkmanagerBootstrap.init());
+    unawaited(removeDebugLeftovers());
     // Fire-and-forget: show overdue notification after migration completes.
     Future.delayed(const Duration(seconds: 3), runHeadlessUdhaarCheck);
   });

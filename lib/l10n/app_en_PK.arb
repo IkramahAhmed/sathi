@@ -1182,5 +1182,8 @@
   "termsContainers": "Containers",
   "termsCloud": "Cloud",
   "termsReliability": "System ko chalta rakhna",
-  "verifyNotReady": "Photo check abhi download ho raha hai. Internet on karein aur aik minute baad dobara koshish karein."
+  "verifyNotReady": "Photo check abhi download ho raha hai. Internet on karein aur aik minute baad dobara koshish karein.",
+  "backupReminderBody": "Google Drive par aik copy save karein, taake phone gum ho jaye to bhi data mehfooz rahe.",
+  "backupReminderSwitch": "Haftawar backup reminder",
+  "backupReminderSwitchSub": "Har Itwar raat 8:00 baje"
 }

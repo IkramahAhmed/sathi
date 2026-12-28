@@ -1542,5 +1542,8 @@
   "termsContainers": "Containers",
   "termsCloud": "Cloud",
   "termsReliability": "Keeping it running",
-  "verifyNotReady": "The photo check is still downloading. Connect to the internet and try again in a minute."
+  "verifyNotReady": "The photo check is still downloading. Connect to the internet and try again in a minute.",
+  "backupReminderBody": "Save a copy to Google Drive, so your data is safe if you lose this phone.",
+  "backupReminderSwitch": "Weekly backup reminder",
+  "backupReminderSwitchSub": "Every Sunday at 8:00 PM"
 }

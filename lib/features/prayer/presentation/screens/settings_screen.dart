@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
+import '../../../backup/backup_reminder.dart';
 import '../../../../core/backup/backup_restore_service.dart';
 import '../../../review/data/weekly_review_scheduler.dart';
 import '../../../udhaar/data/pay_info.dart';
@@ -638,6 +639,20 @@ class _DataBackupSection extends ConsumerWidget {
               ? l10n.backupAutoNone
               : l10n.backupAutoSub(DateFormat('d MMM yyyy', dateLocaleOf(context)).format(DateTime.fromMillisecondsSinceEpoch(lastAuto)))),
           onTap: () => _pickAutoBackup(context, ref),
+        ),
+        StatefulBuilder(
+          builder: (context, setState) => SwitchListTile(
+            key: const ValueKey('backup-reminder'),
+            secondary: const Icon(Icons.notifications_outlined),
+            title: Text(l10n.backupReminderSwitch),
+            subtitle: Text(l10n.backupReminderSwitchSub),
+            value: backupReminderOn(prefs),
+            onChanged: (on) async {
+              await setBackupReminder(prefs, on: on);
+              if (context.mounted) setState(() {});
+              await ref.read(applyBackupReminderProvider)(prefs, l10n);
+            },
+          ),
         ),
       ],
         ),

@@ -143,6 +143,68 @@ void main() {
     ]);
   });
 
+  group('photo copies in old automatic backups', () {
+    late File photo, backup;
+    late List<int> dbBytes;
+
+    setUp(() async {
+      dbBytes = (await saathiDb()).readAsBytesSync();
+      photo = File('${dir.path}/receipt_1.jpg')..writeAsBytesSync(List.filled(5000, 9));
+      final header = utf8.encode(jsonEncode({
+        'format': 1,
+        'schema': 18,
+        'created': '2026-12-20T10:00:00',
+        'prefs': {'ai_terms': '{"points":10}'},
+        'dbLen': dbBytes.length,
+        'files': [
+          {'path': photo.path, 'name': 'r0_receipt_1.jpg', 'len': 5000},
+        ],
+      }));
+      Directory('${dir.path}/auto_backups').createSync();
+      backup = File('${dir.path}/auto_backups/saathi_auto_2026-12-20_1000.saathi')
+        ..writeAsBytesSync([
+          ...utf8.encode('SAATHIB1'),
+          ...(ByteData(4)..setUint32(0, header.length)).buffer.asUint8List(),
+          ...header,
+          ...dbBytes,
+          ...photo.readAsBytesSync(),
+        ]);
+    });
+
+    test('are removed, and the data and settings stay the same', () async {
+      final before = backup.lengthSync();
+      expect(await BackupRestoreService.removePhotoCopies(backup), isTrue);
+      expect(backup.lengthSync(), lessThan(before - 4900));
+
+      final bytes = backup.readAsBytesSync();
+      expect(bytes.sublist(bytes.length - dbBytes.length), dbBytes);
+      final header = jsonDecode(utf8.decode(bytes.sublist(12, bytes.length - dbBytes.length))) as Map;
+      expect(header['prefs'], {'ai_terms': '{"points":10}'});
+      expect(header['created'], '2026-12-20T10:00:00');
+      expect(await BackupRestoreService.readBackup(backup), isNotNull);
+
+      expect(photo.lengthSync(), 5000, reason: 'the original is never touched');
+      expect(File('${dir.path}/auto_backup.tmp').existsSync(), isFalse);
+      expect(await BackupRestoreService.removePhotoCopies(backup), isFalse, reason: 'nothing left to do');
+    });
+
+    test('stay when an original is missing or different', () async {
+      final before = backup.readAsBytesSync();
+      photo.writeAsBytesSync([1, 2, 3]);
+      expect(await BackupRestoreService.removePhotoCopies(backup), isFalse);
+      photo.deleteSync();
+      expect(await BackupRestoreService.removePhotoCopies(backup), isFalse);
+      expect(backup.readAsBytesSync(), before);
+    });
+
+    test('a damaged backup is left alone', () async {
+      final cut = backup.readAsBytesSync().sublist(0, 200);
+      backup.writeAsBytesSync(cut);
+      expect(await BackupRestoreService.removePhotoCopies(backup), isFalse);
+      expect(backup.readAsBytesSync(), cut);
+    });
+  });
+
   group('private vault', () {
     Future<File> dbWithVault() async {
       final file = File('${dir.path}/vault.sqlite');

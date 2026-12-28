@@ -10,6 +10,7 @@ import '../core/backup/backup_restore_service.dart';
 import '../core/notifications/morning_reminder.dart';
 import '../core/notifications/notification_tap_bus.dart';
 import '../core/services/notification_listener_provider.dart';
+import '../features/backup/backup_reminder.dart';
 import '../features/classes/data/class_reminders.dart';
 import '../features/news/presentation/news_providers.dart';
 import '../features/prayer/domain/usecases/handle_reminder_action.dart';
@@ -95,6 +96,10 @@ class _SaathiAppState extends ConsumerState<SaathiApp> with WidgetsBindingObserv
       lookupAppLocalizations(localeFromTag(ref.read(currentSettingsProvider).localeTag)),
       onlyIfMissing: true,
     ));
+    unawaited(ref.read(applyBackupReminderProvider)(
+      ref.read(sharedPreferencesProvider),
+      lookupAppLocalizations(localeFromTag(ref.read(currentSettingsProvider).localeTag)),
+    ));
     unawaited(ref.read(prayerActionsProvider).reconcileQaza());
     unawaited(_applyMorningReminders());
     unawaited(_refreshNews());
@@ -147,6 +152,11 @@ class _SaathiAppState extends ConsumerState<SaathiApp> with WidgetsBindingObserv
     // The weekly review reminder opens the review.
     if (isWeeklyReviewPayload(tap.payload)) {
       ref.read(routerProvider).push(Routes.review);
+      return;
+    }
+
+    if (isBackupReminderPayload(tap.payload)) {
+      ref.read(routerProvider).push(Routes.backup);
       return;
     }
 

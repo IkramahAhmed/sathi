@@ -2786,6 +2786,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get verifyNotReady =>
       'The photo check is still downloading. Connect to the internet and try again in a minute.';
+
+  @override
+  String get backupReminderBody =>
+      'Save a copy to Google Drive, so your data is safe if you lose this phone.';
+
+  @override
+  String get backupReminderSwitch => 'Weekly backup reminder';
+
+  @override
+  String get backupReminderSwitchSub => 'Every Sunday at 8:00 PM';
 }
 
 /// The translations for English, as used in Pakistan (`en_PK`).
@@ -5528,4 +5538,14 @@ class AppLocalizationsEnPk extends AppLocalizationsEn {
   @override
   String get verifyNotReady =>
       'Photo check abhi download ho raha hai. Internet on karein aur aik minute baad dobara koshish karein.';
+
+  @override
+  String get backupReminderBody =>
+      'Google Drive par aik copy save karein, taake phone gum ho jaye to bhi data mehfooz rahe.';
+
+  @override
+  String get backupReminderSwitch => 'Haftawar backup reminder';
+
+  @override
+  String get backupReminderSwitchSub => 'Har Itwar raat 8:00 baje';
 }

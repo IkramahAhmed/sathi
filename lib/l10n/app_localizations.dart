@@ -4946,6 +4946,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The photo check is still downloading. Connect to the internet and try again in a minute.'**
   String get verifyNotReady;
+
+  /// No description provided for @backupReminderBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a copy to Google Drive, so your data is safe if you lose this phone.'**
+  String get backupReminderBody;
+
+  /// No description provided for @backupReminderSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly backup reminder'**
+  String get backupReminderSwitch;
+
+  /// No description provided for @backupReminderSwitchSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Every Sunday at 8:00 PM'**
+  String get backupReminderSwitchSub;
 }
 
 class _AppLocalizationsDelegate
