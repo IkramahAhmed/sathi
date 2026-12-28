@@ -36,6 +36,13 @@ import 'app_shell.dart';
 
 part 'router.g.dart';
 
+/// Opens [location] with Home under it, so Back has somewhere to go when the app was
+/// started by a notification.
+void openOnHome(GoRouter router, String location) {
+  router.go(Routes.home);
+  router.push(location);
+}
+
 abstract final class Routes {
   static const home = '/';
   static const prayer = '/prayer';
