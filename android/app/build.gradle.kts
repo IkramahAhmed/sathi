@@ -67,6 +67,17 @@ kotlin {
     }
 }
 
+// The photo check uses the image model that Google Play services keeps on the phone,
+// instead of packing about 13 MB of it into the APK. The classes are the same.
+configurations.configureEach {
+    resolutionStrategy.dependencySubstitution {
+        substitute(module("com.google.mlkit:image-labeling"))
+            .using(module("com.google.android.gms:play-services-mlkit-image-labeling:16.0.8"))
+        substitute(module("com.google.mlkit:image-labeling-custom"))
+            .using(module("com.google.android.gms:play-services-mlkit-image-labeling-custom:16.0.0-beta5"))
+    }
+}
+
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }

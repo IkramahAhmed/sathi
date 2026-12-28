@@ -26,7 +26,16 @@ class PhotoVerdict {
 
 /// Looks at a picture on this phone. Nothing is uploaded.
 abstract interface class PhotoVerifier {
+  /// Throws [PhotoCheckNotReady] while the phone is still getting the image model.
   Future<PhotoVerdict> check(String path);
+
+  /// Asks the phone to get the image model, which needs internet once. Returns whether
+  /// it is ready.
+  Future<bool> prepare();
+}
+
+class PhotoCheckNotReady implements Exception {
+  const PhotoCheckNotReady();
 }
 
 /// Words that clearly mean a place of prayer.

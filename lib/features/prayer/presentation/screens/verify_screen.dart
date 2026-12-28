@@ -13,7 +13,7 @@ import '../l10n_helpers.dart';
 import '../providers/tracker_providers.dart';
 import '../../../../core/widgets/large_title_page.dart';
 
-enum _Phase { idle, checking, rejected, accepted, cameraFailed }
+enum _Phase { idle, checking, rejected, accepted, cameraFailed, notReady }
 
 /// Photo proof for a prayer: take a picture of the prayer place, it is checked
 /// on the phone, and the prayer is ticked when it looks right.
@@ -33,6 +33,13 @@ class VerifyScreen extends ConsumerStatefulWidget {
 class _VerifyScreenState extends ConsumerState<VerifyScreen> {
   _Phase _phase = _Phase.idle;
   List<PhotoLabel> _labels = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    // Gets the image model now if it is missing, so it may be there by the time of the photo.
+    ref.read(photoVerifierProvider).prepare().ignore();
+  }
 
   Future<void> _take() async {
     final source = ref.read(photoSourceProvider);
@@ -63,6 +70,8 @@ class _VerifyScreenState extends ConsumerState<VerifyScreen> {
           _phase = _Phase.rejected;
         });
       }
+    } on PhotoCheckNotReady {
+      if (mounted) setState(() => _phase = _Phase.notReady);
     } catch (error, stackTrace) {
       appLog.warning('Photo check failed', error, stackTrace);
       if (mounted) setState(() => _phase = _Phase.cameraFailed);
@@ -103,7 +112,7 @@ class _VerifyScreenState extends ConsumerState<VerifyScreen> {
 
     final (IconData icon, Color color) = switch (_phase) {
       _Phase.accepted => (Icons.check_circle, scheme.primary),
-      _Phase.rejected || _Phase.cameraFailed => (Icons.error_outline, scheme.error),
+      _Phase.rejected || _Phase.cameraFailed || _Phase.notReady => (Icons.error_outline, scheme.error),
       _ => (Icons.photo_camera_outlined, scheme.primary),
     };
 
@@ -148,6 +157,10 @@ class _VerifyScreenState extends ConsumerState<VerifyScreen> {
               const SizedBox(height: 16),
               Text(l10n.verifyNoCamera, key: const ValueKey('verify-no-camera'), textAlign: TextAlign.center, style: TextStyle(color: scheme.error)),
             ],
+            if (_phase == _Phase.notReady) ...[
+              const SizedBox(height: 16),
+              Text(l10n.verifyNotReady, key: const ValueKey('verify-not-ready'), textAlign: TextAlign.center, style: TextStyle(color: scheme.error)),
+            ],
             const SizedBox(height: 24),
             if (accepted)
               FilledButton(key: const ValueKey('verify-done'), onPressed: _leave, child: Text(l10n.done))
@@ -160,7 +173,7 @@ class _VerifyScreenState extends ConsumerState<VerifyScreen> {
                     : const Icon(Icons.photo_camera),
                 label: Text(busy
                     ? l10n.verifyChecking
-                    : (_phase == _Phase.rejected || _phase == _Phase.cameraFailed ? l10n.verifyTryAgain : l10n.verifyTake)),
+                    : (_phase != _Phase.idle ? l10n.verifyTryAgain : l10n.verifyTake)),
               ),
               const SizedBox(height: 32),
               OutlinedButton(

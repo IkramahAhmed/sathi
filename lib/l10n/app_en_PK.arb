@@ -1181,5 +1181,6 @@
   "termsDelivery": "Code se users tak",
   "termsContainers": "Containers",
   "termsCloud": "Cloud",
-  "termsReliability": "System ko chalta rakhna"
+  "termsReliability": "System ko chalta rakhna",
+  "verifyNotReady": "Photo check abhi download ho raha hai. Internet on karein aur aik minute baad dobara koshish karein."
 }

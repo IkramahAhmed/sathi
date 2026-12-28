@@ -2782,6 +2782,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get termsReliability => 'Keeping it running';
+
+  @override
+  String get verifyNotReady =>
+      'The photo check is still downloading. Connect to the internet and try again in a minute.';
 }
 
 /// The translations for English, as used in Pakistan (`en_PK`).
@@ -5520,4 +5524,8 @@ class AppLocalizationsEnPk extends AppLocalizationsEn {
 
   @override
   String get termsReliability => 'System ko chalta rakhna';
+
+  @override
+  String get verifyNotReady =>
+      'Photo check abhi download ho raha hai. Internet on karein aur aik minute baad dobara koshish karein.';
 }

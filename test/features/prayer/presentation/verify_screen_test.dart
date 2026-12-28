@@ -32,10 +32,15 @@ class _FakeVerifier implements PhotoVerifier {
 
   PhotoVerdict verdict;
   int checks = 0;
+  bool ready = true;
+
+  @override
+  Future<bool> prepare() async => ready;
 
   @override
   Future<PhotoVerdict> check(String path) async {
     checks++;
+    if (!ready) throw const PhotoCheckNotReady();
     return verdict;
   }
 }
@@ -90,6 +95,22 @@ void main() {
     expect(await done(h), isEmpty);
     expect(source.discarded, ['/tmp/p.jpg']);
     expect(find.text('Try again'), findsOneWidget);
+  });
+
+  testWidgets('says so while the image model is still downloading, and works after it', (tester) async {
+    final (h, source, verifier) = await pump(tester);
+    verifier.ready = false;
+    await tester.tap(find.byKey(const ValueKey('verify-take')));
+    await Harness.settle(tester);
+    expect(find.byKey(const ValueKey('verify-not-ready')), findsOneWidget);
+    expect(find.byKey(const ValueKey('verify-no-camera')), findsNothing);
+    expect(await done(h), isEmpty);
+    expect(source.discarded, ['/tmp/p.jpg']);
+
+    verifier.ready = true;
+    await tester.tap(find.byKey(const ValueKey('verify-take')));
+    await Harness.settle(tester);
+    expect(await done(h), contains(PrayerName.dhuhr));
   });
 
   testWidgets('trying again after a rejection can succeed', (tester) async {

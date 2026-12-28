@@ -98,6 +98,7 @@ class _SaathiAppState extends ConsumerState<SaathiApp> with WidgetsBindingObserv
     unawaited(ref.read(prayerActionsProvider).reconcileQaza());
     unawaited(_applyMorningReminders());
     unawaited(_refreshNews());
+    unawaited(_preparePhotoCheck());
     try {
       await ref.read(settingsControllerProvider.notifier).followIfMoved();
     } catch (error, stackTrace) {
@@ -117,6 +118,18 @@ class _SaathiAppState extends ConsumerState<SaathiApp> with WidgetsBindingObserv
     await applyMorningReminder(prefs, MorningReminder.news, news, onlyIfChanged: true);
     for (final MapEntry(key: reminder, value: text) in terms.entries) {
       await applyMorningReminder(prefs, reminder, text, onlyIfChanged: true);
+    }
+  }
+
+  /// Gets the image model for the prayer photo once, so the check also works offline later.
+  Future<void> _preparePhotoCheck() async {
+    const key = 'photo_check_ready';
+    final prefs = ref.read(sharedPreferencesProvider);
+    if (prefs.getBool(key) ?? false) return;
+    try {
+      if (await ref.read(photoVerifierProvider).prepare()) await prefs.setBool(key, true);
+    } catch (error, stackTrace) {
+      appLog.warning('Photo check could not be prepared', error, stackTrace);
     }
   }
 

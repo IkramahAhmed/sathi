@@ -2768,4 +2768,8 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get termsReliability => 'سسٹم کو چلتا رکھنا';
+
+  @override
+  String get verifyNotReady =>
+      'فوٹو چیک ابھی ڈاؤن لوڈ ہو رہا ہے۔ انٹرنیٹ آن کریں اور ایک منٹ بعد دوبارہ کوشش کریں۔';
 }

@@ -1541,5 +1541,6 @@
   "termsDelivery": "From code to users",
   "termsContainers": "Containers",
   "termsCloud": "Cloud",
-  "termsReliability": "Keeping it running"
+  "termsReliability": "Keeping it running",
+  "verifyNotReady": "The photo check is still downloading. Connect to the internet and try again in a minute."
 }

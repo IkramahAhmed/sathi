@@ -4940,6 +4940,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keeping it running'**
   String get termsReliability;
+
+  /// No description provided for @verifyNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo check is still downloading. Connect to the internet and try again in a minute.'**
+  String get verifyNotReady;
 }
 
 class _AppLocalizationsDelegate
