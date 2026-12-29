@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat, NumberFormat;
@@ -9,7 +10,7 @@ import '../domain/weekly_review.dart';
 import 'review_providers.dart';
 import '../../../core/widgets/large_title_page.dart';
 import '../../../core/theme/app_tokens.dart';
-import '../../../core/widgets/grouped_list.dart';
+import '../../../core/widgets/feature_card.dart';
 import '../../prayer/presentation/providers/prayer_providers.dart' show todayDateProvider;
 import '../../stars/stars.dart';
 
@@ -62,11 +63,13 @@ class _Review extends ConsumerWidget {
     final day = DateFormat.MMMd(locale);
     final r = review;
 
-    Widget section(String title, List<Widget> children) => Padding(
+    Widget section(String title, List<Widget> children, {FeatureSign? sign, IconData? icon}) => Padding(
       padding: const EdgeInsets.only(bottom: Space.m),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [SectionTitle(title), ...children],
+      child: FeatureCard(
+        sign: sign,
+        icon: icon,
+        title: title,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
       ),
     );
 
@@ -114,7 +117,7 @@ class _Review extends ConsumerWidget {
         if (r.biggestRiseKey != null)
           line(l10n.trendBiggestRise(catalog.resolve(r.biggestRiseKey!).label(l10n), fmt.format(r.biggestRise)),
               color: scheme.onSurfaceVariant),
-      ]));
+      ], sign: FeatureSign.khata));
     }
 
     if (r.hasPrayers) {
@@ -132,7 +135,7 @@ class _Review extends ConsumerWidget {
             color: scheme.error,
           ),
         ],
-      ]));
+      ], sign: FeatureSign.prayer));
     }
 
     if (r.hasTasks) {
@@ -142,13 +145,13 @@ class _Review extends ConsumerWidget {
           r.tasksOverdue == 0 ? l10n.reviewNoOverdue : l10n.reviewTasksOverdue('${r.tasksOverdue}'),
           color: r.tasksOverdue == 0 ? AppTokens.of(context).positive : scheme.error,
         ),
-      ]));
+      ], sign: FeatureSign.tasks));
     }
 
     if (r.hasFasts) {
       children.add(section(l10n.toolRoza, [
         line(l10n.reviewFastsKept('${r.fastsKept}', '${r.fastsMissed}'), bold: true),
-      ]));
+      ], icon: CupertinoIcons.moon));
     }
 
     if (r.hasDebts) {
@@ -161,7 +164,7 @@ class _Review extends ConsumerWidget {
             ' · ${d.daysLeft < 0 ? l10n.todayDueLate('${-d.daysLeft}') : d.daysLeft == 0 ? l10n.todayDueToday : d.daysLeft == 1 ? l10n.todayDueTomorrow : l10n.todayDueInDays('${d.daysLeft}')}',
             color: d.daysLeft < 0 ? scheme.error : scheme.onSurfaceVariant,
           ),
-      ]));
+      ], sign: FeatureSign.udhaar));
     }
 
     return ListView(padding: const EdgeInsets.fromLTRB(Space.xl, 0, Space.xl, 32), children: children);

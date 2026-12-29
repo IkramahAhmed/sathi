@@ -11,6 +11,7 @@ import '../../../../app/router.dart';
 import '../../../../core/backup/backup_restore_service.dart';
 import '../../../../core/storage/app_database.dart';
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/widgets/feature_card.dart';
 import '../../../../core/widgets/grouped_list.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../khata/background/budget_check.dart';
@@ -37,22 +38,14 @@ import '../../../../core/utils/text_format.dart';
 
 // ── Data ──────────────────────────────────────────────────────────────────────
 
-final _todayKeyProvider = Provider<String>(
-  (ref) => dateKey(ref.watch(todayDateProvider)),
-);
+final _todayKeyProvider = Provider<String>((ref) => dateKey(ref.watch(todayDateProvider)));
 
 final _overdueTasksProvider = StreamProvider<List<Task>>(
-  (ref) => ref
-      .watch(appDatabaseProvider)
-      .tasksDao
-      .watchOverdue(ref.watch(_todayKeyProvider), null),
+  (ref) => ref.watch(appDatabaseProvider).tasksDao.watchOverdue(ref.watch(_todayKeyProvider), null),
 );
 
 final _todayTasksProvider = StreamProvider<List<Task>>(
-  (ref) => ref
-      .watch(appDatabaseProvider)
-      .tasksDao
-      .watchToday(ref.watch(_todayKeyProvider), null),
+  (ref) => ref.watch(appDatabaseProvider).tasksDao.watchToday(ref.watch(_todayKeyProvider), null),
 );
 
 /// Everything still to do today, late ones first.
@@ -136,66 +129,89 @@ class DashboardScreen extends ConsumerWidget {
       ),
       children: [
         const QuickAddCard(),
-        const SizedBox(height: Space.m),
-        const _Numbers(),
-        const Divider(height: 1),
-        const _StarsRow(),
         const _BackupNudge(),
-        const NewsHomeCard(),
-        const _TasksCard(),
-        const _ComingUpCard(),
-        const SizedBox(height: Space.m),
-        SectionTitle(l10n.dashTools),
-        _Tools([
-          (l10n.navTracker, Routes.tracker),
-          (l10n.navTimetable, Routes.monthly),
-          (l10n.classesTitle, Routes.classes),
-          (l10n.navQibla, Routes.qibla),
-          (l10n.toolRoza, Routes.roza),
-          (l10n.toolGoals, Routes.goals),
-          (l10n.toolAccounts, Routes.accounts),
-          (l10n.reviewTitle, Routes.review),
-          (l10n.termsTitle, Routes.terms),
-        ]),
+        for (final card in [
+          const _KhataCard(),
+          const _TasksCard(),
+          const NewsHomeCard(),
+          const _ComingUpCard(),
+          const _StarsCard(),
+          _ToolsCard([
+            (l10n.navTracker, CupertinoIcons.chart_bar, Routes.tracker),
+            (l10n.navTimetable, CupertinoIcons.calendar, Routes.monthly),
+            (l10n.classesTitle, CupertinoIcons.book, Routes.classes),
+            (l10n.navQibla, CupertinoIcons.compass, Routes.qibla),
+            (l10n.toolRoza, CupertinoIcons.moon, Routes.roza),
+            (l10n.toolGoals, CupertinoIcons.flag, Routes.goals),
+            (l10n.toolAccounts, CupertinoIcons.creditcard, Routes.accounts),
+            (l10n.reviewTitle, CupertinoIcons.star, Routes.review),
+            (l10n.termsTitle, CupertinoIcons.lightbulb, Routes.terms),
+          ]),
+        ]) ...[const SizedBox(height: Space.m), card],
       ],
     );
   }
 }
 
-/// The other pages as plain words in two columns.
-class _Tools extends StatelessWidget {
-  const _Tools(this.tools);
+/// The other pages, each with its own icon. Two columns, or one when the words need
+/// the room.
+class _ToolsCard extends StatelessWidget {
+  const _ToolsCard(this.tools);
 
-  final List<(String, String)> tools;
+  final List<(String, IconData, String)> tools;
 
   @override
   Widget build(BuildContext context) {
+    final t = AppTokens.of(context);
     Widget cell(int i) => Expanded(
       child: i >= tools.length
           ? const SizedBox.shrink()
-          : PlainRow(title: tools[i].$1, onTap: () => context.push(tools[i].$2)),
+          : PlainRow(
+              title: tools[i].$1,
+              leading: Icon(tools[i].$2, size: 18, color: t.accent),
+              onTap: () => context.push(tools[i].$3),
+            ),
     );
-    return Column(
-      children: [
-        for (var i = 0; i < tools.length; i += 2) ...[
-          if (i > 0) const Divider(height: 1),
-          Row(children: [cell(i), const SizedBox(width: Space.l), cell(i + 1)]),
-        ],
-      ],
+    return FeatureCard(
+      icon: CupertinoIcons.square_grid_2x2,
+      title: AppLocalizations.of(context).dashTools,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final columns = MediaQuery.textScalerOf(context).scale(240) > box.maxWidth ? 1 : 2;
+          return Column(
+            children: [
+              for (var i = 0; i < tools.length; i += columns) ...[
+                if (i > 0) const Divider(height: 1),
+                Row(
+                  children: [
+                    cell(i),
+                    if (columns == 2) ...[const SizedBox(width: Space.s), cell(i + 1)],
+                  ],
+                ),
+              ],
+            ],
+          );
+        },
+      ),
     );
   }
 }
 
-class _StarsRow extends ConsumerWidget {
-  const _StarsRow();
+class _StarsCard extends ConsumerWidget {
+  const _StarsCard();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    return GroupedRow(
-      label: l10n.starsToday(ref.watch(todayStarsProvider)),
-      subtitle: l10n.starsHint,
+    return FeatureCard(
+      icon: CupertinoIcons.star,
+      title: l10n.starsToday(ref.watch(todayStarsProvider)),
+      note: l10n.starsHint,
       onTap: () => context.push(Routes.review),
+      trailing: Padding(
+        padding: const EdgeInsets.all(Space.s),
+        child: Icon(CupertinoIcons.chevron_forward, size: 16, color: AppTokens.of(context).tertiaryLabel),
+      ),
     );
   }
 }
@@ -259,9 +275,8 @@ class _QuickAddCardState extends ConsumerState<QuickAddCard> {
     if (mounted) ref.read(quickAddFocusProvider.notifier).clear();
   }
 
-  String _categoryLabel(QuickEntry e, AppLocalizations l10n) => e.isIncome
-      ? e.incomeSource.label(l10n)
-      : ref.read(categoryCatalogProvider).resolve(e.categoryKey).label(l10n);
+  String _categoryLabel(QuickEntry e, AppLocalizations l10n) =>
+      e.isIncome ? e.incomeSource.label(l10n) : ref.read(categoryCatalogProvider).resolve(e.categoryKey).label(l10n);
 
   /// The contact chosen when the typed name fits more than one.
   int? _pickedId;
@@ -270,10 +285,7 @@ class _QuickAddCardState extends ConsumerState<QuickAddCard> {
   QuickResolution? _resolve(String text) => resolveQuickText(
     text,
     contacts: ref.read(udhaarContactsProvider).value ?? const [],
-    custom: [
-      for (final c in ref.read(categoryCatalogProvider).custom)
-        (key: c.key, name: c.customName ?? ''),
-    ],
+    custom: [for (final c in ref.read(categoryCatalogProvider).custom) (key: c.key, name: c.customName ?? '')],
   );
 
   /// The line on the chip. A single matched contact is shown by its saved name.
@@ -319,9 +331,7 @@ class _QuickAddCardState extends ConsumerState<QuickAddCard> {
     final messenger = ScaffoldMessenger.of(context);
     final resolved = _resolve(_controller.text);
     if (resolved == null) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.todayQuickAddNeedAmount)),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(l10n.todayQuickAddNeedAmount)));
       return;
     }
     if (resolved is LedgerResolution) return _submitLedger(resolved);
@@ -356,14 +366,9 @@ class _QuickAddCardState extends ConsumerState<QuickAddCard> {
       ..showSnackBar(
         SnackBar(
           content: Text(
-            entry.isIncome
-                ? l10n.todayQuickAddedIncome(amount, category)
-                : l10n.todayQuickAdded(amount, category),
+            entry.isIncome ? l10n.todayQuickAddedIncome(amount, category) : l10n.todayQuickAdded(amount, category),
           ),
-          action: SnackBarAction(
-            label: l10n.undo,
-            onPressed: () => db.expensesDao.remove(id),
-          ),
+          action: SnackBarAction(label: l10n.undo, onPressed: () => db.expensesDao.remove(id)),
         ),
       );
   }
@@ -377,10 +382,7 @@ class _QuickAddCardState extends ConsumerState<QuickAddCard> {
         children: [
           ActionChip(
             key: const Key('quick-ledger-chip'),
-            avatar: Icon(
-              r.phrase.direction == LedgerDirection.gave ? Icons.north_east : Icons.south_west,
-              size: 18,
-            ),
+            avatar: Icon(r.phrase.direction == LedgerDirection.gave ? Icons.north_east : Icons.south_west, size: 18),
             label: Text(_ledgerLine(r, l10n)),
             onPressed: () => _submitLedger(r),
           ),
@@ -435,9 +437,7 @@ class _QuickAddCardState extends ConsumerState<QuickAddCard> {
     final entry = resolved is ExpenseResolution ? resolved.entry : null;
     ref.listen<bool>(quickAddFocusProvider, (_, wanted) {
       if (wanted && widget.takesFocus)
-        WidgetsBinding.instance.addPostFrameCallback(
-          (_) => mounted ? _takeFocus() : null,
-        );
+        WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _takeFocus() : null);
     });
 
     return Column(
@@ -488,38 +488,46 @@ class _TasksCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final t = AppTokens.of(context);
     final today = ref.watch(_todayKeyProvider);
-    final items = ref.watch(_openTasksProvider).take(6).toList();
+    final open = ref.watch(_openTasksProvider);
+    final items = open.take(6).toList();
+    final overdue = ref.watch(_overdueTasksProvider).value?.length ?? 0;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionTitle(
-          l10n.navTasks,
-          onTap: () => context.go(Routes.tasks),
-          trailing: TextButton(onPressed: () => context.go(Routes.tasks), child: Text(l10n.todaySeeAll)),
-        ),
-        if (items.isEmpty) _Quiet(l10n.todayNothingDue),
-        for (final (i, task) in items.indexed) ...[
-          if (i > 0) const Divider(height: 1),
-          PlainRow(
-            title: task.title,
-            titleColor: (task.dueDate ?? today).compareTo(today) < 0 ? t.negative : null,
-            subtitle: task.dueTime,
-            leading: EdgeCheckbox(
-              value: false,
-              onChanged: (_) async {
-                await completeTask(
-                  ref.read(appDatabaseProvider),
-                  task,
-                  prayerTime: ref.read(prayerTimeResolverProvider),
-                );
-                if (context.mounted) await offerBillToKhata(context, ref, task);
-              },
+    return FeatureCard(
+      sign: FeatureSign.tasks,
+      title: l10n.navTasks,
+      note: overdue > 0 ? l10n.taskOverdueCount('$overdue') : null,
+      noteColor: t.negative,
+      onTap: () => context.go(Routes.tasks),
+      trailing: TextButton(
+        onPressed: () => context.go(Routes.tasks),
+        child: Text(open.isEmpty ? l10n.todaySeeAll : '${open.length} ${l10n.tasksUnit}'),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (items.isEmpty) _Quiet(l10n.todayNothingDue),
+          for (final (i, task) in items.indexed) ...[
+            if (i > 0) const Divider(height: 1),
+            PlainRow(
+              title: task.title,
+              titleColor: (task.dueDate ?? today).compareTo(today) < 0 ? t.negative : null,
+              subtitle: task.dueTime,
+              leading: EdgeCheckbox(
+                value: false,
+                onChanged: (_) async {
+                  await completeTask(
+                    ref.read(appDatabaseProvider),
+                    task,
+                    prayerTime: ref.read(prayerTimeResolverProvider),
+                  );
+                  if (context.mounted) await offerBillToKhata(context, ref, task);
+                },
+              ),
+              onTap: () => context.go(Routes.tasks),
             ),
-            onTap: () => context.go(Routes.tasks),
-          ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -542,9 +550,9 @@ class _Quiet extends StatelessWidget {
 
 // ── Money ─────────────────────────────────────────────────────────────────────
 
-/// The two numbers of the day, side by side: money spent and tasks left.
-class _Numbers extends ConsumerWidget {
-  const _Numbers();
+/// Money spent this month and today, side by side.
+class _KhataCard extends ConsumerWidget {
+  const _KhataCard();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -554,86 +562,70 @@ class _Numbers extends ConsumerWidget {
     final fmt = NumberFormat('#,##0', 'en');
     final now = DateTime.now();
     final todayStr = dateKey(now);
-    final entries =
-        ref.watch(monthSpendingProvider((now.year, now.month))).value ??
-        const <Expense>[];
+    final entries = ref.watch(monthSpendingProvider((now.year, now.month))).value ?? const <Expense>[];
     final budgets = ref.watch(budgetNotifierProvider);
 
     final spent = entries.where((e) => e.type != 'income').toList();
     final month = spent.fold(0.0, (s, e) => s + e.amount);
-    final today = spent
-        .where((e) => e.date == todayStr)
-        .fold(0.0, (s, e) => s + e.amount);
+    final today = spent.where((e) => e.date == todayStr).fold(0.0, (s, e) => s + e.amount);
 
     final catalog = ref.watch(categoryCatalogProvider);
-    final budgeted = catalog.all
-        .where((c) => (budgets[c.key] ?? 0) > 0)
-        .map((c) => c.key)
-        .toSet();
+    final budgeted = catalog.all.where((c) => (budgets[c.key] ?? 0) > 0).map((c) => c.key).toSet();
     final totalBudget = budgeted.fold(0.0, (s, key) => s + budgets[key]!);
     final budgetedSpend = spent
         .where((e) => budgeted.contains(catalog.resolve(e.category).key))
         .fold(0.0, (s, e) => s + e.amount);
     final left = totalBudget - budgetedSpend;
 
-    Widget cell(String label, Widget number, String? note, String route, {bool bad = false}) => Expanded(
-      child: InkWell(
-        onTap: () => context.go(route),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: Space.m),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: text.bodySmall),
-              const SizedBox(height: 2),
-              FittedBox(fit: BoxFit.scaleDown, child: number),
-              if (note != null)
-                Text(
-                  note,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.bodySmall?.copyWith(color: bad ? t.negative : null),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-    final number = text.headlineMedium;
-    final overdue = ref.watch(_overdueTasksProvider).value?.length ?? 0;
-
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    Widget cell(String label, double amount) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          cell(
-            l10n.homeSpentMonth,
-            Text.rich(
+          Text(label, style: text.bodySmall),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text.rich(
               TextSpan(
                 children: [
-                  TextSpan(text: 'Rs ', style: text.titleMedium?.copyWith(color: t.secondaryLabel)),
-                  TextSpan(text: fmt.format(month)),
+                  TextSpan(
+                    text: 'Rs ',
+                    style: text.titleMedium?.copyWith(color: t.secondaryLabel),
+                  ),
+                  TextSpan(text: fmt.format(amount)),
                 ],
               ),
               textDirection: TextDirection.ltr,
-              style: number,
+              style: text.headlineMedium,
             ),
-            // One quiet line: the budget when there is one, else today's spending.
-            totalBudget > 0
-                ? '${left >= 0 ? l10n.todayBudgetLeft : l10n.todayOverBudget}: Rs ${fmt.format(left.abs())}'
-                : '${l10n.todaySpentToday}: Rs ${fmt.format(today)}',
-            Routes.khata,
-            bad: totalBudget > 0 && left < 0,
-          ),
-          const VerticalDivider(width: Space.xxxl + 1),
-          cell(
-            l10n.homeTasksLeft,
-            Text('${ref.watch(_openTasksProvider).length}', style: number),
-            overdue > 0 ? l10n.taskOverdueCount('$overdue') : null,
-            Routes.tasks,
-            bad: true,
           ),
         ],
+      ),
+    );
+
+    void open() => context.go(Routes.khata);
+    return FeatureCard(
+      sign: FeatureSign.khata,
+      title: l10n.navKhata,
+      note: totalBudget > 0
+          ? '${left >= 0 ? l10n.todayBudgetLeft : l10n.todayOverBudget}: Rs ${fmt.format(left.abs())}'
+          : null,
+      noteColor: left < 0 ? t.negative : null,
+      onTap: open,
+      trailing: TextButton(onPressed: open, child: Text(l10n.todaySeeAll)),
+      child: InkWell(
+        onTap: open,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: Space.s),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              cell(l10n.homeSpentMonth, month),
+              const SizedBox(width: Space.l),
+              cell(l10n.todaySpentToday, today),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -664,18 +656,15 @@ class _ComingUpCard extends ConsumerWidget {
       today: today,
     );
     final weekAway = dateKey(DateTime(today.year, today.month, today.day + 7));
-    final recurring =
-        (ref.watch(_recurringProvider).value ?? const <RecurringExpense>[])
-            .where(
-              (r) =>
-                  r.nextDue.compareTo(todayKey) >= 0 &&
-                  r.nextDue.compareTo(weekAway) <= 0,
-            )
-            .toList();
+    final recurring = (ref.watch(_recurringProvider).value ?? const <RecurringExpense>[])
+        .where((r) => r.nextDue.compareTo(todayKey) >= 0 && r.nextDue.compareTo(weekAway) <= 0)
+        .toList();
 
+    final accent = AppTokens.of(context).accent;
     final rows = <Widget>[
       for (final d in dues)
         PlainRow(
+          leading: SignIcon(FeatureSign.udhaar, color: accent),
           onTap: () => context.go(Routes.udhaar),
           title: d.theyOweMe
               ? l10n.todayDueTheyOwe(d.contact.name, fmt.format(d.amount))
@@ -685,6 +674,7 @@ class _ComingUpCard extends ConsumerWidget {
         ),
       for (final r in recurring)
         PlainRow(
+          leading: SignIcon(FeatureSign.khata, color: accent),
           onTap: () => context.go(Routes.khata),
           title: l10n.todayRecurring(
             r.note.isNotEmpty ? r.note : ref.watch(categoryCatalogProvider).resolve(r.category).label(l10n),
@@ -694,13 +684,16 @@ class _ComingUpCard extends ConsumerWidget {
         ),
     ];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionTitle(l10n.todayComingUp),
-        if (rows.isEmpty) _Quiet(l10n.todayNothingComing),
-        for (final (i, row) in rows.indexed) ...[if (i > 0) const Divider(height: 1), row],
-      ],
+    return FeatureCard(
+      icon: CupertinoIcons.clock,
+      title: l10n.todayComingUp,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (rows.isEmpty) _Quiet(l10n.todayNothingComing),
+          for (final (i, row) in rows.indexed) ...[if (i > 0) const Divider(height: 1), row],
+        ],
+      ),
     );
   }
 }
@@ -734,8 +727,7 @@ class _BackupNudgeState extends ConsumerState<_BackupNudge> {
     final prefs = ref.read(sharedPreferencesProvider);
     final now = DateTime.now().millisecondsSinceEpoch;
     if (now < (prefs.getInt(_snoozeKey) ?? 0)) return false;
-    final since =
-        prefs.getInt(_lastExportKey) ?? prefs.getInt(_firstSeenKey) ?? now;
+    final since = prefs.getInt(_lastExportKey) ?? prefs.getInt(_firstSeenKey) ?? now;
     return now - since > _interval.inMilliseconds;
   }
 
@@ -758,18 +750,10 @@ class _BackupNudgeState extends ConsumerState<_BackupNudge> {
             children: [
               Text(
                 l10n.todayBackupTitle,
-                style: text.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: scheme.onTertiaryContainer,
-                ),
+                style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: scheme.onTertiaryContainer),
               ),
               const SizedBox(height: 4),
-              Text(
-                l10n.todayBackupBody,
-                style: text.bodySmall?.copyWith(
-                  color: scheme.onTertiaryContainer,
-                ),
-              ),
+              Text(l10n.todayBackupBody, style: text.bodySmall?.copyWith(color: scheme.onTertiaryContainer)),
               const SizedBox(height: 8),
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
@@ -778,12 +762,7 @@ class _BackupNudgeState extends ConsumerState<_BackupNudge> {
                     onPressed: () {
                       ref
                           .read(sharedPreferencesProvider)
-                          .setInt(
-                            _snoozeKey,
-                            DateTime.now()
-                                .add(const Duration(days: 7))
-                                .millisecondsSinceEpoch,
-                          );
+                          .setInt(_snoozeKey, DateTime.now().add(const Duration(days: 7)).millisecondsSinceEpoch);
                       setState(() => _hidden = true);
                     },
                     child: Text(l10n.todayLater),
@@ -808,4 +787,3 @@ class _BackupNudgeState extends ConsumerState<_BackupNudge> {
     );
   }
 }
-
